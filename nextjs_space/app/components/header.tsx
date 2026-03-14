@@ -34,6 +34,9 @@ export function Header() {
            <Link href="/books" className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-formal font-medium text-platinum-400 hover:text-white hover:bg-white/5 transition-all">
              <BookOpen className="w-4 h-4" /> My Books
            </Link>
+           <Link href="/pricing" className="px-4 py-2 rounded-lg text-sm font-formal font-medium text-platinum-400 hover:text-white hover:bg-white/5 transition-all">
+             Pricing
+           </Link>
         </nav>
         <div className="relative" ref={menuRef}>
           <button onClick={() => setMenuOpen(!menuOpen)} className="flex items-center gap-2 px-3 py-2 rounded-lg hover:bg-white/5 transition-all">

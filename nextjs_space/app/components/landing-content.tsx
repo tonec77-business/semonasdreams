@@ -41,6 +41,8 @@ export function LandingContent() {
           <nav className="hidden md:flex items-center gap-8">
             <a href="#how-it-works" className="text-sm font-formal font-medium text-platinum-400 hover:text-white transition-colors">How It Works</a>
             <a href="#features" className="text-sm font-formal font-medium text-platinum-400 hover:text-white transition-colors">Features</a>
+            <Link href="/pricing" className="text-sm font-formal font-medium text-platinum-400 hover:text-white transition-colors">Pricing</Link>
+            <Link href="/for-authors" className="text-sm font-formal font-medium text-gold-400 hover:text-gold-300 transition-colors">For Authors</Link>
           </nav>
           <div className="flex items-center gap-3">
             <Link href="/login" className="text-sm font-formal font-medium text-platinum-300 hover:text-white transition-colors">
