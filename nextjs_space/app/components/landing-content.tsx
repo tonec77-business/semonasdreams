@@ -191,6 +191,66 @@ export function LandingContent() {
         </div>
       </section>
 
+      {/* Big Logo Showcase — dramatic brand moment */}
+      <section className="relative bg-[#0a0a0a] py-20 overflow-hidden">
+        {/* Background radial glow */}
+        <div className="absolute inset-0 pointer-events-none" aria-hidden="true">
+          <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[700px] rounded-full" style={{ background: 'radial-gradient(circle, rgba(212,175,55,0.08) 0%, rgba(212,175,55,0.03) 40%, transparent 70%)' }} />
+        </div>
+
+        <div className="max-w-6xl mx-auto px-4 flex flex-col items-center relative z-10">
+          {/* Large animated logo */}
+          <motion.div
+            className="relative w-[220px] h-[220px] md:w-[300px] md:h-[300px] mb-8"
+            initial={{ opacity: 0, scale: 0.7 }}
+            whileInView={{ opacity: 1, scale: 1 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.8, ease: 'easeOut' }}
+          >
+            {/* Pulsing gold ring behind logo */}
+            <motion.div
+              className="absolute inset-[-20px] rounded-full border border-[#D4AF37]/20"
+              animate={{ scale: [1, 1.08, 1], opacity: [0.3, 0.6, 0.3] }}
+              transition={{ duration: 4, repeat: Infinity, ease: 'easeInOut' }}
+            />
+            <motion.div
+              className="absolute inset-[-40px] rounded-full border border-[#D4AF37]/10"
+              animate={{ scale: [1, 1.05, 1], opacity: [0.2, 0.4, 0.2] }}
+              transition={{ duration: 5, repeat: Infinity, ease: 'easeInOut', delay: 0.5 }}
+            />
+            {/* Glow beneath */}
+            <div className="absolute inset-0 rounded-full" style={{ background: 'radial-gradient(circle, rgba(212,175,55,0.15) 0%, transparent 60%)' }} />
+            <Image
+              src="/hummingbird-logo.png"
+              alt="Semona's Dreams golden hummingbird emblem"
+              fill
+              className="object-contain drop-shadow-[0_0_30px_rgba(212,175,55,0.4)] z-10"
+              sizes="(max-width: 768px) 220px, 300px"
+            />
+          </motion.div>
+
+          {/* Brand text under the big logo */}
+          <motion.h2
+            className="heading-editorial text-3xl md:text-4xl text-white text-center mb-3"
+            initial={{ opacity: 0, y: 15 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6, delay: 0.2 }}
+          >
+            Semona&apos;s <em>Dreams</em>
+          </motion.h2>
+          <motion.p
+            className="text-platinum-500 text-sm tracking-[0.2em] uppercase font-formal"
+            initial={{ opacity: 0 }}
+            whileInView={{ opacity: 0.6 }}
+            viewport={{ once: true }}
+            transition={{ duration: 0.6, delay: 0.4 }}
+          >
+            Where Stories Take Flight
+          </motion.p>
+        </div>
+      </section>
+
       {/* Features Section with watermark */}
       <section id="features" className="relative bg-[#0a0a0a] py-24 overflow-hidden">
         <HummingbirdBackground variant="dark" />

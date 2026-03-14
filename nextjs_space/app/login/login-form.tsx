@@ -45,11 +45,12 @@ export function LoginForm() {
       <HummingbirdBackground variant="dark" />
       <div className="w-full max-w-md relative z-10">
         <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2.5 mb-6">
-            <div className="w-10 h-10 relative flex-shrink-0">
-              <Image src="/hummingbird-logo.png" alt="Semona's Dreams hummingbird logo" fill className="object-contain drop-shadow-[0_0_6px_rgba(212,175,55,0.4)]" sizes="40px" />
+          {/* Big logo on login */}
+          <Link href="/" className="inline-flex flex-col items-center gap-3 mb-8">
+            <div className="w-24 h-24 relative">
+              <Image src="/hummingbird-logo.png" alt="Semona's Dreams hummingbird logo" fill className="object-contain drop-shadow-[0_0_20px_rgba(212,175,55,0.4)]" sizes="96px" />
             </div>
-            <span className="text-2xl font-semibold text-white font-formal">Semona&apos;s Dreams</span>
+            <span className="text-2xl font-semibold text-white font-formal tracking-wide">Semona&apos;s Dreams</span>
           </Link>
           <h1 className="text-2xl font-bold text-white">Welcome back</h1>
           <p className="text-platinum-500 mt-1">Sign in to continue creating</p>

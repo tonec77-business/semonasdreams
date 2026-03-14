@@ -21,7 +21,7 @@ export async function GET() {
       },
     });
 
-    const formatted = books.map((b) => ({
+    const formatted = books.map((b: any) => ({
       id: b.id,
       title: b.title,
       author: b.author,

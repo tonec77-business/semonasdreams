@@ -25,7 +25,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
       async start(controller) {
         try {
           // Collect image URLs that are publicly accessible for FFmpeg
-          const validScenes = scenes.filter(s => s?.imageUrl);
+          const validScenes = scenes.filter((s: any) => s?.imageUrl);
           if (validScenes.length === 0) {
             await prisma.project.update({ where: { id: params.id }, data: { status: 'failed', errorMessage: 'No images to assemble' } });
             controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'error', message: 'No images available' })}\n\n`));
