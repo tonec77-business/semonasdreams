@@ -95,35 +95,160 @@ body {
   z-index: 0;
 }
 
-.cloud-ambient-glow {
+/* Ambient glow layers */
+.cloud-glow-gold {
   position: absolute;
   inset: 0;
-  pointer-events: none;
+  background: radial-gradient(ellipse 90% 70% at 25% 35%, rgba(212,175,55,0.12) 0%, transparent 55%);
+}
+.cloud-glow-gold-light {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 90% 70% at 25% 35%, rgba(180,160,100,0.16) 0%, transparent 55%);
+}
+.cloud-glow-platinum {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 60% at 80% 55%, rgba(229,228,226,0.08) 0%, transparent 50%);
+}
+.cloud-glow-platinum-light {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse 70% 60% at 80% 55%, rgba(200,195,185,0.14) 0%, transparent 50%);
 }
 
-.cloud-wisp {
+/* Cloud shapes */
+.cloud {
   position: absolute;
-  border-radius: 50%;
-  pointer-events: none;
   will-change: transform;
 }
 
-@keyframes cloudDriftLeft {
-  0% { transform: translateX(110vw); }
-  100% { transform: translateX(-110vw); }
+@keyframes driftRight {
+  0%   { transform: translateX(-100%); }
+  100% { transform: translateX(100vw); }
+}
+@keyframes driftLeft {
+  0%   { transform: translateX(100vw); }
+  100% { transform: translateX(-100%); }
 }
 
-@keyframes cloudDriftRight {
-  0% { transform: translateX(-110vw); }
-  100% { transform: translateX(110vw); }
+/* Puffy cloud shapes with box-shadows for 3D cloud effect */
+/* Cloud 1 — large golden cloud, high */
+.cloud-1 {
+  top: 4%; width: 350px; height: 100px;
+  border-radius: 100px;
+  background: rgba(212,175,55,0.22);
+  box-shadow:
+    120px -30px 50px 40px rgba(212,175,55,0.18),
+    -80px 10px 40px 30px rgba(212,175,55,0.16),
+    200px 10px 60px 50px rgba(212,175,55,0.14),
+    60px -50px 35px 20px rgba(212,175,55,0.16);
+  filter: blur(12px);
+  animation: driftRight 80s linear infinite;
+  animation-delay: -10s;
 }
 
-.cloud-drift-left {
-  animation: cloudDriftLeft linear infinite;
+/* Cloud 2 — platinum cloud */
+.cloud-2 {
+  top: 18%; width: 400px; height: 90px;
+  border-radius: 100px;
+  background: rgba(229,228,226,0.18);
+  box-shadow:
+    100px -25px 45px 35px rgba(229,228,226,0.15),
+    -60px 15px 35px 25px rgba(229,228,226,0.13),
+    180px 5px 55px 40px rgba(229,228,226,0.12),
+    40px -40px 30px 15px rgba(229,228,226,0.14);
+  filter: blur(14px);
+  animation: driftLeft 65s linear infinite;
+  animation-delay: -30s;
 }
 
-.cloud-drift-right {
-  animation: cloudDriftRight linear infinite;
+/* Cloud 3 — large golden, center */
+.cloud-3 {
+  top: 32%; width: 450px; height: 110px;
+  border-radius: 120px;
+  background: rgba(212,175,55,0.25);
+  box-shadow:
+    140px -35px 60px 50px rgba(212,175,55,0.20),
+    -90px 20px 50px 35px rgba(212,175,55,0.18),
+    220px 15px 70px 55px rgba(212,175,55,0.15),
+    70px -55px 40px 25px rgba(212,175,55,0.18);
+  filter: blur(12px);
+  animation: driftRight 90s linear infinite;
+  animation-delay: -55s;
+}
+
+/* Cloud 4 — small fast accent */
+.cloud-4 {
+  top: 24%; width: 250px; height: 70px;
+  border-radius: 80px;
+  background: rgba(245,224,142,0.20);
+  box-shadow:
+    80px -20px 35px 25px rgba(245,224,142,0.16),
+    -50px 10px 30px 20px rgba(245,224,142,0.14),
+    30px -35px 25px 15px rgba(245,224,142,0.16);
+  filter: blur(10px);
+  animation: driftLeft 50s linear infinite;
+  animation-delay: -15s;
+}
+
+/* Cloud 5 — platinum, lower */
+.cloud-5 {
+  top: 52%; width: 380px; height: 95px;
+  border-radius: 100px;
+  background: rgba(229,228,226,0.20);
+  box-shadow:
+    110px -28px 48px 38px rgba(229,228,226,0.16),
+    -70px 12px 38px 28px rgba(229,228,226,0.14),
+    190px 8px 58px 45px rgba(229,228,226,0.12),
+    50px -45px 32px 18px rgba(229,228,226,0.14);
+  filter: blur(14px);
+  animation: driftRight 70s linear infinite;
+  animation-delay: -45s;
+}
+
+/* Cloud 6 — golden mid */
+.cloud-6 {
+  top: 44%; width: 320px; height: 85px;
+  border-radius: 90px;
+  background: rgba(212,175,55,0.22);
+  box-shadow:
+    95px -22px 42px 32px rgba(212,175,55,0.18),
+    -55px 13px 32px 22px rgba(212,175,55,0.16),
+    170px 6px 52px 42px rgba(212,175,55,0.14),
+    45px -38px 28px 16px rgba(212,175,55,0.16);
+  filter: blur(12px);
+  animation: driftLeft 60s linear infinite;
+  animation-delay: -35s;
+}
+
+/* Cloud 7 — large bottom */
+.cloud-7 {
+  top: 68%; width: 420px; height: 105px;
+  border-radius: 110px;
+  background: rgba(212,175,55,0.20);
+  box-shadow:
+    130px -32px 55px 45px rgba(212,175,55,0.16),
+    -85px 18px 45px 32px rgba(229,228,226,0.13),
+    210px 12px 65px 52px rgba(212,175,55,0.13),
+    65px -50px 38px 22px rgba(229,228,226,0.14);
+  filter: blur(14px);
+  animation: driftRight 85s linear infinite;
+  animation-delay: -65s;
+}
+
+/* Cloud 8 — bottom platinum */
+.cloud-8 {
+  top: 82%; width: 360px; height: 80px;
+  border-radius: 90px;
+  background: rgba(229,228,226,0.18);
+  box-shadow:
+    100px -25px 42px 35px rgba(229,228,226,0.15),
+    -65px 12px 35px 25px rgba(229,228,226,0.13),
+    55px -38px 30px 18px rgba(229,228,226,0.14);
+  filter: blur(14px);
+  animation: driftLeft 75s linear infinite;
+  animation-delay: -50s;
 }
 
 /* Gold border accent */
