@@ -1,9 +1,25 @@
 import { withAuth } from 'next-auth/middleware';
+import { NextResponse } from 'next/server';
 
-export default withAuth({
-  pages: { signIn: '/login' },
-});
+export default withAuth(
+  function middleware(req) {
+    const token = req.nextauth.token;
+    const path = req.nextUrl.pathname;
+
+    // Protect author routes — only 'author' and 'admin' roles
+    if (path.startsWith('/author')) {
+      if (token?.role !== 'author' && token?.role !== 'admin') {
+        return NextResponse.redirect(new URL('/dashboard', req.url));
+      }
+    }
+
+    return NextResponse.next();
+  },
+  {
+    pages: { signIn: '/login' },
+  }
+);
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/books/:path*', '/projects/:path*'],
+  matcher: ['/dashboard/:path*', '/books/:path*', '/projects/:path*', '/author/:path*'],
 };

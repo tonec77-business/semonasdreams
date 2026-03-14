@@ -188,7 +188,7 @@ export function LandingContent() {
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-6">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 relative flex-shrink-0">
-                <Image src="/hummingbird-logo.png" alt="Semona's Dreams hummingbird logo" fill className="object-contain drop-shadow-[0_0_4px_rgba(212,175,55,0.3)]" sizes="28px" />
+                <Image src="/hummingbird-logo.png" alt="Semona's Dreams footer logo" fill className="object-contain drop-shadow-[0_0_4px_rgba(212,175,55,0.3)]" sizes="28px" />
               </div>
               <span className="text-sm font-semibold text-white font-formal">Semona&apos;s Dreams</span>
             </div>

@@ -18,6 +18,13 @@ async function main() {
     create: { email: 'atone1977@yahoo.com', name: 'Admin', password: adminHash, role: 'admin' },
   });
 
+  const authorHash = await bcrypt.hash('Author@2024!', 10);
+  await prisma.user.upsert({
+    where: { email: 'author@semonasdreams.com' },
+    update: { role: 'author' },
+    create: { email: 'author@semonasdreams.com', name: 'Semona Author', password: authorHash, role: 'author' },
+  });
+
   console.log('Seeded users successfully');
 }
 

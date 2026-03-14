@@ -12,7 +12,8 @@ export async function POST(request: Request) {
     const userId = (session.user as { id?: string })?.id;
     if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    const { fileName, fileType, cloud_storage_path, isPublic } = await request.json();
+    const body = await request.json();
+    const { fileName, fileType, cloud_storage_path, isPublic, title: providedTitle, author: providedAuthor, genre, description } = body;
     if (!fileName || !fileType || !cloud_storage_path) {
       return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
     }
@@ -81,11 +82,14 @@ export async function POST(request: Request) {
       extractedText = extractedText.substring(0, 100000);
     }
 
-    const title = fileName?.replace?.(/\.[^.]+$/, '') ?? 'Untitled';
+    const title = providedTitle || fileName?.replace?.(/\.[^.]+$/, '') || 'Untitled';
 
     const book = await prisma.book.create({
       data: {
         title,
+        author: providedAuthor || null,
+        genre: genre || null,
+        description: description || null,
         fileName,
         fileType,
         cloudStoragePath: cloud_storage_path,
@@ -94,6 +98,7 @@ export async function POST(request: Request) {
         totalChapters: Math.max(chapters?.length ?? 1, 1),
         chapterData: JSON.stringify(chapters),
         userId,
+        status: 'published',
       },
     });
 

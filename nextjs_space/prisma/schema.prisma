@@ -32,6 +32,11 @@ model Book {
   extractedText   String?   @db.Text
   totalChapters   Int       @default(1)
   chapterData     String?   @db.Text
+  status          String    @default("active")
+  description     String?   @db.Text
+  genre           String?
+  coverImageUrl   String?
+  downloadCount   Int       @default(0)
   userId          String
   user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   projects        Project[]
