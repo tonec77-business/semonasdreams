@@ -6,6 +6,7 @@ import { Mail, Lock, User, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { CloudBackground } from '../components/cloud-background';
+import { HummingbirdBackground } from '../components/hummingbird-bg';
 
 export function SignupForm() {
   const { status } = useSession() || {};
@@ -47,6 +48,7 @@ export function SignupForm() {
   return (
     <div className="min-h-screen flex items-center justify-center px-4 bg-[#0a0a0a] relative overflow-hidden">
       <CloudBackground variant="dark" />
+      <HummingbirdBackground variant="dark" />
       <div className="w-full max-w-md relative z-10">
         <div className="text-center mb-8">
           <Link href="/" className="inline-flex items-center gap-2.5 mb-6">

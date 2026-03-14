@@ -7,6 +7,7 @@ import { Loader2, Sparkles, Image as ImageIcon, Mic, Film, Download, ArrowLeft, 
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { CloudBackground } from '../../components/cloud-background';
+import { HummingbirdBackground } from '../../components/hummingbird-bg';
 
 interface SceneItem {
   id: string;
@@ -126,6 +127,7 @@ export function ProjectContent() {
   return (
     <div className="min-h-screen bg-[#0a0a0a] relative overflow-hidden">
       <CloudBackground variant="dark" />
+      <HummingbirdBackground variant="dark" />
       <div className="relative z-10">
       <Header />
       <main className="max-w-6xl mx-auto px-4 py-8">

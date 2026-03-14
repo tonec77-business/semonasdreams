@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { ArrowRight, Upload, BarChart3, DollarSign, Shield, Star, Zap, BookOpen, TrendingUp, Award, Gift, Users } from 'lucide-react';
 import { CloudBackground } from '../components/cloud-background';
+import { HummingbirdBackground } from '../components/hummingbird-bg';
 
 const benefits = [
   {
@@ -53,6 +54,7 @@ export function ForAuthorsContent() {
   return (
     <div className="min-h-screen bg-[#0a0a0a] relative overflow-hidden">
       <CloudBackground />
+      <HummingbirdBackground variant="dark" />
       <div className="relative z-10">
         {/* Header */}
         <header className="sticky top-0 z-50 bg-[#0a0a0a]/90 backdrop-blur-xl border-b border-white/5">

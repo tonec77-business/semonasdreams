@@ -5,6 +5,7 @@ import Image from 'next/image';
 import { motion } from 'framer-motion';
 import { Check, Sparkles, Crown, Zap, Star, ArrowRight, BookOpen, DollarSign, TrendingUp, Gift } from 'lucide-react';
 import { CloudBackground } from '../components/cloud-background';
+import { HummingbirdBackground } from '../components/hummingbird-bg';
 
 const tiers = [
   {
@@ -104,6 +105,7 @@ export function PricingContent() {
   return (
     <div className="min-h-screen bg-[#0a0a0a] relative overflow-hidden">
       <CloudBackground />
+      <HummingbirdBackground variant="dark" />
       <div className="relative z-10">
         {/* Header */}
         <header className="sticky top-0 z-50 bg-[#0a0a0a]/90 backdrop-blur-xl border-b border-white/5">

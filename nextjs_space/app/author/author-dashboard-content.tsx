@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import { AuthorHeader } from '../components/author-header';
 import { CloudBackground } from '../components/cloud-background';
+import { HummingbirdBackground } from '../components/hummingbird-bg';
 import { BookOpen, Upload, Eye, Film, TrendingUp, Clock, Plus } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
@@ -68,6 +69,7 @@ export function AuthorDashboardContent() {
   return (
     <div className="min-h-screen bg-[#0a0a0a] relative overflow-hidden">
       <CloudBackground variant="dark" />
+      <HummingbirdBackground variant="dark" />
       <div className="relative z-10">
         <AuthorHeader />
         <main className="max-w-6xl mx-auto px-4 py-10">

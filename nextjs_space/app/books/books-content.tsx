@@ -6,6 +6,7 @@ import { Header } from '../components/header';
 import { BookOpen, Upload, Trash2, Loader2, FileText, ChevronRight, AlertTriangle, CheckSquare } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { CloudBackground } from '../components/cloud-background';
+import { HummingbirdBackground } from '../components/hummingbird-bg';
 
 interface BookItem {
   id: string;
@@ -106,6 +107,7 @@ export function BooksContent() {
   return (
     <div className="min-h-screen bg-[#0a0a0a] relative overflow-hidden">
       <CloudBackground variant="dark" />
+      <HummingbirdBackground variant="dark" />
       <div className="relative z-10">
       <Header />
       <main className="max-w-6xl mx-auto px-4 py-8">

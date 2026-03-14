@@ -1,27 +1,58 @@
 "use client";
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
-import { useEffect } from 'react';
+import { useEffect, useState, useCallback } from 'react';
 import { BookOpen, Film, Sparkles, Upload, Play, Download, ArrowRight, Mic, Image as ImageIcon } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import Image from 'next/image';
 import { CloudBackground } from './cloud-background';
+import { SplashIntro } from './splash-intro';
+import { HummingbirdBackground } from './hummingbird-bg';
 
 export function LandingContent() {
   const { data: session, status } = useSession() || {};
   const router = useRouter();
+  const [showSplash, setShowSplash] = useState(true);
+  const [contentReady, setContentReady] = useState(false);
 
   useEffect(() => {
     if (status === 'authenticated') router.replace('/dashboard');
   }, [status, router]);
+
+  // Check if user has seen splash this session
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const seen = sessionStorage.getItem('splash_seen');
+      if (seen) {
+        setShowSplash(false);
+        setContentReady(true);
+      }
+    }
+  }, []);
+
+  const handleSplashComplete = useCallback(() => {
+    setShowSplash(false);
+    setContentReady(true);
+    if (typeof window !== 'undefined') {
+      sessionStorage.setItem('splash_seen', '1');
+    }
+  }, []);
 
   if (status === 'loading' || status === 'authenticated') {
     return <div className="flex items-center justify-center min-h-screen bg-[#0a0a0a]"><div className="shimmer w-16 h-16 rounded-full" /></div>;
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a]">
+    <>
+      {showSplash && <SplashIntro onComplete={handleSplashComplete} />}
+
+      <motion.div
+        className="min-h-screen bg-[#0a0a0a]"
+        initial={{ opacity: 0 }}
+        animate={{ opacity: contentReady ? 1 : 0 }}
+        transition={{ duration: 0.8 }}
+      >
       {/* Announcement Bar */}
       <div className="bg-[#111111] border-b border-white/5 py-2">
         <p className="text-center text-xs text-platinum-400 tracking-wide font-formal font-medium">
@@ -55,15 +86,41 @@ export function LandingContent() {
         </div>
       </header>
 
-      {/* Hero Section — EngineDealScout Style */}
+      {/* Hero Section — with hummingbird hero illustration */}
       <section className="relative overflow-hidden bg-[#0a0a0a]">
         {/* Cloud background animation */}
         <CloudBackground variant="dark" />
+        {/* Subtle hummingbird watermark layer */}
+        <HummingbirdBackground variant="dark" />
 
-        <div className="max-w-6xl mx-auto px-4 pt-20 pb-8 relative">
+        <div className="max-w-6xl mx-auto px-4 pt-12 pb-4 relative z-10">
+          {/* Hero Illustration — hummingbird flying into book */}
+          <motion.div
+            className="relative w-full max-w-[800px] mx-auto aspect-video mb-8"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            transition={{ duration: 1, ease: 'easeOut' }}
+          >
+            <Image
+              src="/hero-hummingbird.png"
+              alt="A golden hummingbird descending into a glowing open book"
+              fill
+              className="object-contain"
+              priority
+              sizes="(max-width: 768px) 90vw, 800px"
+            />
+            {/* Animated glow beneath the illustration */}
+            <motion.div
+              className="absolute -bottom-4 left-1/2 -translate-x-1/2 w-[60%] h-24 rounded-full"
+              style={{ background: 'radial-gradient(ellipse, rgba(212,175,55,0.2) 0%, transparent 70%)' }}
+              animate={{ opacity: [0.4, 0.8, 0.4] }}
+              transition={{ duration: 3, repeat: Infinity, ease: 'easeInOut' }}
+            />
+          </motion.div>
+
           <div className="grid md:grid-cols-2 gap-12 items-center">
             {/* Left — Large Editorial Heading */}
-            <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
+            <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.3 }}>
               <h1 className="heading-editorial text-5xl md:text-6xl lg:text-7xl text-white">
                 Turn Your<br />
                 Books Into<br />
@@ -73,7 +130,7 @@ export function LandingContent() {
             </motion.div>
 
             {/* Right — Description + CTA */}
-            <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.2 }}>
+            <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.5 }}>
               <p className="text-platinum-400 text-base md:text-lg leading-relaxed mb-8">
                 Semona&apos;s Dreams transforms your favorite books and thoughts into beautifully animated videos — with AI-generated illustrations, professional narration, and cinematic transitions.
               </p>
@@ -105,8 +162,9 @@ export function LandingContent() {
         </div>
       </section>
 
-      {/* How It Works — White Section */}
-      <section id="how-it-works" className="bg-white py-24">
+      {/* How It Works — White Section with watermark */}
+      <section id="how-it-works" className="relative bg-white py-24 overflow-hidden">
+        <HummingbirdBackground variant="light" />
         <div className="max-w-6xl mx-auto px-4">
           <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}>
             <p className="text-xs font-medium tracking-[0.2em] uppercase text-platinum-500 mb-4">HOW IT WORKS</p>
@@ -133,8 +191,9 @@ export function LandingContent() {
         </div>
       </section>
 
-      {/* Features Section */}
-      <section id="features" className="bg-[#0a0a0a] py-24">
+      {/* Features Section with watermark */}
+      <section id="features" className="relative bg-[#0a0a0a] py-24 overflow-hidden">
+        <HummingbirdBackground variant="dark" />
         <div className="max-w-6xl mx-auto px-4">
           <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}>
             <p className="text-xs font-medium tracking-[0.2em] uppercase text-platinum-500 mb-4">WHAT YOU GET</p>
@@ -162,8 +221,9 @@ export function LandingContent() {
         </div>
       </section>
 
-      {/* CTA Section — White */}
-      <section className="bg-white py-24">
+      {/* CTA Section — White with watermark */}
+      <section className="relative bg-white py-24 overflow-hidden">
+        <HummingbirdBackground variant="light" />
         <div className="max-w-6xl mx-auto px-4">
           <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
             <h2 className="heading-editorial text-4xl md:text-5xl text-black mb-6">
@@ -184,9 +244,13 @@ export function LandingContent() {
         </div>
       </section>
 
-      {/* Footer — Minimal */}
-      <footer className="bg-[#0a0a0a] border-t border-white/5 py-10">
-        <div className="max-w-6xl mx-auto px-4">
+      {/* Footer — with hummingbird accent */}
+      <footer className="relative bg-[#0a0a0a] border-t border-white/5 py-10 overflow-hidden">
+        {/* Large faint hummingbird in footer background */}
+        <div className="absolute right-[-40px] bottom-[-20px] w-[200px] h-[200px] opacity-[0.04] pointer-events-none" aria-hidden="true">
+          <Image src="/hummingbird-logo.png" alt="" width={200} height={200} className="object-contain" sizes="200px" />
+        </div>
+        <div className="max-w-6xl mx-auto px-4 relative z-10">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-6">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 relative flex-shrink-0">
@@ -199,11 +263,18 @@ export function LandingContent() {
               <a href="#features" className="text-xs tracking-wide uppercase font-formal font-medium text-platinum-500 hover:text-white transition-colors">Features</a>
             </div>
           </div>
-          <div className="border-t border-white/5 pt-6">
+          {/* Footer divider with centered hummingbird */}
+          <div className="relative border-t border-white/5 pt-6">
+            <div className="absolute top-0 left-1/2 -translate-x-1/2 -translate-y-1/2 bg-[#0a0a0a] px-3">
+              <div className="w-5 h-5 relative">
+                <Image src="/hummingbird-logo.png" alt="" width={20} height={20} className="object-contain opacity-40" sizes="20px" />
+              </div>
+            </div>
             <p className="text-xs text-platinum-600 text-center md:text-left font-formal">&copy; 2026 Semona&apos;s Dreams. All rights reserved.</p>
           </div>
         </div>
       </footer>
-    </div>
+      </motion.div>
+    </>
   );
 }

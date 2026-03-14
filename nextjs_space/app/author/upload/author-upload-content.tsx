@@ -4,6 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState, useRef } from 'react';
 import { AuthorHeader } from '../../components/author-header';
 import { CloudBackground } from '../../components/cloud-background';
+import { HummingbirdBackground } from '../../components/hummingbird-bg';
 import { Upload, FileText, Loader2, CheckCircle, AlertTriangle, BookOpen } from 'lucide-react';
 
 export function AuthorUploadContent() {
@@ -127,6 +128,7 @@ export function AuthorUploadContent() {
   return (
     <div className="min-h-screen bg-[#0a0a0a] relative overflow-hidden">
       <CloudBackground variant="dark" />
+      <HummingbirdBackground variant="dark" />
       <div className="relative z-10">
         <AuthorHeader />
         <main className="max-w-2xl mx-auto px-4 py-10">
