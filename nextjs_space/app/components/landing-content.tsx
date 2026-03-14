@@ -23,7 +23,7 @@ export function LandingContent() {
     <div className="min-h-screen bg-[#0a0a0a]">
       {/* Announcement Bar */}
       <div className="bg-[#111111] border-b border-white/5 py-2">
-        <p className="text-center text-xs text-platinum-400 tracking-wide">
+        <p className="text-center text-xs text-platinum-400 tracking-wide font-formal font-medium">
           AI-Powered Book &amp; Thought Transformation — Illustrations, Narration &amp; Cinematic Videos
         </p>
       </div>
@@ -33,19 +33,19 @@ export function LandingContent() {
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
             <div className="w-8 h-8 rounded-full bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center">
-              <span className="text-black font-bold text-sm">S</span>
+              <span className="text-black font-bold text-sm font-formal">S</span>
             </div>
-            <span className="text-lg font-semibold text-white tracking-tight">Semona&apos;s Dreams</span>
+            <span className="text-xl font-semibold text-white tracking-wide font-formal">Semona&apos;s Dreams</span>
           </Link>
           <nav className="hidden md:flex items-center gap-8">
-            <a href="#how-it-works" className="text-sm text-platinum-400 hover:text-white transition-colors">How It Works</a>
-            <a href="#features" className="text-sm text-platinum-400 hover:text-white transition-colors">Features</a>
+            <a href="#how-it-works" className="text-sm font-formal font-medium text-platinum-400 hover:text-white transition-colors">How It Works</a>
+            <a href="#features" className="text-sm font-formal font-medium text-platinum-400 hover:text-white transition-colors">Features</a>
           </nav>
           <div className="flex items-center gap-3">
-            <Link href="/login" className="text-sm text-platinum-300 hover:text-white transition-colors">
+            <Link href="/login" className="text-sm font-formal font-medium text-platinum-300 hover:text-white transition-colors">
               Login
             </Link>
-            <Link href="/signup" className="px-5 py-2 rounded-lg text-sm font-medium border border-white/20 text-white hover:bg-white hover:text-black transition-all">
+            <Link href="/signup" className="px-5 py-2 rounded-lg text-sm font-formal font-medium border border-white/20 text-white hover:bg-white hover:text-black transition-all">
               Get Started
             </Link>
           </div>
@@ -187,17 +187,17 @@ export function LandingContent() {
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-6">
             <div className="flex items-center gap-2.5">
               <div className="w-7 h-7 rounded-full bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center">
-                <span className="text-black font-bold text-xs">S</span>
+                <span className="text-black font-bold text-xs font-formal">S</span>
               </div>
-              <span className="text-sm font-semibold text-white">Semona&apos;s Dreams</span>
+              <span className="text-sm font-semibold text-white font-formal">Semona&apos;s Dreams</span>
             </div>
             <div className="flex items-center gap-6">
-              <a href="#how-it-works" className="text-xs tracking-wide uppercase text-platinum-500 hover:text-white transition-colors">How It Works</a>
-              <a href="#features" className="text-xs tracking-wide uppercase text-platinum-500 hover:text-white transition-colors">Features</a>
+              <a href="#how-it-works" className="text-xs tracking-wide uppercase font-formal font-medium text-platinum-500 hover:text-white transition-colors">How It Works</a>
+              <a href="#features" className="text-xs tracking-wide uppercase font-formal font-medium text-platinum-500 hover:text-white transition-colors">Features</a>
             </div>
           </div>
           <div className="border-t border-white/5 pt-6">
-            <p className="text-xs text-platinum-600 text-center md:text-left">&copy; 2026 Semona&apos;s Dreams. All rights reserved.</p>
+            <p className="text-xs text-platinum-600 text-center md:text-left font-formal">&copy; 2026 Semona&apos;s Dreams. All rights reserved.</p>
           </div>
         </div>
       </footer>
