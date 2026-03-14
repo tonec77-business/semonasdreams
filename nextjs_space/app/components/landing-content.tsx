@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { BookOpen, Film, Sparkles, Upload, Play, Download, ArrowRight, Mic, Image as ImageIcon } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
+import Image from 'next/image';
 import { CloudBackground } from './cloud-background';
 
 export function LandingContent() {
@@ -32,8 +33,8 @@ export function LandingContent() {
       <header className="sticky top-0 z-50 bg-[#0a0a0a]/90 backdrop-blur-xl border-b border-white/5">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
           <Link href="/" className="flex items-center gap-2.5">
-            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center">
-              <span className="text-black font-bold text-sm font-formal">S</span>
+            <div className="w-9 h-9 relative flex-shrink-0">
+              <Image src="/hummingbird-logo.png" alt="Semona's Dreams hummingbird logo" fill className="object-contain drop-shadow-[0_0_6px_rgba(212,175,55,0.4)]" sizes="36px" />
             </div>
             <span className="text-xl font-semibold text-white tracking-wide font-formal">Semona&apos;s Dreams</span>
           </Link>
@@ -186,8 +187,8 @@ export function LandingContent() {
         <div className="max-w-6xl mx-auto px-4">
           <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-6">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center">
-                <span className="text-black font-bold text-xs font-formal">S</span>
+              <div className="w-7 h-7 relative flex-shrink-0">
+                <Image src="/hummingbird-logo.png" alt="Semona's Dreams hummingbird logo" fill className="object-contain drop-shadow-[0_0_4px_rgba(212,175,55,0.3)]" sizes="28px" />
               </div>
               <span className="text-sm font-semibold text-white font-formal">Semona&apos;s Dreams</span>
             </div>

@@ -1,27 +1,19 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256">
+<svg xmlns="https://i.ytimg.com/vi/PgVQLpwJwF8/maxresdefault.jpg" viewBox="0 0 64 64">
   <defs>
-    <linearGradient id="grad1" x1="0%" y1="0%" x2="100%" y2="100%">
-      <stop offset="0%" style="stop-color:#9333ea;stop-opacity:1" />
-      <stop offset="100%" style="stop-color:#ec4899;stop-opacity:1" />
+    <linearGradient id="g" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#D4AF37"/>
+      <stop offset="100%" stop-color="#E5E4E2"/>
     </linearGradient>
   </defs>
-  
-  <!-- Book base -->
-  <path d="M40 80 L40 220 L216 220 L216 80 Z" fill="url(#grad1)" opacity="0.9"/>
-  
-  <!-- Book pages -->
-  <rect x="50" y="90" width="156" height="120" fill="#ffffff" opacity="0.3"/>
-  <line x1="128" y1="90" x2="128" y2="210" stroke="#ffffff" stroke-width="2" opacity="0.5"/>
-  
-  <!-- Clapperboard top -->
-  <path d="M60 36 L196 36 L216 80 L40 80 Z" fill="url(#grad1)"/>
-  
-  <!-- Clapperboard stripes -->
-  <rect x="60" y="36" width="25" height="44" fill="#ffffff" opacity="0.3"/>
-  <rect x="95" y="36" width="25" height="44" fill="none"/>
-  <rect x="130" y="36" width="25" height="44" fill="#ffffff" opacity="0.3"/>
-  <rect x="165" y="36" width="25" height="44" fill="none"/>
-  
-  <!-- Clapperboard stick -->
-  <rect x="70" y="50" width="4" height="30" fill="#ffffff" opacity="0.6"/>
+  <circle cx="32" cy="32" r="32" fill="#0a0a0a"/>
+  <!-- Hummingbird body -->
+  <path d="M38 22c-2 0-4 1-5 3l-8 12c-1 2-1 4 0 5 1 2 3 2 5 1l12-8c2-1 3-3 3-5 0-4-3-8-7-8z" fill="url(#g)" opacity="0.95"/>
+  <!-- Wing top -->
+  <path d="M36 20c-1-3-3-5-5-6-3-2-6-1-7 1 0 1 0 2 1 3l6 5c1 1 3 1 4 0 1-1 2-2 1-3z" fill="url(#g)"/>
+  <!-- Wing bottom -->
+  <path d="M28 28c-3 1-6 1-8 0-3-1-4-3-3-5 0-1 1-2 2-2 2 0 4 1 5 3l4 4z" fill="url(#g)" opacity="0.85"/>
+  <!-- Beak -->
+  <path d="M44 27l6-3c1 0 1 1 1 1l-5 4c-1 0-2-1-2-2z" fill="#D4AF37"/>
+  <!-- Tail feathers -->
+  <path d="M25 37c-2 2-5 5-8 6-1 0-2 0-2-1 1-2 3-4 5-5l5 0z" fill="url(#g)" opacity="0.8"/>
 </svg>
