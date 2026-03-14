@@ -9,12 +9,12 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXTAUTH_URL ?? 'http://localhost:3000'),
-  title: 'BookToMovie - Transform Books Into Animated Videos',
-  description: 'Upload your favorite books and convert chapters into beautifully animated videos with AI-generated illustrations and narration.',
+  title: "Semona's Dreams - Turn Your Books or Thoughts to Movies",
+  description: "Turn your books or thoughts into beautifully animated movies with AI-generated illustrations, narration, and cinematic storytelling.",
   icons: { icon: '/favicon.svg', shortcut: '/favicon.svg' },
   openGraph: {
-    title: 'BookToMovie - Transform Books Into Animated Videos',
-    description: 'Upload books and convert chapters into animated videos with AI illustrations and narration.',
+    title: "Semona's Dreams - Turn Your Books or Thoughts to Movies",
+    description: "Turn your books or thoughts into beautifully animated movies with AI-generated illustrations and narration.",
     images: ['/og-image.png'],
   },
 };
@@ -24,8 +24,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
     <html lang="en" suppressHydrationWarning>
       <head>
         <script src="https://apps.abacus.ai/chatllm/appllm-lib.js"></script>
+        <link href="https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet" />
       </head>
-      <body className={`${inter.className} bg-gray-950 text-gray-100 min-h-screen`} suppressHydrationWarning>
+      <body className={`${inter.className} bg-[#0a0a0a] text-white min-h-screen`} suppressHydrationWarning>
         <Providers>{children}</Providers>
       </body>
     </html>

@@ -2,7 +2,7 @@
 import { signIn, useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
-import { Film, Mail, Lock, User, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock, User, ArrowRight, Eye, EyeOff } from 'lucide-react';
 import Link from 'next/link';
 
 export function SignupForm() {
@@ -43,54 +43,56 @@ export function SignupForm() {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center px-4">
+    <div className="min-h-screen flex items-center justify-center px-4 bg-[#0a0a0a]">
       <div className="w-full max-w-md">
         <div className="text-center mb-8">
-          <Link href="/" className="inline-flex items-center gap-2 mb-6">
-            <Film className="w-8 h-8 text-purple-400" />
-            <span className="text-2xl font-bold gradient-text">BookToMovie</span>
+          <Link href="/" className="inline-flex items-center gap-2.5 mb-6">
+            <div className="w-9 h-9 rounded-full bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center">
+              <span className="text-black font-bold text-base">S</span>
+            </div>
+            <span className="text-2xl font-semibold text-white">Semona&apos;s Dreams</span>
           </Link>
-          <h1 className="text-2xl font-bold">Create your account</h1>
-          <p className="text-gray-400 mt-1">Start transforming books into videos</p>
+          <h1 className="text-2xl font-bold text-white">Create your account</h1>
+          <p className="text-platinum-500 mt-1">Start turning books into cinematic dreams</p>
         </div>
-        <form onSubmit={handleSubmit} className="glass-card rounded-2xl p-8 space-y-5">
+        <form onSubmit={handleSubmit} className="bg-[#111111] border border-white/10 rounded-2xl p-8 space-y-5">
           {error && <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm rounded-lg p-3">{error}</div>}
           <div>
-            <label className="text-sm text-gray-400 mb-1 block">Name</label>
+            <label className="text-sm text-platinum-400 mb-1 block">Name</label>
             <div className="relative">
-              <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+              <User className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-platinum-600" />
               <input type="text" value={name} onChange={e => setName(e.target.value)} required
-                className="w-full pl-10 pr-4 py-3 bg-gray-800/50 border border-gray-700 rounded-xl text-white placeholder-gray-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all"
+                className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-platinum-600 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 outline-none transition-all"
                 placeholder="Your name" />
             </div>
           </div>
           <div>
-            <label className="text-sm text-gray-400 mb-1 block">Email</label>
+            <label className="text-sm text-platinum-400 mb-1 block">Email</label>
             <div className="relative">
-              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+              <Mail className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-platinum-600" />
               <input type="email" value={email} onChange={e => setEmail(e.target.value)} required
-                className="w-full pl-10 pr-4 py-3 bg-gray-800/50 border border-gray-700 rounded-xl text-white placeholder-gray-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all"
+                className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-platinum-600 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 outline-none transition-all"
                 placeholder="your@email.com" />
             </div>
           </div>
           <div>
-            <label className="text-sm text-gray-400 mb-1 block">Password</label>
+            <label className="text-sm text-platinum-400 mb-1 block">Password</label>
             <div className="relative">
-              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-500" />
+              <Lock className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-platinum-600" />
               <input type={showPw ? 'text' : 'password'} value={password} onChange={e => setPassword(e.target.value)} required
-                className="w-full pl-10 pr-12 py-3 bg-gray-800/50 border border-gray-700 rounded-xl text-white placeholder-gray-500 focus:border-purple-500 focus:ring-1 focus:ring-purple-500 outline-none transition-all"
+                className="w-full pl-10 pr-12 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-platinum-600 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 outline-none transition-all"
                 placeholder="Min 6 characters" />
-              <button type="button" onClick={() => setShowPw(!showPw)} className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-500 hover:text-gray-300">
+              <button type="button" onClick={() => setShowPw(!showPw)} className="absolute right-3 top-1/2 -translate-y-1/2 text-platinum-600 hover:text-platinum-300">
                 {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
           </div>
           <button type="submit" disabled={loading}
-            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 disabled:opacity-50 text-white font-semibold transition-all">
+            className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-white text-black hover:bg-platinum-100 disabled:opacity-50 font-semibold transition-all">
             {loading ? 'Creating account...' : <><span>Sign Up</span><ArrowRight className="w-4 h-4" /></>}
           </button>
-          <p className="text-center text-sm text-gray-400">
-            Already have an account? <Link href="/login" className="text-purple-400 hover:text-purple-300 font-medium">Sign in</Link>
+          <p className="text-center text-sm text-platinum-500">
+            Already have an account? <Link href="/login" className="text-gold-400 hover:text-gold-300 font-medium">Sign in</Link>
           </p>
         </form>
       </div>

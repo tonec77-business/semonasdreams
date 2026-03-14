@@ -83,35 +83,35 @@ export function BookDetailContent() {
   };
 
   if (status === 'loading' || status === 'unauthenticated') {
-    return <div className="flex items-center justify-center min-h-screen"><Loader2 className="w-8 h-8 animate-spin text-purple-400" /></div>;
+    return <div className="flex items-center justify-center min-h-screen bg-[#0a0a0a]"><Loader2 className="w-8 h-8 animate-spin text-gold-400" /></div>;
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-[#0a0a0a]">
       <Header />
       <main className="max-w-6xl mx-auto px-4 py-8">
-        <Link href="/books" className="inline-flex items-center gap-1 text-sm text-gray-400 hover:text-purple-400 mb-6 transition-all">
+        <Link href="/books" className="inline-flex items-center gap-1 text-sm text-platinum-500 hover:text-gold-400 mb-6 transition-all">
           <ArrowLeft className="w-4 h-4" /> Back to Books
         </Link>
 
         {loading ? (
-          <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-purple-400" /></div>
+          <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-gold-400" /></div>
         ) : !book ? (
-          <div className="glass-card rounded-2xl p-12 text-center">
-            <BookOpen className="w-12 h-12 text-gray-600 mx-auto mb-4" />
-            <p className="text-gray-400">Book not found</p>
+          <div className="bg-[#111111] border border-white/5 rounded-2xl p-12 text-center">
+            <BookOpen className="w-12 h-12 text-platinum-700 mx-auto mb-4" />
+            <p className="text-platinum-500">Book not found</p>
           </div>
         ) : (
           <>
             <div className="mb-8">
-              <h1 className="text-3xl font-bold">{book?.title ?? 'Untitled'}</h1>
-              <p className="text-gray-400 mt-1">by {book?.author ?? 'Unknown'} • {chapters?.length ?? 0} chapters</p>
+              <h1 className="text-3xl font-bold text-white">{book?.title ?? 'Untitled'}</h1>
+              <p className="text-platinum-500 mt-1">by {book?.author ?? 'Unknown'} • {chapters?.length ?? 0} chapters</p>
             </div>
 
             {/* Voice Style Selection */}
-            <div className="glass-card rounded-2xl p-6 mb-6">
-              <h2 className="text-lg font-semibold mb-4 flex items-center gap-2">
-                <Mic className="w-5 h-5 text-purple-400" /> Narration Voice Style
+            <div className="bg-[#111111] border border-white/5 rounded-2xl p-6 mb-6">
+              <h2 className="text-lg font-semibold mb-4 flex items-center gap-2 text-white">
+                <Mic className="w-5 h-5 text-gold-400" /> Narration Voice Style
               </h2>
               <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
                 {[
@@ -122,38 +122,38 @@ export function BookDetailContent() {
                   <button key={v.id} onClick={() => setVoiceStyle(v.id)}
                     className={`p-4 rounded-xl text-left transition-all border-2 ${
                       voiceStyle === v.id
-                        ? 'border-purple-500 bg-purple-500/10'
-                        : 'border-gray-700/50 hover:border-gray-600 bg-gray-800/30'
+                        ? 'border-gold-400 bg-gold-400/10'
+                        : 'border-white/5 hover:border-white/10 bg-white/[0.02]'
                     }`}>
-                    <p className="font-medium text-sm">{v.label}</p>
-                    <p className="text-xs text-gray-400 mt-1">{v.desc}</p>
+                    <p className="font-medium text-sm text-white">{v.label}</p>
+                    <p className="text-xs text-platinum-500 mt-1">{v.desc}</p>
                   </button>
                 ))}
               </div>
             </div>
 
             {/* Chapter Selection */}
-            <div className="glass-card rounded-2xl p-6 mb-6">
-              <h2 className="text-lg font-semibold mb-4">Select a Chapter</h2>
+            <div className="bg-[#111111] border border-white/5 rounded-2xl p-6 mb-6">
+              <h2 className="text-lg font-semibold mb-4 text-white">Select a Chapter</h2>
               <div className="space-y-2 max-h-96 overflow-y-auto scrollbar-hide">
                 {chapters?.map?.((ch, i) => (
                   <motion.button key={i} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.03 }}
                     onClick={() => setSelectedChapter(i)}
                     className={`w-full p-4 rounded-xl text-left transition-all flex items-center gap-3 ${
                       selectedChapter === i
-                        ? 'bg-purple-500/15 border-2 border-purple-500'
-                        : 'bg-gray-800/30 border-2 border-transparent hover:bg-gray-800/50'
+                        ? 'bg-gold-400/10 border-2 border-gold-400'
+                        : 'bg-white/[0.02] border-2 border-transparent hover:bg-white/[0.04]'
                     }`}>
                     <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                      selectedChapter === i ? 'bg-purple-600 text-white' : 'bg-gray-700/50 text-gray-400'
+                      selectedChapter === i ? 'bg-gold-500 text-black' : 'bg-white/5 text-platinum-500'
                     }`}>
                       <span className="text-sm font-bold">{i + 1}</span>
                     </div>
                     <div className="min-w-0 flex-1">
-                      <p className="font-medium truncate">{ch?.title ?? `Chapter ${i + 1}`}</p>
-                      <p className="text-xs text-gray-500 truncate">{(ch?.text ?? '').substring(0, 100)}...</p>
+                      <p className="font-medium truncate text-white">{ch?.title ?? `Chapter ${i + 1}`}</p>
+                      <p className="text-xs text-platinum-600 truncate">{(ch?.text ?? '').substring(0, 100)}...</p>
                     </div>
-                    <ChevronRight className={`w-4 h-4 flex-shrink-0 ${selectedChapter === i ? 'text-purple-400' : 'text-gray-600'}`} />
+                    <ChevronRight className={`w-4 h-4 flex-shrink-0 ${selectedChapter === i ? 'text-gold-400' : 'text-platinum-700'}`} />
                   </motion.button>
                 )) ?? []}
               </div>
@@ -163,7 +163,7 @@ export function BookDetailContent() {
             {selectedChapter !== null && (
               <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
                 <button onClick={handleCreateProject} disabled={creating}
-                  className="w-full md:w-auto flex items-center justify-center gap-2 px-8 py-4 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 disabled:opacity-50 text-white font-semibold text-lg transition-all shadow-2xl shadow-purple-600/30">
+                  className="w-full md:w-auto flex items-center justify-center gap-2 px-8 py-4 rounded-xl bg-white text-black hover:bg-platinum-100 disabled:opacity-50 font-semibold text-lg transition-all">
                   {creating ? <><Loader2 className="w-5 h-5 animate-spin" /> Creating Project...</> : <><Play className="w-5 h-5" /> Create Video Project</>}
                 </button>
               </motion.div>

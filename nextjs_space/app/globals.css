@@ -5,25 +5,38 @@
 [data-hydration-error] { display: none !important; }
 
 :root {
-  --accent: #8b5cf6;
-  --accent-light: #a78bfa;
+  --gold: #D4AF37;
+  --gold-light: #E8CC5A;
+  --platinum: #E5E4E2;
+  --black-deep: #0a0a0a;
+  --black-card: #111111;
 }
 
 body {
-  background: #030712;
+  background: var(--black-deep);
 }
 
 .gradient-text {
-  background: linear-gradient(135deg, #8b5cf6, #ec4899, #f97316);
+  background: linear-gradient(135deg, #D4AF37, #E8CC5A, #F5E08E);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   background-clip: text;
 }
 
+.gold-text {
+  color: #D4AF37;
+}
+
 .glass-card {
-  background: rgba(15, 23, 42, 0.7);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(139, 92, 246, 0.15);
+  background: rgba(17, 17, 17, 0.85);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(212, 175, 55, 0.1);
+}
+
+.glass-card-light {
+  background: rgba(255, 255, 255, 0.03);
+  backdrop-filter: blur(16px);
+  border: 1px solid rgba(229, 228, 226, 0.08);
 }
 
 .animate-fade-in {
@@ -41,10 +54,43 @@ body {
 }
 
 .shimmer {
-  background: linear-gradient(90deg, rgba(139,92,246,0.1) 0%, rgba(139,92,246,0.3) 50%, rgba(139,92,246,0.1) 100%);
+  background: linear-gradient(90deg, rgba(212,175,55,0.05) 0%, rgba(212,175,55,0.15) 50%, rgba(212,175,55,0.05) 100%);
   background-size: 200% 100%;
   animation: shimmer 2s infinite;
 }
 
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 .scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* EngineDealScout-inspired editorial headings */
+.heading-editorial {
+  font-family: 'Playfair Display', Georgia, serif;
+  font-weight: 400;
+  letter-spacing: -0.02em;
+  line-height: 1.1;
+}
+
+.heading-editorial em, .heading-editorial i {
+  font-style: italic;
+  color: #D4AF37;
+}
+
+/* Feature card hover */
+.feature-card {
+  background: #ffffff;
+  border: 1px solid rgba(0,0,0,0.06);
+  transition: all 0.3s ease;
+}
+.feature-card:hover {
+  box-shadow: 0 8px 30px rgba(0,0,0,0.08);
+  transform: translateY(-2px);
+}
+
+/* Gold border accent */
+.gold-border {
+  border-color: rgba(212, 175, 55, 0.3);
+}
+
+.gold-glow {
+  box-shadow: 0 0 40px rgba(212, 175, 55, 0.08);
+}

@@ -2,7 +2,7 @@
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
-import { BookOpen, Film, Sparkles, Upload, Play, Download } from 'lucide-react';
+import { BookOpen, Film, Sparkles, Upload, Play, Download, ArrowRight, Mic, Image as ImageIcon } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 
@@ -15,94 +15,192 @@ export function LandingContent() {
   }, [status, router]);
 
   if (status === 'loading' || status === 'authenticated') {
-    return <div className="flex items-center justify-center min-h-screen"><div className="shimmer w-16 h-16 rounded-full" /></div>;
+    return <div className="flex items-center justify-center min-h-screen bg-[#0a0a0a]"><div className="shimmer w-16 h-16 rounded-full" /></div>;
   }
 
   return (
-    <div className="min-h-screen">
+    <div className="min-h-screen bg-[#0a0a0a]">
+      {/* Announcement Bar */}
+      <div className="bg-[#111111] border-b border-white/5 py-2">
+        <p className="text-center text-xs text-platinum-400 tracking-wide">
+          AI-Powered Book &amp; Thought Transformation — Illustrations, Narration &amp; Cinematic Videos
+        </p>
+      </div>
+
       {/* Header */}
-      <header className="sticky top-0 z-50 glass-card border-b border-purple-500/10">
+      <header className="sticky top-0 z-50 bg-[#0a0a0a]/90 backdrop-blur-xl border-b border-white/5">
         <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-          <div className="flex items-center gap-2">
-            <Film className="w-7 h-7 text-purple-400" />
-            <span className="text-xl font-bold gradient-text">BookToMovie</span>
-          </div>
-          <div className="flex gap-3">
-            <Link href="/login" className="px-5 py-2 rounded-lg text-sm font-medium text-gray-300 hover:text-white hover:bg-white/5 transition-all">
-              Sign In
+          <Link href="/" className="flex items-center gap-2.5">
+            <div className="w-8 h-8 rounded-full bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center">
+              <span className="text-black font-bold text-sm">S</span>
+            </div>
+            <span className="text-lg font-semibold text-white tracking-tight">Semona&apos;s Dreams</span>
+          </Link>
+          <nav className="hidden md:flex items-center gap-8">
+            <a href="#how-it-works" className="text-sm text-platinum-400 hover:text-white transition-colors">How It Works</a>
+            <a href="#features" className="text-sm text-platinum-400 hover:text-white transition-colors">Features</a>
+          </nav>
+          <div className="flex items-center gap-3">
+            <Link href="/login" className="text-sm text-platinum-300 hover:text-white transition-colors">
+              Login
             </Link>
-            <Link href="/signup" className="px-5 py-2 rounded-lg text-sm font-medium bg-purple-600 hover:bg-purple-500 text-white transition-all shadow-lg shadow-purple-600/20">
+            <Link href="/signup" className="px-5 py-2 rounded-lg text-sm font-medium border border-white/20 text-white hover:bg-white hover:text-black transition-all">
               Get Started
             </Link>
           </div>
         </div>
       </header>
 
-      {/* Hero */}
-      <section className="relative overflow-hidden">
-        <div className="absolute inset-0 bg-gradient-to-br from-purple-900/20 via-transparent to-pink-900/20" />
-        <div className="max-w-6xl mx-auto px-4 pt-24 pb-20 relative">
-          <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }} className="text-center">
-            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-purple-500/10 border border-purple-500/20 text-purple-300 text-sm mb-8">
-              <Sparkles className="w-4 h-4" /> AI-Powered Book Transformation
-            </div>
-            <h1 className="text-5xl md:text-7xl font-bold mb-6 leading-tight">
-              Transform Your <span className="gradient-text">Books</span><br />Into Animated Videos
-            </h1>
-            <p className="text-lg md:text-xl text-gray-400 max-w-2xl mx-auto mb-10">
-              Upload any book, select a chapter, and watch as AI creates stunning illustrated videos with professional narration.
+      {/* Hero Section — EngineDealScout Style */}
+      <section className="relative overflow-hidden bg-[#0a0a0a]">
+        {/* Abstract background */}
+        <div className="absolute inset-0">
+          <div className="absolute top-1/4 left-1/2 w-[600px] h-[600px] bg-gold-400/5 rounded-full blur-[150px]" />
+          <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-platinum-200/3 rounded-full blur-[120px]" />
+        </div>
+
+        <div className="max-w-6xl mx-auto px-4 pt-20 pb-8 relative">
+          <div className="grid md:grid-cols-2 gap-12 items-center">
+            {/* Left — Large Editorial Heading */}
+            <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7 }}>
+              <h1 className="heading-editorial text-5xl md:text-6xl lg:text-7xl text-white">
+                Turn Your<br />
+                Books Into<br />
+                <em>Cinematic</em><br />
+                <em>Stories</em>
+              </h1>
+            </motion.div>
+
+            {/* Right — Description + CTA */}
+            <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.2 }}>
+              <p className="text-platinum-400 text-base md:text-lg leading-relaxed mb-8">
+                Semona&apos;s Dreams transforms your favorite books and thoughts into beautifully animated videos — with AI-generated illustrations, professional narration, and cinematic transitions.
+              </p>
+              <Link href="/signup" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-white text-black font-medium text-sm hover:bg-platinum-100 transition-all">
+                Get Started <ArrowRight className="w-4 h-4" />
+              </Link>
+            </motion.div>
+          </div>
+        </div>
+
+        {/* Feature Strip — Below Hero */}
+        <div className="max-w-6xl mx-auto px-4 pb-20">
+          <div className="grid md:grid-cols-3 border-t border-white/10 mt-12">
+            {[
+              { title: 'Multi-Format Upload', desc: 'PDF, TXT, and EPUB files — upload your books and we extract the text automatically.', link: 'Upload Now' },
+              { title: 'AI Illustration', desc: 'Every scene analyzed against your story, generating stunning cinematic illustrations.', link: 'See Examples' },
+              { title: 'Professional Narration', desc: 'Choose from dramatic, neutral, or warm narration styles — all AI-generated.', link: 'Learn More' },
+            ].map((item, i) => (
+              <motion.div key={i} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.4 + i * 0.1 }}
+                className={`py-8 ${i < 2 ? 'md:border-r border-white/10' : ''} ${i > 0 ? 'md:pl-8' : ''} ${i < 2 ? 'md:pr-8' : ''}`}>
+                <h3 className="text-white font-semibold text-sm mb-2">{item.title}</h3>
+                <p className="text-platinum-500 text-sm leading-relaxed mb-4">{item.desc}</p>
+                <Link href="/signup" className="text-sm text-platinum-400 hover:text-gold-400 inline-flex items-center gap-1 transition-colors">
+                  {item.link} <ArrowRight className="w-3.5 h-3.5" />
+                </Link>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* How It Works — White Section */}
+      <section id="how-it-works" className="bg-white py-24">
+        <div className="max-w-6xl mx-auto px-4">
+          <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}>
+            <p className="text-xs font-medium tracking-[0.2em] uppercase text-platinum-500 mb-4">HOW IT WORKS</p>
+            <h2 className="heading-editorial text-4xl md:text-5xl text-black mb-16">
+              Dream Creation, <em>Automated</em>
+            </h2>
+          </motion.div>
+
+          <div className="grid md:grid-cols-4 gap-5">
+            {[
+              { icon: Upload, title: 'Upload Your Book', desc: 'Upload PDF, TXT, or EPUB files. Our system extracts text and detects chapters automatically.' },
+              { icon: Sparkles, title: 'AI Scene Analysis', desc: 'Select a chapter and AI identifies the most powerful visual moments in your story.' },
+              { icon: ImageIcon, title: 'Generate Artwork', desc: 'Stunning cinematic illustrations are created for each key scene using AI image generation.' },
+              { icon: Mic, title: 'Add Narration', desc: 'Choose a voice style — dramatic, neutral, or warm. Professional audio brings your story to life.' },
+            ].map((item, i) => (
+              <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}
+                className="feature-card rounded-xl p-6">
+                <h3 className="text-black font-semibold text-sm mb-2">{item.title}</h3>
+                <p className="text-gray-500 text-sm leading-relaxed mb-8">{item.desc}</p>
+                <item.icon className="w-5 h-5 text-gray-400" />
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* Features Section */}
+      <section id="features" className="bg-[#0a0a0a] py-24">
+        <div className="max-w-6xl mx-auto px-4">
+          <motion.div initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }}>
+            <p className="text-xs font-medium tracking-[0.2em] uppercase text-platinum-500 mb-4">WHAT YOU GET</p>
+            <h2 className="heading-editorial text-4xl md:text-5xl text-white mb-16">
+              Every Tool You <em>Need</em>
+            </h2>
+          </motion.div>
+
+          <div className="grid md:grid-cols-3 gap-6">
+            {[
+              { icon: BookOpen, title: 'Smart Text Extraction', desc: 'AI-powered text extraction supports multiple formats with automatic chapter detection and organization.' },
+              { icon: Film, title: 'Cinematic Videos', desc: 'Your illustrations, narration, and music are assembled into polished videos with smooth transitions.' },
+              { icon: Download, title: 'Instant Downloads', desc: 'Download your finished videos in MP4 format, ready to watch, share, or publish anywhere.' },
+            ].map((item, i) => (
+              <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}
+                className="glass-card-light rounded-xl p-8">
+                <div className="w-12 h-12 rounded-lg bg-gold-400/10 flex items-center justify-center mb-5">
+                  <item.icon className="w-6 h-6 text-gold-400" />
+                </div>
+                <h3 className="text-white font-semibold mb-3">{item.title}</h3>
+                <p className="text-platinum-500 text-sm leading-relaxed">{item.desc}</p>
+              </motion.div>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section — White */}
+      <section className="bg-white py-24">
+        <div className="max-w-6xl mx-auto px-4">
+          <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }}>
+            <h2 className="heading-editorial text-4xl md:text-5xl text-black mb-6">
+              Ready to Create Your<br /><em>First Dream?</em>
+            </h2>
+            <p className="text-gray-500 mb-8 max-w-lg">
+              Transform your favorite book chapters into cinematic animated videos. Sign up and start dreaming today.
             </p>
-            <Link href="/signup" className="inline-flex items-center gap-2 px-8 py-4 rounded-xl bg-gradient-to-r from-purple-600 to-pink-600 hover:from-purple-500 hover:to-pink-500 text-white font-semibold text-lg transition-all shadow-2xl shadow-purple-600/30 hover:shadow-purple-500/40 hover:scale-105">
-              <Play className="w-5 h-5" /> Start Creating
-            </Link>
+            <div className="flex flex-wrap gap-3">
+              <Link href="/signup" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-black text-white font-medium text-sm hover:bg-gray-900 transition-all">
+                Create Free Account <ArrowRight className="w-4 h-4" />
+              </Link>
+              <a href="#how-it-works" className="inline-flex items-center px-6 py-3 rounded-lg border border-black/20 text-black font-medium text-sm hover:bg-black/5 transition-all">
+                View How It Works
+              </a>
+            </div>
           </motion.div>
         </div>
       </section>
 
-      {/* Features */}
-      <section className="max-w-6xl mx-auto px-4 py-20">
-        <motion.h2 initial={{ opacity: 0 }} whileInView={{ opacity: 1 }} viewport={{ once: true }} className="text-3xl font-bold text-center mb-16">How It <span className="gradient-text">Works</span></motion.h2>
-        <div className="grid md:grid-cols-3 gap-8">
-          {[
-            { icon: Upload, title: 'Upload Your Book', desc: 'Support for PDF, TXT, and EPUB formats. Simply upload and our AI extracts the text automatically.' },
-            { icon: Sparkles, title: 'AI Scene Generation', desc: 'Select a chapter and AI identifies key moments, generates beautiful illustrations for each scene.' },
-            { icon: Download, title: 'Download Your Video', desc: 'Get a professionally narrated animated video with smooth transitions, ready to watch and share.' },
-          ].map((f, i) => (
-            <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.15 }}
-              className="glass-card rounded-2xl p-8 hover:shadow-xl hover:shadow-purple-500/10 transition-all hover:-translate-y-1">
-              <div className="w-14 h-14 rounded-xl bg-purple-500/10 flex items-center justify-center mb-5">
-                <f.icon className="w-7 h-7 text-purple-400" />
+      {/* Footer — Minimal */}
+      <footer className="bg-[#0a0a0a] border-t border-white/5 py-10">
+        <div className="max-w-6xl mx-auto px-4">
+          <div className="flex flex-col md:flex-row items-center justify-between gap-4 mb-6">
+            <div className="flex items-center gap-2.5">
+              <div className="w-7 h-7 rounded-full bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center">
+                <span className="text-black font-bold text-xs">S</span>
               </div>
-              <h3 className="text-xl font-semibold mb-3">{f.title}</h3>
-              <p className="text-gray-400 leading-relaxed">{f.desc}</p>
-            </motion.div>
-          ))}
-        </div>
-      </section>
-
-      {/* CTA */}
-      <section className="max-w-6xl mx-auto px-4 py-20">
-        <div className="glass-card rounded-3xl p-12 text-center relative overflow-hidden">
-          <div className="absolute inset-0 bg-gradient-to-r from-purple-600/10 to-pink-600/10" />
-          <div className="relative">
-            <BookOpen className="w-12 h-12 text-purple-400 mx-auto mb-6" />
-            <h2 className="text-3xl font-bold mb-4">Ready to bring your stories to life?</h2>
-            <p className="text-gray-400 mb-8 max-w-lg mx-auto">Join and start transforming chapters into captivating animated videos today.</p>
-            <Link href="/signup" className="inline-flex items-center gap-2 px-8 py-3 rounded-xl bg-purple-600 hover:bg-purple-500 text-white font-semibold transition-all shadow-lg shadow-purple-600/20">
-              Create Free Account
-            </Link>
+              <span className="text-sm font-semibold text-white">Semona&apos;s Dreams</span>
+            </div>
+            <div className="flex items-center gap-6">
+              <a href="#how-it-works" className="text-xs tracking-wide uppercase text-platinum-500 hover:text-white transition-colors">How It Works</a>
+              <a href="#features" className="text-xs tracking-wide uppercase text-platinum-500 hover:text-white transition-colors">Features</a>
+            </div>
           </div>
-        </div>
-      </section>
-
-      {/* Footer */}
-      <footer className="border-t border-gray-800 py-8">
-        <div className="max-w-6xl mx-auto px-4 flex flex-col md:flex-row items-center justify-between gap-4">
-          <div className="flex items-center gap-2">
-            <Film className="w-5 h-5 text-purple-400" />
-            <span className="font-semibold gradient-text">BookToMovie</span>
+          <div className="border-t border-white/5 pt-6">
+            <p className="text-xs text-platinum-600 text-center md:text-left">&copy; 2026 Semona&apos;s Dreams. All rights reserved.</p>
           </div>
-          <p className="text-sm text-gray-500">&copy; 2026 BookToMovie. All rights reserved.</p>
         </div>
       </footer>
     </div>
