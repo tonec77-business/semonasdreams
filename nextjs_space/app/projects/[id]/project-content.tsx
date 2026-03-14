@@ -1,0 +1,272 @@
+"use client";
+import { useSession } from 'next-auth/react';
+import { useRouter, useParams } from 'next/navigation';
+import { useEffect, useState, useCallback } from 'react';
+import { Header } from '../../components/header';
+import { Loader2, Sparkles, Image as ImageIcon, Mic, Film, Download, ArrowLeft, CheckCircle, XCircle, Play, RefreshCw } from 'lucide-react';
+import { motion } from 'framer-motion';
+import Link from 'next/link';
+
+interface SceneItem {
+  id: string;
+  orderIndex: number;
+  title: string;
+  description: string;
+  narrationText: string;
+  imageUrl?: string;
+  audioUrl?: string;
+}
+
+interface ProjectData {
+  id: string;
+  title: string;
+  status: string;
+  chapterTitle: string;
+  voiceStyle: string;
+  videoUrl?: string;
+  errorMessage?: string;
+  book?: { title: string; author: string };
+  scenes: SceneItem[];
+}
+
+export function ProjectContent() {
+  const { data: session, status: authStatus } = useSession() || {};
+  const router = useRouter();
+  const params = useParams();
+  const projectId = params?.id as string;
+  const [project, setProject] = useState<ProjectData | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [stepMessage, setStepMessage] = useState('');
+  const [progress, setProgress] = useState({ current: 0, total: 0 });
+  const [processing, setProcessing] = useState(false);
+
+  useEffect(() => {
+    if (authStatus === 'unauthenticated') router.replace('/login');
+  }, [authStatus, router]);
+
+  const fetchProject = useCallback(async () => {
+    try {
+      const res = await fetch(`/api/projects/${projectId}`);
+      if (res.ok) {
+        const data = await res.json();
+        setProject(data?.project ?? null);
+      }
+    } catch (err) { console.error(err); }
+    setLoading(false);
+  }, [projectId]);
+
+  useEffect(() => {
+    if (authStatus === 'authenticated' && projectId) fetchProject();
+  }, [authStatus, projectId, fetchProject]);
+
+  const handleStreamStep = async (endpoint: string) => {
+    setProcessing(true);
+    setStepMessage('Starting...');
+    setProgress({ current: 0, total: 0 });
+    try {
+      const res = await fetch(`/api/projects/${projectId}/${endpoint}`, { method: 'POST' });
+      if (!res.ok) throw new Error('Request failed');
+      const reader = res?.body?.getReader();
+      if (!reader) throw new Error('No reader');
+      const decoder = new TextDecoder();
+      let partialRead = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        partialRead += decoder.decode(value, { stream: true });
+        const lines = partialRead.split('\n');
+        partialRead = lines.pop() ?? '';
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            try {
+              const parsed = JSON.parse(line.slice(6));
+              if (parsed?.message) setStepMessage(parsed.message);
+              if (parsed?.current) setProgress({ current: parsed.current, total: parsed.total ?? 0 });
+              if (parsed?.status === 'completed' || parsed?.status === 'error') {
+                await fetchProject();
+                setProcessing(false);
+                setStepMessage(parsed.message ?? '');
+                return;
+              }
+            } catch { /* skip */ }
+          }
+        }
+      }
+    } catch (err) {
+      console.error(err);
+      setStepMessage('An error occurred. Please try again.');
+    }
+    setProcessing(false);
+    await fetchProject();
+  };
+
+  const currentStep = (() => {
+    const s = project?.status ?? 'draft';
+    if (s === 'draft') return 0;
+    if (s === 'analyzing') return 1;
+    if (s === 'analyzed' || s === 'generating_images') return 2;
+    if (s === 'images_ready' || s === 'generating_audio') return 3;
+    if (s === 'audio_ready' || s === 'assembling') return 4;
+    if (s === 'completed') return 5;
+    return -1;
+  })();
+
+  const steps = [
+    { label: 'Analyze Scenes', icon: Sparkles, action: () => handleStreamStep('analyze'), enabled: currentStep === 0 },
+    { label: 'Generate Images', icon: ImageIcon, action: () => handleStreamStep('generate-images'), enabled: currentStep === 2 },
+    { label: 'Generate Narration', icon: Mic, action: () => handleStreamStep('generate-audio'), enabled: currentStep === 3 },
+    { label: 'Assemble Video', icon: Film, action: () => handleStreamStep('assemble-video'), enabled: currentStep === 4 },
+  ];
+
+  if (authStatus === 'loading' || authStatus === 'unauthenticated') {
+    return <div className="flex items-center justify-center min-h-screen"><Loader2 className="w-8 h-8 animate-spin text-purple-400" /></div>;
+  }
+
+  return (
+    <div className="min-h-screen">
+      <Header />
+      <main className="max-w-6xl mx-auto px-4 py-8">
+        <Link href="/dashboard" className="inline-flex items-center gap-1 text-sm text-gray-400 hover:text-purple-400 mb-6 transition-all">
+          <ArrowLeft className="w-4 h-4" /> Back to Dashboard
+        </Link>
+
+        {loading ? (
+          <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-purple-400" /></div>
+        ) : !project ? (
+          <div className="glass-card rounded-2xl p-12 text-center">
+            <p className="text-gray-400">Project not found</p>
+          </div>
+        ) : (
+          <>
+            {/* Title */}
+            <div className="mb-8">
+              <h1 className="text-3xl font-bold">{project?.title ?? 'Untitled Project'}</h1>
+              <p className="text-gray-400 mt-1">{project?.book?.title ?? ''} by {project?.book?.author ?? 'Unknown'} • {project?.chapterTitle ?? ''}</p>
+            </div>
+
+            {/* Status & Error */}
+            {project?.status === 'failed' && (
+              <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 mb-6 flex items-start gap-3">
+                <XCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                <div>
+                  <p className="font-medium text-red-400">Generation Failed</p>
+                  <p className="text-sm text-gray-400">{project?.errorMessage ?? 'An error occurred during processing.'}</p>
+                </div>
+              </div>
+            )}
+
+            {project?.status === 'completed' && project?.videoUrl && (
+              <div className="glass-card rounded-2xl p-6 mb-8">
+                <div className="flex items-center gap-3 mb-4">
+                  <CheckCircle className="w-6 h-6 text-green-400" />
+                  <h2 className="text-xl font-semibold">Video Ready!</h2>
+                </div>
+                <div className="aspect-video rounded-xl overflow-hidden bg-black mb-4">
+                  <video controls className="w-full h-full" src={project.videoUrl} poster={project?.scenes?.[0]?.imageUrl ?? undefined}>
+                    Your browser does not support video playback.
+                  </video>
+                </div>
+                <a href={project.videoUrl} target="_blank" rel="noopener noreferrer"
+                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-green-600 hover:bg-green-500 text-white font-medium transition-all shadow-lg">
+                  <Download className="w-4 h-4" /> Download Video
+                </a>
+              </div>
+            )}
+
+            {/* Workflow Steps */}
+            <div className="glass-card rounded-2xl p-6 mb-8">
+              <h2 className="text-lg font-semibold mb-6">Generation Workflow</h2>
+              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+                {steps.map((step, i) => {
+                  const isComplete = currentStep > i + 1 || (currentStep === 5 && i <= 3);
+                  const isCurrent = step.enabled;
+                  const isActive = processing && isCurrent;
+                  return (
+                    <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
+                      className={`relative p-5 rounded-xl border-2 transition-all ${
+                        isComplete ? 'border-green-500/30 bg-green-500/5' :
+                        isCurrent ? 'border-purple-500/50 bg-purple-500/5' :
+                        'border-gray-700/30 bg-gray-800/20 opacity-50'
+                      }`}>
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
+                          isComplete ? 'bg-green-600' : isCurrent ? 'bg-purple-600' : 'bg-gray-700'
+                        }`}>
+                          {isComplete ? <CheckCircle className="w-5 h-5 text-white" /> :
+                           isActive ? <Loader2 className="w-5 h-5 text-white animate-spin" /> :
+                           <step.icon className="w-5 h-5 text-white" />}
+                        </div>
+                        <span className="font-medium text-sm">{step.label}</span>
+                      </div>
+                      {isCurrent && !processing && (
+                        <button onClick={step.action}
+                          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-purple-600 hover:bg-purple-500 text-white text-sm font-medium transition-all">
+                          <Play className="w-4 h-4" /> Start
+                        </button>
+                      )}
+                      {isActive && (
+                        <div className="text-xs text-purple-300 mt-1">{stepMessage}</div>
+                      )}
+                    </motion.div>
+                  );
+                })}
+              </div>
+              {processing && progress.total > 0 && (
+                <div className="mt-4">
+                  <div className="flex justify-between text-sm text-gray-400 mb-1">
+                    <span>{stepMessage}</span>
+                    <span>{progress.current}/{progress.total}</span>
+                  </div>
+                  <div className="w-full bg-gray-700/50 rounded-full h-2">
+                    <div className="bg-purple-600 h-2 rounded-full transition-all" style={{ width: `${(progress.current / Math.max(progress.total, 1)) * 100}%` }} />
+                  </div>
+                </div>
+              )}
+              {project?.status === 'failed' && (
+                <button onClick={() => { setProject(p => p ? { ...p, status: 'draft' } : p); }}
+                  className="mt-4 flex items-center gap-2 px-4 py-2 rounded-lg bg-gray-700 hover:bg-gray-600 text-sm text-gray-300 transition-all">
+                  <RefreshCw className="w-4 h-4" /> Retry from Start
+                </button>
+              )}
+            </div>
+
+            {/* Scenes Preview */}
+            {(project?.scenes?.length ?? 0) > 0 && (
+              <div className="glass-card rounded-2xl p-6">
+                <h2 className="text-lg font-semibold mb-4">Scenes ({project?.scenes?.length ?? 0})</h2>
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                  {project?.scenes?.map?.((scene, i) => (
+                    <motion.div key={scene?.id ?? i} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.05 }}
+                      className="rounded-xl overflow-hidden bg-gray-800/50 border border-gray-700/30">
+                      <div className="aspect-video bg-gray-800 relative flex items-center justify-center">
+                        {scene?.imageUrl ? (
+                          <img src={scene.imageUrl} alt={scene?.title ?? `Scene ${i + 1}`} className="w-full h-full object-cover" />
+                        ) : (
+                          <ImageIcon className="w-8 h-8 text-gray-700" />
+                        )}
+                        <div className="absolute top-2 left-2 bg-black/60 text-white text-xs px-2 py-1 rounded-lg font-medium">
+                          {i + 1}/{project?.scenes?.length ?? 0}
+                        </div>
+                      </div>
+                      <div className="p-3">
+                        <h4 className="font-medium text-sm truncate">{scene?.title ?? `Scene ${i + 1}`}</h4>
+                        <p className="text-xs text-gray-500 mt-1 line-clamp-2">{scene?.narrationText ?? scene?.description ?? ''}</p>
+                        {scene?.audioUrl && (
+                          <div className="mt-2">
+                            <audio controls className="w-full h-8" src={scene.audioUrl}>
+                              Audio not supported
+                            </audio>
+                          </div>
+                        )}
+                      </div>
+                    </motion.div>
+                  )) ?? []}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </main>
+    </div>
+  );
+}

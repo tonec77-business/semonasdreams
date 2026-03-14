@@ -1,0 +1,79 @@
+generator client {
+    provider = "prisma-client-js"
+    binaryTargets = ["native", "linux-musl-arm64-openssl-3.0.x"]
+    output = "/home/ubuntu/book_to_movie/nextjs_space/node_modules/.prisma/client"
+}
+
+datasource db {
+    provider = "postgresql"
+    url      = env("DATABASE_URL")
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  password      String
+  role          String    @default("user")
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  books         Book[]
+  projects      Project[]
+}
+
+model Book {
+  id              String    @id @default(cuid())
+  title           String
+  author          String    @default("Unknown")
+  fileName        String
+  fileType        String
+  cloudStoragePath String
+  isPublic        Boolean   @default(false)
+  extractedText   String?   @db.Text
+  totalChapters   Int       @default(1)
+  chapterData     String?   @db.Text
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projects        Project[]
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Project {
+  id              String    @id @default(cuid())
+  title           String
+  status          String    @default("draft")
+  chapterIndex    Int       @default(0)
+  chapterTitle    String    @default("Chapter 1")
+  chapterText     String?   @db.Text
+  voiceStyle      String    @default("dramatic")
+  userId          String
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  bookId          String
+  book            Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  scenes          Scene[]
+  videoUrl        String?
+  videoPath       String?
+  thumbnailUrl    String?
+  errorMessage    String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+}
+
+model Scene {
+  id              String    @id @default(cuid())
+  projectId       String
+  project         Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  orderIndex      Int
+  title           String
+  description     String    @db.Text
+  narrationText   String    @db.Text
+  imageUrl        String?
+  imagePath       String?
+  audioUrl        String?
+  audioPath       String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([projectId, orderIndex])
+}
