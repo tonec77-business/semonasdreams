@@ -6,6 +6,7 @@ import { Header } from '../../components/header';
 import { Loader2, Sparkles, Image as ImageIcon, Mic, Film, Download, ArrowLeft, CheckCircle, XCircle, Play, RefreshCw } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
+import { CloudBackground } from '../../components/cloud-background';
 
 interface SceneItem {
   id: string;
@@ -123,7 +124,9 @@ export function ProjectContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a]">
+    <div className="min-h-screen bg-[#0a0a0a] relative overflow-hidden">
+      <CloudBackground variant="dark" />
+      <div className="relative z-10">
       <Header />
       <main className="max-w-6xl mx-auto px-4 py-8">
         <Link href="/dashboard" className="inline-flex items-center gap-1 text-sm text-platinum-500 hover:text-gold-400 mb-6 transition-all">
@@ -267,6 +270,7 @@ export function ProjectContent() {
           </>
         )}
       </main>
+      </div>
     </div>
   );
 }

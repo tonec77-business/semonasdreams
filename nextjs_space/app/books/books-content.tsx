@@ -5,6 +5,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { Header } from '../components/header';
 import { BookOpen, Upload, Trash2, Loader2, FileText, ChevronRight, AlertTriangle, CheckSquare } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { CloudBackground } from '../components/cloud-background';
 
 interface BookItem {
   id: string;
@@ -103,7 +104,9 @@ export function BooksContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a]">
+    <div className="min-h-screen bg-[#0a0a0a] relative overflow-hidden">
+      <CloudBackground variant="dark" />
+      <div className="relative z-10">
       <Header />
       <main className="max-w-6xl mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 gap-4">
@@ -179,6 +182,7 @@ export function BooksContent() {
           </div>
         )}
       </main>
+      </div>
     </div>
   );
 }

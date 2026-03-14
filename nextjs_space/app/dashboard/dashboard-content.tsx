@@ -6,6 +6,7 @@ import { Header } from '../components/header';
 import { Film, BookOpen, Plus, Clock, CheckCircle, XCircle, Loader2, Play, Download, Trash2 } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
+import { CloudBackground } from '../components/cloud-background';
 
 interface ProjectItem {
   id: string;
@@ -76,7 +77,9 @@ export function DashboardContent() {
   }
 
   return (
-    <div className="min-h-screen bg-[#0a0a0a]">
+    <div className="min-h-screen bg-[#0a0a0a] relative overflow-hidden">
+      <CloudBackground variant="dark" />
+      <div className="relative z-10">
       <Header />
       <main className="max-w-6xl mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 gap-4">
@@ -171,6 +174,7 @@ export function DashboardContent() {
           </div>
         )}
       </main>
+      </div>
     </div>
   );
 }

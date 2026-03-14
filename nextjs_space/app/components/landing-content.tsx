@@ -5,6 +5,7 @@ import { useEffect } from 'react';
 import { BookOpen, Film, Sparkles, Upload, Play, Download, ArrowRight, Mic, Image as ImageIcon } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
+import { CloudBackground } from './cloud-background';
 
 export function LandingContent() {
   const { data: session, status } = useSession() || {};
@@ -53,11 +54,8 @@ export function LandingContent() {
 
       {/* Hero Section — EngineDealScout Style */}
       <section className="relative overflow-hidden bg-[#0a0a0a]">
-        {/* Abstract background */}
-        <div className="absolute inset-0">
-          <div className="absolute top-1/4 left-1/2 w-[600px] h-[600px] bg-gold-400/5 rounded-full blur-[150px]" />
-          <div className="absolute bottom-0 right-1/4 w-[400px] h-[400px] bg-platinum-200/3 rounded-full blur-[120px]" />
-        </div>
+        {/* Cloud background animation */}
+        <CloudBackground variant="dark" />
 
         <div className="max-w-6xl mx-auto px-4 pt-20 pb-8 relative">
           <div className="grid md:grid-cols-2 gap-12 items-center">
