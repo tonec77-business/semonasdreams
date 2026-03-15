@@ -21,11 +21,72 @@ model User {
   subscriptionPlan      String    @default("dreamer")
   subscriptionStatus    String?
   credits               Int       @default(0)
+  // Profile fields
+  bio                   String?   @db.Text
+  profileImageUrl       String?
+  profileImagePath      String?
+  isPublicProfile       Boolean   @default(true)
+  // Referral fields
+  referralCode          String?   @unique
+  referredById          String?
+  referredBy            User?     @relation("Referrals", fields: [referredById], references: [id])
+  referrals             User[]    @relation("Referrals")
+  referralDiscount      Int       @default(0)
   // Timestamps
   createdAt             DateTime  @default(now())
   updatedAt             DateTime  @updatedAt
   books                 Book[]
   projects              Project[]
+  // Friends relations
+  friendsInitiated      Friendship[] @relation("FriendInitiator")
+  friendsReceived       Friendship[] @relation("FriendReceiver")
+  // Messaging relations
+  messagesSent          Message[] @relation("MessageSender")
+  messagesReceived      Message[] @relation("MessageReceiver")
+  // Shared content relations
+  sharedContent         SharedContent[] @relation("ContentSharer")
+  receivedContent       SharedContent[] @relation("ContentReceiver")
+}
+
+model Friendship {
+  id          String   @id @default(cuid())
+  userId      String
+  friendId    String
+  user        User     @relation("FriendInitiator", fields: [userId], references: [id], onDelete: Cascade)
+  friend      User     @relation("FriendReceiver", fields: [friendId], references: [id], onDelete: Cascade)
+  status      String   @default("pending")
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @updatedAt
+
+  @@unique([userId, friendId])
+}
+
+model Message {
+  id          String   @id @default(cuid())
+  senderId    String
+  receiverId  String
+  sender      User     @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
+  receiver    User     @relation("MessageReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  content     String   @db.Text
+  isRead      Boolean  @default(false)
+  createdAt   DateTime @default(now())
+
+  @@index([senderId, receiverId])
+  @@index([receiverId, isRead])
+}
+
+model SharedContent {
+  id          String   @id @default(cuid())
+  sharerId    String
+  receiverId  String
+  sharer      User     @relation("ContentSharer", fields: [sharerId], references: [id], onDelete: Cascade)
+  receiver    User     @relation("ContentReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  contentType String
+  contentId   String
+  message     String?  @db.Text
+  createdAt   DateTime @default(now())
+
+  @@index([receiverId])
 }
 
 model Book {

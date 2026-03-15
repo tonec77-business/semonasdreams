@@ -2,7 +2,7 @@
 import { signIn, useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useState, useEffect } from 'react';
-import { Mail, Lock, User, ArrowRight, Eye, EyeOff } from 'lucide-react';
+import { Mail, Lock, User, ArrowRight, Eye, EyeOff, Gift } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { CloudBackground } from '../components/cloud-background';
@@ -14,6 +14,7 @@ export function SignupForm() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
+  const [referralCode, setReferralCode] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
   const [showPw, setShowPw] = useState(false);
@@ -35,6 +36,20 @@ export function SignupForm() {
       });
       const data = await res.json();
       if (!res.ok) { setError(data?.error ?? 'Signup failed'); setLoading(false); return; }
+      
+      // Apply referral code if provided
+      if (referralCode.trim() && data.id) {
+        try {
+          await fetch('/api/referral', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ referralCode: referralCode.trim().toUpperCase(), userId: data.id }),
+          });
+        } catch (e) {
+          console.log('Referral code apply failed:', e);
+        }
+      }
+      
       const signInRes = await signIn('credentials', { email, password, redirect: false });
       if (signInRes?.error) { setError('Account created. Please sign in.'); setLoading(false); return; }
       router.replace('/dashboard');
@@ -92,6 +107,16 @@ export function SignupForm() {
                 {showPw ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
+          </div>
+          <div>
+            <label className="text-sm text-platinum-400 mb-1 block">Referral Code <span className="text-platinum-600">(optional)</span></label>
+            <div className="relative">
+              <Gift className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-platinum-600" />
+              <input type="text" value={referralCode} onChange={e => setReferralCode(e.target.value.toUpperCase())}
+                className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-platinum-600 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 outline-none transition-all font-mono tracking-widest"
+                placeholder="XXXXXXXX" maxLength={8} />
+            </div>
+            <p className="text-xs text-platinum-600 mt-1">Got a code from a friend? Enter it here!</p>
           </div>
           <button type="submit" disabled={loading}
             className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-white text-black hover:bg-platinum-100 disabled:opacity-50 font-semibold transition-all">

@@ -60,6 +60,24 @@ export async function POST(req: Request) {
             },
           });
           console.log(`Activated ${metadata.planId} subscription for user ${metadata.userId}`);
+          
+          // Process referral reward if applicable
+          try {
+            const response = await fetch(`${process.env.NEXTAUTH_URL}/api/referral/reward`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                userId: metadata.userId,
+                newPlan: metadata.planId,
+              }),
+            });
+            if (response.ok) {
+              const rewardData = await response.json();
+              console.log(`Referral reward processed: ${JSON.stringify(rewardData)}`);
+            }
+          } catch (rewardError) {
+            console.error('Referral reward processing error:', rewardError);
+          }
         }
         break;
       }

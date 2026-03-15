@@ -2,7 +2,7 @@
 import { signOut, useSession } from 'next-auth/react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { LogOut, BookOpen, LayoutDashboard, User, Sparkles, TrendingUp, Users } from 'lucide-react';
+import { LogOut, BookOpen, LayoutDashboard, User, Sparkles, TrendingUp, Users, MessageCircle } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
 export function Header() {
@@ -40,8 +40,8 @@ export function Header() {
            <Link href="/create" className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-formal font-medium text-gold-400 hover:text-gold-300 hover:bg-gold-500/10 transition-all">
              <Sparkles className="w-4 h-4" /> Create
            </Link>
-           <Link href="/marketing" className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-formal font-medium text-platinum-400 hover:text-white hover:bg-white/5 transition-all">
-             <TrendingUp className="w-4 h-4" /> Marketing
+           <Link href="/friends" className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-formal font-medium text-platinum-400 hover:text-white hover:bg-white/5 transition-all">
+             <MessageCircle className="w-4 h-4" /> Friends
            </Link>
            <Link href="/pricing" className="px-4 py-2 rounded-lg text-sm font-formal font-medium text-platinum-400 hover:text-white hover:bg-white/5 transition-all">
              Pricing
@@ -60,15 +60,23 @@ export function Header() {
                  <p className="text-sm font-medium text-white font-formal">{session?.user?.name ?? 'User'}</p>
                  <p className="text-xs text-platinum-500 truncate font-formal">{session?.user?.email ?? ''}</p>
                </div>
+               <Link href="/profile" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-4 py-2 text-sm font-formal font-medium text-platinum-400 hover:bg-white/5">
+                 <User className="w-4 h-4" /> My Profile
+               </Link>
+               <Link href="/friends" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-4 py-2 text-sm font-formal font-medium text-platinum-400 hover:bg-white/5">
+                 <MessageCircle className="w-4 h-4" /> Friends & Messages
+               </Link>
                <Link href="/dashboard" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-4 py-2 text-sm font-formal font-medium text-platinum-400 hover:bg-white/5 md:hidden">
                  <LayoutDashboard className="w-4 h-4" /> Dashboard
                </Link>
                <Link href="/books" onClick={() => setMenuOpen(false)} className="flex items-center gap-2 px-4 py-2 text-sm font-formal font-medium text-platinum-400 hover:bg-white/5 md:hidden">
                  <BookOpen className="w-4 h-4" /> My Books
                </Link>
-               <button onClick={() => signOut({ callbackUrl: '/' })} className="flex items-center gap-2 px-4 py-2 text-sm font-formal font-medium text-red-400 hover:bg-red-500/10 w-full">
-                 <LogOut className="w-4 h-4" /> Sign Out
-              </button>
+               <div className="border-t border-white/5 mt-1 pt-1">
+                 <button onClick={() => signOut({ callbackUrl: '/' })} className="flex items-center gap-2 px-4 py-2 text-sm font-formal font-medium text-red-400 hover:bg-red-500/10 w-full">
+                   <LogOut className="w-4 h-4" /> Sign Out
+                 </button>
+               </div>
             </div>
           )}
         </div>
