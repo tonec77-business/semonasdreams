@@ -1,10 +1,10 @@
 "use client";
 import { useSession } from 'next-auth/react';
 import { useRouter, useParams } from 'next/navigation';
-import { useEffect, useState, useCallback } from 'react';
+import { useEffect, useState, useCallback, useRef } from 'react';
 import { Header } from '../../components/header';
-import { Loader2, Sparkles, Image as ImageIcon, Mic, Film, Download, ArrowLeft, CheckCircle, XCircle, Play, RefreshCw } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Loader2, Sparkles, Play, X, Download, ArrowLeft, CheckCircle, XCircle, RefreshCw, Film, Eye } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { CloudBackground } from '../../components/cloud-background';
 import { HummingbirdBackground } from '../../components/hummingbird-bg';
@@ -26,6 +26,7 @@ interface ProjectData {
   chapterTitle: string;
   voiceStyle: string;
   videoUrl?: string;
+  thumbnailUrl?: string;
   errorMessage?: string;
   book?: { title: string; author: string };
   scenes: SceneItem[];
@@ -38,9 +39,14 @@ export function ProjectContent() {
   const projectId = params?.id as string;
   const [project, setProject] = useState<ProjectData | null>(null);
   const [loading, setLoading] = useState(true);
-  const [stepMessage, setStepMessage] = useState('');
-  const [progress, setProgress] = useState({ current: 0, total: 0 });
-  const [processing, setProcessing] = useState(false);
+  const [generating, setGenerating] = useState(false);
+  const [progress, setProgress] = useState(0);
+  const [progressMessage, setProgressMessage] = useState('');
+  const [currentStep, setCurrentStep] = useState('');
+  const abortControllerRef = useRef<AbortController | null>(null);
+  const [showVideoModal, setShowVideoModal] = useState(false);
+  const [modalVideoSrc, setModalVideoSrc] = useState('');
+  const [playingSceneIndex, setPlayingSceneIndex] = useState<number | null>(null);
 
   useEffect(() => {
     if (authStatus === 'unauthenticated') router.replace('/login');
@@ -61,64 +67,92 @@ export function ProjectContent() {
     if (authStatus === 'authenticated' && projectId) fetchProject();
   }, [authStatus, projectId, fetchProject]);
 
-  const handleStreamStep = async (endpoint: string) => {
-    setProcessing(true);
-    setStepMessage('Starting...');
-    setProgress({ current: 0, total: 0 });
+  const handleGenerate = async () => {
+    setGenerating(true);
+    setProgress(0);
+    setProgressMessage('Starting generation...');
+    setCurrentStep('analyze');
+    abortControllerRef.current = new AbortController();
+
     try {
-      const res = await fetch(`/api/projects/${projectId}/${endpoint}`, { method: 'POST' });
-      if (!res.ok) throw new Error('Request failed');
+      const res = await fetch(`/api/projects/${projectId}/generate`, {
+        method: 'POST',
+        signal: abortControllerRef.current.signal,
+      });
+
+      if (!res.ok) throw new Error('Generation failed');
       const reader = res?.body?.getReader();
       if (!reader) throw new Error('No reader');
+
       const decoder = new TextDecoder();
-      let partialRead = '';
+      let buffer = '';
+
       while (true) {
         const { done, value } = await reader.read();
         if (done) break;
-        partialRead += decoder.decode(value, { stream: true });
-        const lines = partialRead.split('\n');
-        partialRead = lines.pop() ?? '';
+
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() ?? '';
+
         for (const line of lines) {
           if (line.startsWith('data: ')) {
             try {
-              const parsed = JSON.parse(line.slice(6));
-              if (parsed?.message) setStepMessage(parsed.message);
-              if (parsed?.current) setProgress({ current: parsed.current, total: parsed.total ?? 0 });
-              if (parsed?.status === 'completed' || parsed?.status === 'error') {
+              const data = JSON.parse(line.slice(6));
+              if (data.progress) setProgress(data.progress);
+              if (data.message) setProgressMessage(data.message);
+              if (data.step) setCurrentStep(data.step);
+              if (data.status === 'completed' || data.status === 'error') {
                 await fetchProject();
-                setProcessing(false);
-                setStepMessage(parsed.message ?? '');
+                setGenerating(false);
                 return;
               }
             } catch { /* skip */ }
           }
         }
       }
-    } catch (err) {
-      console.error(err);
-      setStepMessage('An error occurred. Please try again.');
+    } catch (err: unknown) {
+      if (err instanceof Error && err.name === 'AbortError') {
+        setProgressMessage('Generation cancelled');
+      } else {
+        console.error(err);
+        setProgressMessage('An error occurred');
+      }
     }
-    setProcessing(false);
+
+    setGenerating(false);
     await fetchProject();
   };
 
-  const currentStep = (() => {
-    const s = project?.status ?? 'draft';
-    if (s === 'draft') return 0;
-    if (s === 'analyzing') return 1;
-    if (s === 'analyzed' || s === 'generating_images') return 2;
-    if (s === 'images_ready' || s === 'generating_audio') return 3;
-    if (s === 'audio_ready' || s === 'assembling') return 4;
-    if (s === 'completed') return 5;
-    return -1;
-  })();
+  const handleCancel = () => {
+    if (abortControllerRef.current) {
+      abortControllerRef.current.abort();
+    }
+  };
 
-  const steps = [
-    { label: 'Analyze Scenes', icon: Sparkles, action: () => handleStreamStep('analyze'), enabled: currentStep === 0 },
-    { label: 'Generate Images', icon: ImageIcon, action: () => handleStreamStep('generate-images'), enabled: currentStep === 2 },
-    { label: 'Generate Narration', icon: Mic, action: () => handleStreamStep('generate-audio'), enabled: currentStep === 3 },
-    { label: 'Assemble Video', icon: Film, action: () => handleStreamStep('assemble-video'), enabled: currentStep === 4 },
-  ];
+  const handleWatchAll = () => {
+    if (project?.videoUrl) {
+      setModalVideoSrc(project.videoUrl);
+      setShowVideoModal(true);
+    }
+  };
+
+  const handleWatchScene = (index: number) => {
+    setPlayingSceneIndex(index);
+  };
+
+  const getStepLabel = (step: string) => {
+    switch (step) {
+      case 'analyze': return 'Analyzing Chapter';
+      case 'images': return 'Generating Images';
+      case 'audio': return 'Creating Narration';
+      case 'video': return 'Assembling Video';
+      default: return 'Processing';
+    }
+  };
+
+  const isReadyToGenerate = project?.status === 'draft' || project?.status === 'failed';
+  const isCompleted = project?.status === 'completed';
 
   if (authStatus === 'loading' || authStatus === 'unauthenticated') {
     return <div className="flex items-center justify-center min-h-screen bg-[#0a0a0a]"><Loader2 className="w-8 h-8 animate-spin text-gold-400" /></div>;
@@ -129,150 +163,313 @@ export function ProjectContent() {
       <CloudBackground variant="dark" />
       <HummingbirdBackground variant="dark" />
       <div className="relative z-10">
-      <Header />
-      <main className="max-w-6xl mx-auto px-4 py-8">
-        <Link href="/dashboard" className="inline-flex items-center gap-1 text-sm text-platinum-500 hover:text-gold-400 mb-6 transition-all">
-          <ArrowLeft className="w-4 h-4" /> Back to Dashboard
-        </Link>
+        <Header />
+        <main className="max-w-6xl mx-auto px-4 py-8">
+          <Link href="/dashboard" className="inline-flex items-center gap-1 text-sm text-platinum-500 hover:text-gold-400 mb-6 transition-all">
+            <ArrowLeft className="w-4 h-4" /> Back to Dashboard
+          </Link>
 
-        {loading ? (
-          <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-gold-400" /></div>
-        ) : !project ? (
-          <div className="bg-[#111111] border border-white/5 rounded-2xl p-12 text-center">
-            <p className="text-platinum-500">Project not found</p>
-          </div>
-        ) : (
-          <>
-            {/* Title */}
-            <div className="mb-8">
-              <h1 className="text-3xl font-bold text-white">{project?.title ?? 'Untitled Project'}</h1>
-              <p className="text-platinum-500 mt-1">{project?.book?.title ?? ''} by {project?.book?.author ?? 'Unknown'} • {project?.chapterTitle ?? ''}</p>
+          {loading ? (
+            <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-gold-400" /></div>
+          ) : !project ? (
+            <div className="bg-[#111111] border border-white/5 rounded-2xl p-12 text-center">
+              <p className="text-platinum-500">Project not found</p>
             </div>
-
-            {/* Status & Error */}
-            {project?.status === 'failed' && (
-              <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 mb-6 flex items-start gap-3">
-                <XCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-                <div>
-                  <p className="font-medium text-red-400">Generation Failed</p>
-                  <p className="text-sm text-platinum-500">{project?.errorMessage ?? 'An error occurred during processing.'}</p>
-                </div>
+          ) : (
+            <>
+              {/* Title */}
+              <div className="mb-8">
+                <h1 className="text-3xl font-bold text-white">{project?.title ?? 'Untitled Project'}</h1>
+                <p className="text-platinum-500 mt-1">
+                  {project?.book?.title ?? ''} by {project?.book?.author ?? 'Unknown'} • {project?.chapterTitle ?? ''}
+                </p>
               </div>
-            )}
 
-            {project?.status === 'completed' && project?.videoUrl && (
-              <div className="bg-[#111111] border border-white/5 rounded-2xl p-6 mb-8">
-                <div className="flex items-center gap-3 mb-4">
-                  <CheckCircle className="w-6 h-6 text-green-400" />
-                  <h2 className="text-xl font-semibold text-white">Video Ready!</h2>
-                </div>
-                <div className="aspect-video rounded-xl overflow-hidden bg-black mb-4">
-                  <video controls className="w-full h-full" src={project.videoUrl} poster={project?.scenes?.[0]?.imageUrl ?? undefined}>
-                    Your browser does not support video playback.
-                  </video>
-                </div>
-                <a href={project.videoUrl} target="_blank" rel="noopener noreferrer"
-                  className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-black font-medium hover:bg-platinum-100 transition-all">
-                  <Download className="w-4 h-4" /> Download Video
-                </a>
-              </div>
-            )}
-
-            {/* Workflow Steps */}
-            <div className="bg-[#111111] border border-white/5 rounded-2xl p-6 mb-8">
-              <h2 className="text-lg font-semibold mb-6 text-white">Generation Workflow</h2>
-              <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-                {steps.map((step, i) => {
-                  const isComplete = currentStep > i + 1 || (currentStep === 5 && i <= 3);
-                  const isCurrent = step.enabled;
-                  const isActive = processing && isCurrent;
-                  return (
-                    <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
-                      className={`relative p-5 rounded-xl border-2 transition-all ${
-                        isComplete ? 'border-green-500/30 bg-green-500/5' :
-                        isCurrent ? 'border-gold-400/50 bg-gold-400/5' :
-                        'border-white/5 bg-white/[0.02] opacity-50'
-                      }`}>
-                      <div className="flex items-center gap-3 mb-3">
-                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center ${
-                          isComplete ? 'bg-green-600' : isCurrent ? 'bg-gold-500' : 'bg-white/10'
-                        }`}>
-                          {isComplete ? <CheckCircle className="w-5 h-5 text-white" /> :
-                           isActive ? <Loader2 className="w-5 h-5 text-black animate-spin" /> :
-                           <step.icon className={`w-5 h-5 ${isCurrent ? 'text-black' : 'text-platinum-500'}`} />}
-                        </div>
-                        <span className="font-medium text-sm text-white">{step.label}</span>
-                      </div>
-                      {isCurrent && !processing && (
-                        <button onClick={step.action}
-                          className="w-full flex items-center justify-center gap-2 py-2.5 rounded-lg bg-white text-black text-sm font-medium hover:bg-platinum-100 transition-all">
-                          <Play className="w-4 h-4" /> Start
-                        </button>
-                      )}
-                      {isActive && (
-                        <div className="text-xs text-gold-300 mt-1">{stepMessage}</div>
-                      )}
-                    </motion.div>
-                  );
-                })}
-              </div>
-              {processing && progress.total > 0 && (
-                <div className="mt-4">
-                  <div className="flex justify-between text-sm text-platinum-500 mb-1">
-                    <span>{stepMessage}</span>
-                    <span>{progress.current}/{progress.total}</span>
-                  </div>
-                  <div className="w-full bg-white/5 rounded-full h-2">
-                    <div className="bg-gold-400 h-2 rounded-full transition-all" style={{ width: `${(progress.current / Math.max(progress.total, 1)) * 100}%` }} />
+              {/* Error State */}
+              {project?.status === 'failed' && !generating && (
+                <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 mb-6 flex items-start gap-3">
+                  <XCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                  <div>
+                    <p className="font-medium text-red-400">Generation Failed</p>
+                    <p className="text-sm text-platinum-500">{project?.errorMessage ?? 'An error occurred during processing.'}</p>
                   </div>
                 </div>
               )}
-              {project?.status === 'failed' && (
-                <button onClick={() => { setProject(p => p ? { ...p, status: 'draft' } : p); }}
-                  className="mt-4 flex items-center gap-2 px-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-sm text-platinum-400 transition-all">
-                  <RefreshCw className="w-4 h-4" /> Retry from Start
-                </button>
-              )}
-            </div>
 
-            {/* Scenes Preview */}
-            {(project?.scenes?.length ?? 0) > 0 && (
-              <div className="bg-[#111111] border border-white/5 rounded-2xl p-6">
-                <h2 className="text-lg font-semibold mb-4 text-white">Scenes ({project?.scenes?.length ?? 0})</h2>
-                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                  {project?.scenes?.map?.((scene, i) => (
-                    <motion.div key={scene?.id ?? i} initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} transition={{ delay: i * 0.05 }}
-                      className="rounded-xl overflow-hidden bg-[#0a0a0a] border border-white/5">
-                      <div className="aspect-video bg-[#0a0a0a] relative flex items-center justify-center">
-                        {scene?.imageUrl ? (
-                          <img src={scene.imageUrl} alt={scene?.title ?? `Scene ${i + 1}`} className="w-full h-full object-cover" />
-                        ) : (
-                          <ImageIcon className="w-8 h-8 text-platinum-800" />
-                        )}
-                        <div className="absolute top-2 left-2 bg-black/60 text-white text-xs px-2 py-1 rounded-lg font-medium">
-                          {i + 1}/{project?.scenes?.length ?? 0}
+              {/* Main Action Card */}
+              <div className="bg-[#111111] border border-white/5 rounded-2xl p-8 mb-8">
+                {generating ? (
+                  // Progress View
+                  <div className="space-y-6">
+                    <div className="flex items-center justify-between">
+                      <div className="flex items-center gap-3">
+                        <div className="w-12 h-12 rounded-xl bg-gold-500/20 flex items-center justify-center">
+                          <Loader2 className="w-6 h-6 text-gold-400 animate-spin" />
+                        </div>
+                        <div>
+                          <h2 className="text-xl font-semibold text-white">{getStepLabel(currentStep)}</h2>
+                          <p className="text-sm text-platinum-500">{progressMessage}</p>
                         </div>
                       </div>
-                      <div className="p-3">
-                        <h4 className="font-medium text-sm truncate text-white">{scene?.title ?? `Scene ${i + 1}`}</h4>
-                        <p className="text-xs text-platinum-600 mt-1 line-clamp-2">{scene?.narrationText ?? scene?.description ?? ''}</p>
-                        {scene?.audioUrl && (
-                          <div className="mt-2">
-                            <audio controls className="w-full h-8" src={scene.audioUrl}>
-                              Audio not supported
-                            </audio>
+                      <button
+                        onClick={handleCancel}
+                        className="flex items-center gap-2 px-4 py-2 rounded-xl bg-red-500/10 hover:bg-red-500/20 text-red-400 border border-red-500/20 transition-all"
+                      >
+                        <X className="w-4 h-4" /> Cancel
+                      </button>
+                    </div>
+
+                    {/* Progress Bar */}
+                    <div>
+                      <div className="flex justify-between text-sm text-platinum-500 mb-2">
+                        <span>Overall Progress</span>
+                        <span>{progress}%</span>
+                      </div>
+                      <div className="w-full bg-white/5 rounded-full h-3 overflow-hidden">
+                        <motion.div
+                          className="bg-gradient-to-r from-gold-500 to-gold-400 h-3 rounded-full"
+                          initial={{ width: 0 }}
+                          animate={{ width: `${progress}%` }}
+                          transition={{ duration: 0.3 }}
+                        />
+                      </div>
+                    </div>
+
+                    {/* Step Indicators */}
+                    <div className="grid grid-cols-4 gap-3">
+                      {['analyze', 'images', 'audio', 'video'].map((step, i) => {
+                        const stepProgress = ['analyze', 'images', 'audio', 'video'];
+                        const currentIdx = stepProgress.indexOf(currentStep);
+                        const isActive = currentStep === step;
+                        const isComplete = currentIdx > i || (currentStep === 'complete');
+                        return (
+                          <div
+                            key={step}
+                            className={`p-3 rounded-xl border transition-all ${
+                              isActive ? 'border-gold-400/50 bg-gold-400/10' :
+                              isComplete ? 'border-green-500/30 bg-green-500/5' :
+                              'border-white/5 bg-white/[0.02] opacity-50'
+                            }`}
+                          >
+                            <div className="flex items-center gap-2">
+                              {isComplete ? (
+                                <CheckCircle className="w-4 h-4 text-green-400" />
+                              ) : isActive ? (
+                                <Loader2 className="w-4 h-4 text-gold-400 animate-spin" />
+                              ) : (
+                                <div className="w-4 h-4 rounded-full border border-platinum-700" />
+                              )}
+                              <span className="text-xs font-medium text-platinum-400 capitalize">{step === 'images' ? 'Images' : step === 'audio' ? 'Audio' : step === 'video' ? 'Video' : 'Analyze'}</span>
+                            </div>
                           </div>
-                        )}
+                        );
+                      })}
+                    </div>
+                  </div>
+                ) : isCompleted && project?.videoUrl ? (
+                  // Completed View
+                  <div className="space-y-6">
+                    <div className="flex items-center gap-3">
+                      <div className="w-12 h-12 rounded-xl bg-green-500/20 flex items-center justify-center">
+                        <CheckCircle className="w-6 h-6 text-green-400" />
                       </div>
-                    </motion.div>
-                  )) ?? []}
-                </div>
+                      <div>
+                        <h2 className="text-xl font-semibold text-white">Video Ready!</h2>
+                        <p className="text-sm text-platinum-500">Your book-to-movie video has been generated</p>
+                      </div>
+                    </div>
+
+                    {/* Video Preview */}
+                    <div className="aspect-video rounded-xl overflow-hidden bg-black relative group cursor-pointer" onClick={handleWatchAll}>
+                      <video
+                        className="w-full h-full object-cover"
+                        src={project.videoUrl}
+                        poster={project.thumbnailUrl || project.scenes?.[0]?.imageUrl}
+                        muted
+                      />
+                      <div className="absolute inset-0 bg-black/40 flex items-center justify-center group-hover:bg-black/50 transition-all">
+                        <div className="w-20 h-20 rounded-full bg-white/90 flex items-center justify-center group-hover:scale-110 transition-transform">
+                          <Play className="w-8 h-8 text-black ml-1" />
+                        </div>
+                      </div>
+                    </div>
+
+                    {/* Action Buttons */}
+                    <div className="flex flex-wrap gap-3">
+                      <button
+                        onClick={handleWatchAll}
+                        className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white text-black font-medium hover:bg-platinum-100 transition-all"
+                      >
+                        <Play className="w-5 h-5" /> Watch Full Video
+                      </button>
+                      <a
+                        href={project.videoUrl}
+                        download
+                        className="flex items-center gap-2 px-6 py-3 rounded-xl bg-gold-500 text-black font-medium hover:bg-gold-400 transition-all"
+                      >
+                        <Download className="w-5 h-5" /> Download
+                      </a>
+                      <button
+                        onClick={() => { setProject(p => p ? { ...p, status: 'draft' } : p); }}
+                        className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/5 text-platinum-400 hover:bg-white/10 transition-all"
+                      >
+                        <RefreshCw className="w-5 h-5" /> Regenerate
+                      </button>
+                    </div>
+                  </div>
+                ) : (
+                  // Ready to Generate View
+                  <div className="text-center py-8">
+                    <div className="w-20 h-20 rounded-2xl bg-gold-500/20 flex items-center justify-center mx-auto mb-6">
+                      <Film className="w-10 h-10 text-gold-400" />
+                    </div>
+                    <h2 className="text-2xl font-bold text-white mb-2">Ready to Create Your Video</h2>
+                    <p className="text-platinum-500 mb-8 max-w-md mx-auto">
+                      AI will analyze the chapter, generate cinematic images, create narration, and assemble everything into a video.
+                    </p>
+                    <button
+                      onClick={handleGenerate}
+                      className="inline-flex items-center gap-3 px-8 py-4 rounded-xl bg-white text-black font-semibold text-lg hover:bg-platinum-100 transition-all shadow-lg shadow-white/10"
+                    >
+                      <Sparkles className="w-6 h-6" /> Generate Video
+                    </button>
+                    <p className="text-xs text-platinum-600 mt-4">This may take 2-5 minutes</p>
+                  </div>
+                )}
               </div>
-            )}
-          </>
-        )}
-      </main>
+
+              {/* Scenes Grid */}
+              {(project?.scenes?.length ?? 0) > 0 && (
+                <div className="bg-[#111111] border border-white/5 rounded-2xl p-6">
+                  <div className="flex items-center justify-between mb-6">
+                    <h2 className="text-lg font-semibold text-white">Scenes ({project?.scenes?.length ?? 0})</h2>
+                    {isCompleted && project?.videoUrl && (
+                      <button
+                        onClick={handleWatchAll}
+                        className="flex items-center gap-2 px-4 py-2 rounded-lg bg-gold-500 text-black text-sm font-medium hover:bg-gold-400 transition-all"
+                      >
+                        <Eye className="w-4 h-4" /> Watch All
+                      </button>
+                    )}
+                  </div>
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {project?.scenes?.map?.((scene, i) => (
+                      <motion.div
+                        key={scene?.id ?? i}
+                        initial={{ opacity: 0, scale: 0.95 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        transition={{ delay: i * 0.05 }}
+                        className="rounded-xl overflow-hidden bg-[#0a0a0a] border border-white/5 group"
+                      >
+                        <div className="aspect-video bg-[#0a0a0a] relative">
+                          {scene?.imageUrl ? (
+                            <>
+                              <img
+                                src={scene.imageUrl}
+                                alt={scene?.title ?? `Scene ${i + 1}`}
+                                className="w-full h-full object-cover"
+                              />
+                              {/* Play overlay for scene */}
+                              {scene?.audioUrl && (
+                                <button
+                                  onClick={() => handleWatchScene(i)}
+                                  className="absolute inset-0 bg-black/0 hover:bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all"
+                                >
+                                  <div className="w-12 h-12 rounded-full bg-white/90 flex items-center justify-center">
+                                    <Play className="w-5 h-5 text-black ml-0.5" />
+                                  </div>
+                                </button>
+                              )}
+                            </>
+                          ) : (
+                            <div className="w-full h-full flex items-center justify-center">
+                              <Loader2 className="w-6 h-6 text-platinum-700 animate-spin" />
+                            </div>
+                          )}
+                          <div className="absolute top-2 left-2 bg-black/60 text-white text-xs px-2 py-1 rounded-lg font-medium">
+                            {i + 1}/{project?.scenes?.length ?? 0}
+                          </div>
+                        </div>
+                        <div className="p-4">
+                          <h4 className="font-medium text-sm text-white truncate">{scene?.title ?? `Scene ${i + 1}`}</h4>
+                          <p className="text-xs text-platinum-600 mt-1 line-clamp-2">{scene?.narrationText ?? scene?.description ?? ''}</p>
+                          
+                          {/* Scene Player */}
+                          <AnimatePresence>
+                            {playingSceneIndex === i && scene?.audioUrl && (
+                              <motion.div
+                                initial={{ opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: 'auto' }}
+                                exit={{ opacity: 0, height: 0 }}
+                                className="mt-3"
+                              >
+                                <audio
+                                  controls
+                                  autoPlay
+                                  className="w-full h-10"
+                                  src={scene.audioUrl}
+                                  onEnded={() => setPlayingSceneIndex(null)}
+                                />
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+
+                          {scene?.audioUrl && playingSceneIndex !== i && (
+                            <button
+                              onClick={() => handleWatchScene(i)}
+                              className="mt-3 w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-sm text-platinum-400 transition-all"
+                            >
+                              <Play className="w-4 h-4" /> Play Scene
+                            </button>
+                          )}
+                        </div>
+                      </motion.div>
+                    )) ?? []}
+                  </div>
+                </div>
+              )}
+            </>
+          )}
+        </main>
       </div>
+
+      {/* Video Modal */}
+      <AnimatePresence>
+        {showVideoModal && modalVideoSrc && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-50 flex items-center justify-center bg-black/90 p-4"
+            onClick={() => setShowVideoModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="relative w-full max-w-5xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                onClick={() => setShowVideoModal(false)}
+                className="absolute -top-12 right-0 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all"
+              >
+                <X className="w-6 h-6" />
+              </button>
+              <div className="aspect-video rounded-2xl overflow-hidden bg-black">
+                <video
+                  controls
+                  autoPlay
+                  className="w-full h-full"
+                  src={modalVideoSrc}
+                >
+                  Your browser does not support video playback.
+                </video>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
