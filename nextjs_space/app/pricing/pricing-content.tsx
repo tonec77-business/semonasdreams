@@ -1,14 +1,16 @@
 "use client";
+import { useState } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
-import { Check, Sparkles, Crown, Zap, Star, ArrowRight, BookOpen, DollarSign, TrendingUp, Gift } from 'lucide-react';
+import { Check, Sparkles, Crown, Zap, Star, Loader2 } from 'lucide-react';
 import { CloudBackground } from '../components/cloud-background';
 import { HummingbirdBackground } from '../components/hummingbird-bg';
 
 const tiers = [
   {
+    id: 'dreamer',
     name: 'Dreamer',
     price: 'Free',
     period: '',
@@ -23,12 +25,12 @@ const tiers = [
       'Community support',
     ],
     cta: 'Start Dreaming',
-    href: '/signup',
     popular: false,
     gradient: 'from-white/10 to-white/5',
     borderColor: 'border-white/10',
   },
   {
+    id: 'storyteller',
     name: 'Storyteller',
     price: '$9.99',
     period: '/mo',
@@ -44,12 +46,12 @@ const tiers = [
       'Priority processing',
     ],
     cta: 'Become a Storyteller',
-    href: '/signup',
     popular: true,
     gradient: 'from-[#D4AF37]/20 to-[#D4AF37]/5',
     borderColor: 'border-[#D4AF37]/40',
   },
   {
+    id: 'visionary',
     name: 'Visionary',
     price: '$24.99',
     period: '/mo',
@@ -65,12 +67,12 @@ const tiers = [
       'Early access to new features',
     ],
     cta: 'Unlock Your Vision',
-    href: '/signup',
     popular: false,
     gradient: 'from-purple-500/15 to-purple-500/5',
     borderColor: 'border-purple-400/30',
   },
   {
+    id: 'studio',
     name: 'Studio',
     price: '$49.99',
     period: '/mo',
@@ -86,7 +88,6 @@ const tiers = [
       'Dedicated support',
     ],
     cta: 'Go Studio',
-    href: '/signup',
     popular: false,
     gradient: 'from-emerald-500/15 to-emerald-500/5',
     borderColor: 'border-emerald-400/30',
@@ -94,13 +95,78 @@ const tiers = [
 ];
 
 const creditPacks = [
-  { credits: 5, price: '$7.99', perCredit: '$1.60' },
-  { credits: 15, price: '$19.99', perCredit: '$1.33', popular: true },
-  { credits: 50, price: '$49.99', perCredit: '$1.00' },
+  { id: 'pack_5', credits: 5, price: '$7.99', perCredit: '$1.60' },
+  { id: 'pack_15', credits: 15, price: '$19.99', perCredit: '$1.33', popular: true },
+  { id: 'pack_50', credits: 50, price: '$49.99', perCredit: '$1.00' },
 ];
 
 export function PricingContent() {
   const { data: session } = useSession() || {};
+  const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
+  const [loadingCredits, setLoadingCredits] = useState<string | null>(null);
+
+  const handleSubscribe = async (planId: string) => {
+    if (planId === 'dreamer') {
+      window.location.href = '/signup';
+      return;
+    }
+
+    if (!session) {
+      window.location.href = '/signup';
+      return;
+    }
+
+    setLoadingPlan(planId);
+    try {
+      const res = await fetch('/api/stripe/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ planId }),
+      });
+
+      const data = await res.json();
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        console.error('No checkout URL returned');
+        alert('Failed to start checkout. Please try again.');
+      }
+    } catch (error) {
+      console.error('Checkout error:', error);
+      alert('Failed to start checkout. Please try again.');
+    } finally {
+      setLoadingPlan(null);
+    }
+  };
+
+  const handleBuyCredits = async (packId: string) => {
+    if (!session) {
+      window.location.href = '/signup';
+      return;
+    }
+
+    setLoadingCredits(packId);
+    try {
+      const res = await fetch('/api/stripe/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ creditPack: packId }),
+      });
+
+      const data = await res.json();
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        console.error('No checkout URL returned');
+        alert('Failed to start checkout. Please try again.');
+      }
+    } catch (error) {
+      console.error('Checkout error:', error);
+      alert('Failed to start checkout. Please try again.');
+    } finally {
+      setLoadingCredits(null);
+    }
+  };
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] relative overflow-hidden">
@@ -149,6 +215,7 @@ export function PricingContent() {
           <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
             {tiers.map((tier, i) => {
               const Icon = tier.icon;
+              const isLoading = loadingPlan === tier.id;
               return (
                 <motion.div
                   key={tier.name}
@@ -181,16 +248,20 @@ export function PricingContent() {
                       </li>
                     ))}
                   </ul>
-                  <Link
-                    href={tier.href}
-                    className={`w-full py-3 rounded-xl text-center text-sm font-formal font-semibold transition-all ${
-                      tier.popular
-                        ? 'bg-[#D4AF37] text-black hover:bg-[#E8CC5A]'
-                        : 'border border-white/20 text-white hover:bg-white/10'
+                  <button
+                    onClick={() => handleSubscribe(tier.id)}
+                    disabled={isLoading}
+                    className={`w-full py-3 rounded-xl text-center text-sm font-formal font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-70 ${tier.popular
+                      ? 'bg-[#D4AF37] text-black hover:bg-[#E8CC5A]'
+                      : 'border border-white/20 text-white hover:bg-white/10'
                     }`}
                   >
-                    {tier.cta}
-                  </Link>
+                    {isLoading ? (
+                      <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</>
+                    ) : (
+                      tier.cta
+                    )}
+                  </button>
                 </motion.div>
               );
             })}
@@ -205,30 +276,46 @@ export function PricingContent() {
               <p className="text-sm text-[#E5E4E2]/60">No subscription needed — pay for what you use</p>
             </motion.div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
-              {creditPacks.map((pack, i) => (
-                <motion.div
-                  key={pack.credits}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.1 }}
-                  className={`rounded-xl border p-6 text-center backdrop-blur-sm ${
-                    pack.popular
+              {creditPacks.map((pack, i) => {
+                const isLoading = loadingCredits === pack.id;
+                return (
+                  <motion.div
+                    key={pack.credits}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: i * 0.1 }}
+                    className={`rounded-xl border p-6 text-center backdrop-blur-sm ${pack.popular
                       ? 'border-[#D4AF37]/40 bg-[#D4AF37]/5'
                       : 'border-white/10 bg-white/[0.02]'
-                  }`}
-                >
-                  <div className="text-3xl font-bold text-white mb-1">{pack.credits}</div>
-                  <div className="text-xs text-[#E5E4E2]/50 mb-3">credits</div>
-                  <div className="text-xl font-bold text-[#D4AF37] mb-1">{pack.price}</div>
-                  <div className="text-xs text-[#E5E4E2]/40">{pack.perCredit} per credit</div>
-                </motion.div>
-              ))}
+                    }`}
+                  >
+                    <div className="text-3xl font-bold text-white mb-1">{pack.credits}</div>
+                    <div className="text-xs text-[#E5E4E2]/50 mb-3">credits</div>
+                    <div className="text-xl font-bold text-[#D4AF37] mb-1">{pack.price}</div>
+                    <div className="text-xs text-[#E5E4E2]/40 mb-4">{pack.perCredit} per credit</div>
+                    <button
+                      onClick={() => handleBuyCredits(pack.id)}
+                      disabled={isLoading}
+                      className={`w-full py-2.5 rounded-lg text-sm font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-70 ${pack.popular
+                        ? 'bg-[#D4AF37] text-black hover:bg-[#E8CC5A]'
+                        : 'border border-white/20 text-white hover:bg-white/10'
+                      }`}
+                    >
+                      {isLoading ? (
+                        <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</>
+                      ) : (
+                        'Buy Credits'
+                      )}
+                    </button>
+                  </motion.div>
+                );
+              })}
             </div>
           </div>
         </section>
 
-        {/* Add-Ons */}
+        {/* Premium Add-Ons */}
         <section className="pb-16 px-4">
           <div className="max-w-3xl mx-auto">
             <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} className="text-center mb-10">
@@ -250,8 +337,8 @@ export function PricingContent() {
                   className="rounded-xl border border-white/10 bg-white/[0.02] backdrop-blur-sm p-6"
                 >
                   <div className="text-2xl mb-3">{addon.icon}</div>
-                  <h3 className="font-formal font-semibold text-white mb-1">{addon.title}</h3>
-                  <p className="text-xs text-[#E5E4E2]/50 mb-3">{addon.desc}</p>
+                  <h3 className="text-lg font-formal font-semibold text-white mb-2">{addon.title}</h3>
+                  <p className="text-sm text-[#E5E4E2]/60 mb-4">{addon.desc}</p>
                   <div className="text-[#D4AF37] font-bold">{addon.price}</div>
                 </motion.div>
               ))}
@@ -259,43 +346,16 @@ export function PricingContent() {
           </div>
         </section>
 
-        {/* Author CTA */}
-        <section className="pb-20 px-4">
-          <div className="max-w-3xl mx-auto">
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true }}
-              className="rounded-2xl border border-[#D4AF37]/20 bg-gradient-to-br from-[#D4AF37]/10 to-transparent p-8 md:p-12 text-center backdrop-blur-sm"
-            >
-              <div className="text-3xl mb-4">✍️</div>
-              <h2 className="text-2xl md:text-3xl font-formal font-bold text-white mb-3">
-                Are You an Author?
-              </h2>
-              <p className="text-[#E5E4E2]/70 mb-6 max-w-xl mx-auto">
-                Upload your books for free. Earn <span className="text-[#D4AF37] font-semibold">70% revenue share</span> every time a reader transforms your chapters into cinematic video. Zero risk, all upside.
-              </p>
-              <Link href="/for-authors" className="inline-flex items-center gap-2 px-8 py-3 rounded-xl bg-[#D4AF37] text-black font-formal font-semibold hover:bg-[#E8CC5A] transition-all">
-                Learn More <ArrowRight className="w-4 h-4" />
-              </Link>
-            </motion.div>
-          </div>
-        </section>
-
         {/* Footer */}
-        <footer className="border-t border-white/5 py-8 px-4">
+        <footer className="border-t border-white/5 py-10 px-4">
           <div className="max-w-6xl mx-auto flex flex-col md:flex-row items-center justify-between gap-4">
-            <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 relative flex-shrink-0">
-                <Image src="/hummingbird-logo.png" alt="Semona's Dreams pricing footer logo" fill className="object-contain drop-shadow-[0_0_4px_rgba(212,175,55,0.3)]" sizes="28px" />
+            <div className="flex items-center gap-2">
+              <div className="w-8 h-8 relative">
+                <Image src="/hummingbird-logo.png" alt="Semona's Dreams pricing footer logo" fill className="object-contain" sizes="32px" />
               </div>
-              <span className="text-sm font-semibold text-white font-formal">Semona&apos;s Dreams</span>
+              <span className="text-sm text-[#E5E4E2]/50 font-formal">Semona&apos;s Dreams</span>
             </div>
-            <div className="flex items-center gap-6">
-              <Link href="/" className="text-xs font-formal text-[#E5E4E2]/40 hover:text-white/80 transition-colors">Home</Link>
-              <Link href="/for-authors" className="text-xs font-formal text-[#E5E4E2]/40 hover:text-white/80 transition-colors">For Authors</Link>
-              <Link href="/signup" className="text-xs font-formal text-[#E5E4E2]/40 hover:text-white/80 transition-colors">Sign Up</Link>
-            </div>
+            <p className="text-xs text-[#E5E4E2]/30">© 2026 Semona&apos;s Dreams. All rights reserved.</p>
           </div>
         </footer>
       </div>

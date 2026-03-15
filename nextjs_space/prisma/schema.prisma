@@ -10,15 +10,22 @@ datasource db {
 }
 
 model User {
-  id            String    @id @default(cuid())
-  name          String?
-  email         String    @unique
-  password      String
-  role          String    @default("user")
-  createdAt     DateTime  @default(now())
-  updatedAt     DateTime  @updatedAt
-  books         Book[]
-  projects      Project[]
+  id                    String    @id @default(cuid())
+  name                  String?
+  email                 String    @unique
+  password              String
+  role                  String    @default("user")
+  // Stripe fields
+  stripeCustomerId      String?   @unique
+  stripeSubscriptionId  String?
+  subscriptionPlan      String    @default("dreamer")
+  subscriptionStatus    String?
+  credits               Int       @default(0)
+  // Timestamps
+  createdAt             DateTime  @default(now())
+  updatedAt             DateTime  @updatedAt
+  books                 Book[]
+  projects              Project[]
 }
 
 model Book {
