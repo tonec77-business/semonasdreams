@@ -94,3 +94,39 @@ model Scene {
 
   @@unique([projectId, orderIndex])
 }
+
+// Book Club Models
+model CommunityBook {
+  id              String    @id @default(cuid())
+  title           String
+  genre           String
+  weekNumber      Int
+  year            Int
+  status          String    @default("active") // active, completed, archived
+  synopsis        String?   @db.Text
+  coverImageUrl   String?
+  totalChapters   Int       @default(0)
+  aiStarterText   String?   @db.Text
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  chapters        CommunityChapter[]
+
+  @@unique([genre, weekNumber, year])
+}
+
+model CommunityChapter {
+  id              String    @id @default(cuid())
+  communityBookId String
+  communityBook   CommunityBook @relation(fields: [communityBookId], references: [id], onDelete: Cascade)
+  chapterNumber   Int
+  title           String
+  content         String    @db.Text
+  authorId        String?
+  authorName      String    @default("AI")
+  isAIGenerated   Boolean   @default(false)
+  likes           Int       @default(0)
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+
+  @@unique([communityBookId, chapterNumber])
+}
