@@ -3,7 +3,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter, useParams } from 'next/navigation';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { Header } from '../../components/header';
-import { Loader2, Sparkles, Play, X, Download, ArrowLeft, CheckCircle, XCircle, RefreshCw, Film, Eye } from 'lucide-react';
+import { Loader2, Sparkles, Play, X, Download, ArrowLeft, CheckCircle, XCircle, RefreshCw, Film, Eye, Lock, Crown } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { CloudBackground } from '../../components/cloud-background';
@@ -32,6 +32,8 @@ interface ProjectData {
   scenes: SceneItem[];
 }
 
+const DOWNLOAD_ALLOWED_PLANS = ['visionary', 'studio'];
+
 export function ProjectContent() {
   const { data: session, status: authStatus } = useSession() || {};
   const router = useRouter();
@@ -47,10 +49,27 @@ export function ProjectContent() {
   const [showVideoModal, setShowVideoModal] = useState(false);
   const [modalVideoSrc, setModalVideoSrc] = useState('');
   const [playingSceneIndex, setPlayingSceneIndex] = useState<number | null>(null);
+  const [userPlan, setUserPlan] = useState('dreamer');
+  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+
+  const canDownload = DOWNLOAD_ALLOWED_PLANS.includes(userPlan.toLowerCase());
 
   useEffect(() => {
     if (authStatus === 'unauthenticated') router.replace('/login');
   }, [authStatus, router]);
+
+  useEffect(() => {
+    async function checkPlan() {
+      try {
+        const res = await fetch('/api/user/subscription');
+        if (res.ok) {
+          const data = await res.json();
+          setUserPlan(data.plan || 'dreamer');
+        }
+      } catch (err) { console.error(err); }
+    }
+    if (authStatus === 'authenticated') checkPlan();
+  }, [authStatus]);
 
   const fetchProject = useCallback(async () => {
     try {
@@ -302,13 +321,23 @@ export function ProjectContent() {
                       >
                         <Play className="w-5 h-5" /> Watch Full Video
                       </button>
-                      <a
-                        href={project.videoUrl}
-                        download
-                        className="flex items-center gap-2 px-6 py-3 rounded-xl bg-gold-500 text-black font-medium hover:bg-gold-400 transition-all"
-                      >
-                        <Download className="w-5 h-5" /> Download
-                      </a>
+                      {canDownload ? (
+                        <a
+                          href={project.videoUrl}
+                          download
+                          className="flex items-center gap-2 px-6 py-3 rounded-xl bg-gold-500 text-black font-medium hover:bg-gold-400 transition-all"
+                        >
+                          <Download className="w-5 h-5" /> Download
+                        </a>
+                      ) : (
+                        <button
+                          onClick={() => setShowUpgradeModal(true)}
+                          className="flex items-center gap-2 px-6 py-3 rounded-xl bg-gold-500/20 text-gold-400 font-medium hover:bg-gold-500/30 transition-all border border-gold-500/30"
+                        >
+                          <Lock className="w-5 h-5" /> Download
+                          <span className="text-xs bg-gold-500 text-black px-2 py-0.5 rounded-full ml-1">PRO</span>
+                        </button>
+                      )}
                       <button
                         onClick={() => { setProject(p => p ? { ...p, status: 'draft' } : p); }}
                         className="flex items-center gap-2 px-6 py-3 rounded-xl bg-white/5 text-platinum-400 hover:bg-white/10 transition-all"
@@ -465,6 +494,53 @@ export function ProjectContent() {
                 >
                   Your browser does not support video playback.
                 </video>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Upgrade Modal */}
+      <AnimatePresence>
+        {showUpgradeModal && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setShowUpgradeModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.95, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.95, opacity: 0 }}
+              className="bg-[#111111] border border-white/10 rounded-2xl p-8 max-w-md w-full text-center"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="w-16 h-16 rounded-2xl bg-gold-500/20 flex items-center justify-center mx-auto mb-6">
+                <Crown className="w-8 h-8 text-gold-400" />
+              </div>
+              <h3 className="text-2xl font-bold text-white mb-3">Upgrade to Download</h3>
+              <p className="text-platinum-400 mb-6">
+                Downloading videos is available for <span className="text-gold-400 font-semibold">Visionary</span> and <span className="text-gold-400 font-semibold">Studio</span> subscribers.
+              </p>
+              <p className="text-sm text-platinum-500 mb-6">
+                Your current plan: <span className="text-white font-medium capitalize">{userPlan}</span>
+              </p>
+              <div className="flex flex-col sm:flex-row gap-3 justify-center">
+                <Link
+                  href="/pricing"
+                  className="px-6 py-3 rounded-xl bg-gold-500 text-black font-semibold hover:bg-gold-400 transition-all"
+                  onClick={() => setShowUpgradeModal(false)}
+                >
+                  View Plans
+                </Link>
+                <button
+                  onClick={() => setShowUpgradeModal(false)}
+                  className="px-6 py-3 rounded-xl bg-white/5 text-platinum-300 hover:bg-white/10 transition-all"
+                >
+                  Maybe Later
+                </button>
               </div>
             </motion.div>
           </motion.div>
