@@ -34,7 +34,7 @@ model Book {
   author          String    @default("Unknown")
   fileName        String
   fileType        String
-  cloudStoragePath String
+  cloudStoragePath String?
   isPublic        Boolean   @default(false)
   extractedText   String?   @db.Text
   totalChapters   Int       @default(1)
@@ -44,6 +44,11 @@ model Book {
   genre           String?
   coverImageUrl   String?
   downloadCount   Int       @default(0)
+  // AI Generation fields
+  isAIGenerated   Boolean   @default(false)
+  generationPrompt String?  @db.Text
+  targetAudience  String?
+  illustrationStyle String?
   userId          String
   user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   projects        Project[]
