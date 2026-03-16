@@ -222,23 +222,47 @@ Respond ONLY with valid JSON array:
 
         if (validScenes.length === 0) throw new Error('No valid scenes for video');
 
-        // Build FFmpeg command with images and audio
+        // Build FFmpeg command with CINEMATIC Ken Burns effects (pan & zoom)
         const inputFiles: Record<string, string> = {};
         const duration = 8; // seconds per scene
+        const fps = 24;
+        const frames = duration * fps; // 192 frames per scene
         const inputParts: string[] = [];
         const filterParts: string[] = [];
         const n = validScenes.length;
+
+        // Ken Burns effect variations for cinematic motion
+        // Each creates different camera movement: zoom in, zoom out, pan directions
+        const kenBurnsEffects = [
+          // Slow zoom in from center
+          `zoompan=z='min(zoom+0.001,1.3)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=1280x720:fps=${fps}`,
+          // Slow zoom out from center
+          `zoompan=z='if(lte(zoom,1.0),1.3,max(1.001,zoom-0.001))':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=1280x720:fps=${fps}`,
+          // Pan left to right with slight zoom
+          `zoompan=z='min(zoom+0.0005,1.15)':x='if(lte(on,1),0,min(x+2,iw-iw/zoom))':y='ih/2-(ih/zoom/2)':d=${frames}:s=1280x720:fps=${fps}`,
+          // Pan right to left with slight zoom  
+          `zoompan=z='min(zoom+0.0005,1.15)':x='if(lte(on,1),iw-iw/zoom,max(x-2,0))':y='ih/2-(ih/zoom/2)':d=${frames}:s=1280x720:fps=${fps}`,
+          // Zoom in on upper portion (dramatic reveal)
+          `zoompan=z='min(zoom+0.0012,1.35)':x='iw/2-(iw/zoom/2)':y='if(lte(on,1),ih/4,min(y+0.5,ih/2-ih/zoom/2))':d=${frames}:s=1280x720:fps=${fps}`,
+          // Diagonal pan (top-left to center) with zoom
+          `zoompan=z='min(zoom+0.0008,1.25)':x='if(lte(on,1),0,min(x+1.5,iw/2-iw/zoom/2))':y='if(lte(on,1),0,min(y+0.8,ih/2-ih/zoom/2))':d=${frames}:s=1280x720:fps=${fps}`,
+        ];
 
         // Collect scenes that have audio (public URLs, not data: URIs)
         const scenesWithAudio = validScenes.filter(s => s.audioUrl && !s.audioUrl.startsWith('data:'));
         const allHaveAudio = scenesWithAudio.length === n;
 
-        // Images first (in_1 .. in_N)
+        // Images first (in_1 .. in_N) - using Ken Burns for cinematic motion
         for (let i = 0; i < n; i++) {
           const imgKey = `in_${i + 1}`;
           inputFiles[imgKey] = validScenes[i].imageUrl!;
-          inputParts.push(`-loop 1 -t ${duration} -i {{${imgKey}}}`);
-          filterParts.push(`[${i}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fade=t=in:st=0:d=1,fade=t=out:st=${duration - 1}:d=1[v${i}]`);
+          inputParts.push(`-i {{${imgKey}}}`);
+          
+          // Apply Ken Burns effect with variety, plus crossfade transitions
+          const kbEffect = kenBurnsEffects[i % kenBurnsEffects.length];
+          filterParts.push(
+            `[${i}:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,${kbEffect},fade=t=in:st=0:d=0.8,fade=t=out:st=${duration - 0.8}:d=0.8[v${i}]`
+          );
         }
 
         // Audio inputs (in_a1 .. in_aN) appended after images
@@ -255,7 +279,7 @@ Respond ONLY with valid JSON array:
         let filterComplex: string;
         let mapArgs: string;
         if (allHaveAudio) {
-          const audioFilters = Array.from({ length: n }, (_, i) => `[${n + i}:a]apad=whole_dur=${duration},atrim=0:${duration}[a${i}]`).join('; ');
+          const audioFilters = Array.from({ length: n }, (_, i) => `[${n + i}:a]apad=whole_dur=${duration},atrim=0:${duration},afade=t=in:st=0:d=0.3,afade=t=out:st=${duration - 0.3}:d=0.3[a${i}]`).join('; ');
           const audioConcatInputs = Array.from({ length: n }, (_, i) => `[a${i}]`).join('');
           filterComplex = filterParts.join('; ') + '; ' + audioFilters +
             `; ${videoConcatInputs}concat=n=${n}:v=1:a=0[outv]; ${audioConcatInputs}concat=n=${n}:v=0:a=1[outa]`;
