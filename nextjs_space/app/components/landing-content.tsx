@@ -174,18 +174,39 @@ export function LandingContent() {
             </h2>
           </motion.div>
 
-          <div className="grid md:grid-cols-4 gap-5">
+          <div className="grid md:grid-cols-3 gap-6 mb-16">
             {[
-              { icon: Upload, title: 'Upload Your Book', desc: 'Upload PDF, TXT, or EPUB files. Our system extracts text and detects chapters automatically.' },
-              { icon: Sparkles, title: 'AI Scene Analysis', desc: 'Select a chapter and AI identifies the most powerful visual moments in your story.' },
-              { icon: ImageIcon, title: 'Generate Artwork', desc: 'Stunning cinematic illustrations are created for each key scene using AI image generation.' },
-              { icon: Mic, title: 'Add Narration', desc: 'Choose a voice style — dramatic, neutral, or warm. Professional audio brings your story to life.' },
+              { icon: Upload, step: '01', title: 'Upload Your Book', desc: 'Upload PDF, TXT, or EPUB files. Our system extracts text, detects chapters, and identifies characters automatically.' },
+              { icon: Sparkles, step: '02', title: 'Choose Your Vision', desc: 'Pick an Aesthetic Engine (Vintage Noir, Cyberpunk, Watercolor), select a voice in 40+ languages, and cast your characters with face uploads.' },
+              { icon: Film, step: '03', title: 'Watch the Magic', desc: 'AI analyzes scenes, generates cinematic illustrations, adds professional narration, and assembles your movie — all in minutes.' },
             ].map((item, i) => (
               <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: i * 0.1 }}
-                className="feature-card rounded-xl p-6">
+                className="feature-card rounded-xl p-6 relative">
+                <span className="text-5xl font-bold text-gray-100 absolute top-4 right-5 font-formal select-none">{item.step}</span>
+                <div className="w-10 h-10 rounded-lg bg-black/5 flex items-center justify-center mb-4">
+                  <item.icon className="w-5 h-5 text-gray-700" />
+                </div>
                 <h3 className="text-black font-semibold text-sm mb-2">{item.title}</h3>
-                <p className="text-gray-500 text-sm leading-relaxed mb-8">{item.desc}</p>
-                <item.icon className="w-5 h-5 text-gray-400" />
+                <p className="text-gray-500 text-sm leading-relaxed">{item.desc}</p>
+              </motion.div>
+            ))}
+          </div>
+
+          {/* Extra row: advanced features */}
+          <div className="grid md:grid-cols-3 gap-6">
+            {[
+              { icon: ImageIcon, step: '04', title: 'Explore "What If" Branches', desc: 'Discover alternate storylines at key plot points. AI rewrites the narrative and generates entirely new cinematic videos.' },
+              { icon: Mic, step: '05', title: 'Subscribe & Follow Authors', desc: 'Follow your favorite authors and get notified of Chapter Drops — periodic exclusive releases for subscribers.' },
+              { icon: Play, step: '06', title: 'Install & Go', desc: 'Add Semona\'s Dreams to your device for instant access, push notifications, and a full-screen cinematic experience.' },
+            ].map((item, i) => (
+              <motion.div key={i} initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.3 + i * 0.1 }}
+                className="feature-card rounded-xl p-6 relative">
+                <span className="text-5xl font-bold text-gray-100 absolute top-4 right-5 font-formal select-none">{item.step}</span>
+                <div className="w-10 h-10 rounded-lg bg-black/5 flex items-center justify-center mb-4">
+                  <item.icon className="w-5 h-5 text-gray-700" />
+                </div>
+                <h3 className="text-black font-semibold text-sm mb-2">{item.title}</h3>
+                <p className="text-gray-500 text-sm leading-relaxed">{item.desc}</p>
               </motion.div>
             ))}
           </div>
@@ -263,7 +284,7 @@ export function LandingContent() {
             </h2>
           </motion.div>
 
-          <div className="grid md:grid-cols-3 gap-6">
+          <div className="grid md:grid-cols-3 gap-6 mb-8">
             {[
               { icon: BookOpen, title: 'Smart Text Extraction', desc: 'AI-powered text extraction supports multiple formats with automatic chapter detection and organization.' },
               { icon: Film, title: 'Cinematic Videos', desc: 'Your illustrations, narration, and music are assembled into polished videos with smooth transitions.' },
@@ -278,6 +299,55 @@ export function LandingContent() {
                 <p className="text-platinum-500 text-sm leading-relaxed">{item.desc}</p>
               </motion.div>
             ))}
+          </div>
+
+          {/* App Install + Chapter Drops benefits row */}
+          <div className="grid md:grid-cols-2 gap-6">
+            <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.3 }}
+              className="glass-card-light rounded-xl p-8 border border-gold-400/10">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-12 h-12 rounded-lg bg-gold-400/10 flex items-center justify-center">
+                  <Download className="w-6 h-6 text-gold-400" />
+                </div>
+                <div>
+                  <h3 className="text-white font-semibold">Install the App</h3>
+                  <p className="text-platinum-500 text-xs">Works on any device</p>
+                </div>
+              </div>
+              <ul className="space-y-2.5">
+                {[
+                  '\u26a1 Launch instantly from your home screen — no browser needed',
+                  '\ud83d\udd14 Get notified when your favorite authors drop new chapters',
+                  '\ud83d\udcf1 Full-screen cinematic viewing without browser bars',
+                  '\ud83d\ude80 Faster load times with cached resources',
+                ].map((benefit, i) => (
+                  <li key={i} className="text-platinum-400 text-sm leading-relaxed">{benefit}</li>
+                ))}
+              </ul>
+            </motion.div>
+
+            <motion.div initial={{ opacity: 0, y: 20 }} whileInView={{ opacity: 1, y: 0 }} viewport={{ once: true }} transition={{ delay: 0.4 }}
+              className="glass-card-light rounded-xl p-8 border border-gold-400/10">
+              <div className="flex items-center gap-3 mb-4">
+                <div className="w-12 h-12 rounded-lg bg-gold-400/10 flex items-center justify-center">
+                  <Sparkles className="w-6 h-6 text-gold-400" />
+                </div>
+                <div>
+                  <h3 className="text-white font-semibold">Chapter Drops</h3>
+                  <p className="text-platinum-500 text-xs">Exclusive author releases</p>
+                </div>
+              </div>
+              <ul className="space-y-2.5">
+                {[
+                  '\ud83d\udcda Authors schedule periodic chapter releases for subscribers',
+                  '\u23f0 Countdown timers build anticipation for upcoming drops',
+                  '\ud83d\udd12 Subscribers get early exclusive access before public release',
+                  '\ud83c\udfac Each dropped chapter can be instantly turned into a video',
+                ].map((benefit, i) => (
+                  <li key={i} className="text-platinum-400 text-sm leading-relaxed">{benefit}</li>
+                ))}
+              </ul>
+            </motion.div>
           </div>
         </div>
       </section>

@@ -25,6 +25,12 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       <head>
         <script src="https://apps.abacus.ai/chatllm/appllm-lib.js"></script>
         <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=swap" rel="stylesheet" />
+        <link rel="manifest" href="/manifest.json" />
+        <meta name="theme-color" content="#D4AF37" />
+        <meta name="apple-mobile-web-app-capable" content="yes" />
+        <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+        <meta name="apple-mobile-web-app-title" content="Semona's Dreams" />
+        <link rel="apple-touch-icon" href="/hummingbird-logo.png" />
       </head>
       <body className={`${inter.className} bg-[#0a0a0a] text-white min-h-screen`} suppressHydrationWarning>
         <Providers>{children}</Providers>

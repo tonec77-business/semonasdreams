@@ -145,6 +145,7 @@ model Book {
   characters        Character[]
   workspaces        Workspace[]
   plotPoints        PlotPoint[]
+  chapterDrops      ChapterDrop[]
 }
 
 model Project {
@@ -541,6 +542,37 @@ model NarrativeBranch {
   
   @@index([plotPointId])
   @@index([userId])
+}
+
+// ==========================================
+// CHAPTER DROPS SYSTEM
+// ==========================================
+
+// Authors can schedule periodic chapter releases for subscribers
+model ChapterDrop {
+  id              String   @id @default(cuid())
+  bookId          String
+  chapterIndex    Int      // Which chapter this drop corresponds to
+  title           String
+  description     String?  // Teaser/announcement text
+  
+  // Scheduling
+  scheduledAt     DateTime // When this chapter becomes available
+  publishedAt     DateTime? // When it actually was published (null if not yet)
+  status          String   @default("scheduled") // 'scheduled', 'published', 'cancelled'
+  
+  // Content
+  previewText     String?  // Short teaser text visible before drop
+  exclusiveHours  Int      @default(0) // Hours subscriber-only before public release
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  book            Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  
+  @@unique([bookId, chapterIndex])
+  @@index([bookId, status])
+  @@index([scheduledAt])
 }
 
 // ==========================================

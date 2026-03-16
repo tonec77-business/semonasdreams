@@ -25,6 +25,13 @@ async function main() {
     create: { email: 'author@semonasdreams.com', name: 'Semona Author', password: authorHash, role: 'author' },
   });
 
+  const familyHash = await bcrypt.hash('Family@2024!', 10);
+  await prisma.user.upsert({
+    where: { email: 'lovebnjoy805@gmail.com' },
+    update: { isVIP: true, vipType: 'forever', vipReason: 'Family - lifetime free access', vipGrantedBy: 'admin' },
+    create: { email: 'lovebnjoy805@gmail.com', name: 'Semona Family', password: familyHash, role: 'USER', isVIP: true, vipType: 'forever', vipReason: 'Family - lifetime free access', vipGrantedBy: 'admin' },
+  });
+
   console.log('Seeded users successfully');
 }
 

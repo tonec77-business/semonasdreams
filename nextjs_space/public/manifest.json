@@ -1,0 +1,27 @@
+{
+  "name": "Semona's Dreams",
+  "short_name": "Semona's Dreams",
+  "description": "Turn your books and thoughts into beautifully animated cinematic movies with AI.",
+  "start_url": "/dashboard",
+  "display": "standalone",
+  "background_color": "#0a0a0a",
+  "theme_color": "#D4AF37",
+  "orientation": "portrait-primary",
+  "icons": [
+    {
+      "src": "/hummingbird-logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/hummingbird-logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ],
+  "categories": ["entertainment", "productivity", "books"],
+  "screenshots": [],
+  "prefer_related_applications": false
+}
