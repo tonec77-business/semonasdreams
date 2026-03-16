@@ -116,6 +116,7 @@ model Book {
   masterThumbnailUrl String?
   user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   projects          Project[]
+  characters        Character[]
 }
 
 model Project {
@@ -134,9 +135,12 @@ model Project {
   errorMessage String?
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  // Video quality tier - "cinematic" (paid) or "slideshow" (free)
+  videoQuality String   @default("slideshow")
   book         Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   scenes       Scene[]
+  voiceConfig  VoiceConfig?
 }
 
 model Scene {
@@ -153,8 +157,52 @@ model Scene {
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
   project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  // Character references for consistency
+  characterIds  String[]  @default([])
 
   @@unique([projectId, orderIndex])
+}
+
+// Character consistency system - stores locked-in visual traits
+model Character {
+  id              String   @id @default(cuid())
+  bookId          String
+  name            String
+  // Visual traits (locked in)
+  faceDescription String?   // "oval face, green eyes, sharp jawline, light freckles"
+  hairDescription String?   // "wavy auburn hair, shoulder-length"
+  bodyType        String?   // "tall and slender", "athletic build", "petite"
+  height          String?   // "tall (6'2\")", "average", "short"
+  age             String?   // "mid-30s", "elderly", "teenage"
+  skinTone        String?   // "fair with olive undertones", "dark brown"
+  // Clothing/style
+  defaultOutfit   String?   // "Victorian dress with lace collar"
+  styleNotes      String?   // "always wears a silver locket"
+  // Reference image (optional - user can upload)
+  referenceImageUrl String?
+  // AI-generated consistent base image
+  baseImageUrl    String?
+  // Composite prompt for image generation
+  visualPrompt    String?   // Auto-generated from all traits
+  isLocked        Boolean  @default(false)  // Once locked, traits are fixed
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  book            Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
+  @@unique([bookId, name])
+  @@index([bookId])
+}
+
+// Voice configuration for multi-language support
+model VoiceConfig {
+  id          String   @id @default(cuid())
+  projectId   String   @unique
+  voiceName   String   // msedge-tts voice name e.g. "en-US-GuyNeural"
+  language    String   // e.g. "en-US", "fr-FR", "ja-JP"
+  style       String?  // e.g. "cheerful", "sad", "angry" (if supported)
+  pitch       String?  // "+10Hz", "-5Hz"
+  rate        String?  // "+20%", "-10%"
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
 }
 
 model CommunityBook {

@@ -4,6 +4,7 @@ import { prisma } from '@/lib/prisma';
 import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
 import { sendNotificationEmail, videoCompleteEmail, videoFailedEmail } from '@/lib/notifications';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
+import { getVoiceById } from '@/lib/voices';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -11,6 +12,9 @@ export const maxDuration = 300;
 const LLM_API_URL = 'https://routellm.abacus.ai/v1/chat/completions';
 const FFMPEG_CREATE_URL = 'https://apps.abacus.ai/api/createRunFfmpegCommandRequest';
 const FFMPEG_STATUS_URL = 'https://apps.abacus.ai/api/getRunFfmpegCommandStatus';
+
+// Paid subscription plans that get cinematic video quality
+const PAID_PLANS = ['visionary', 'creator', 'pro', 'premium', 'enterprise'];
 
 function sendEvent(controller: ReadableStreamDefaultController, data: Record<string, unknown>) {
   try {
@@ -39,23 +43,54 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 });
   }
 
+  // Get user subscription info
+  const user = await prisma.user.findUnique({
+    where: { id: userId },
+    select: { subscriptionPlan: true, subscriptionStatus: true },
+  });
+
+  const isPaidUser = user && PAID_PLANS.includes(user.subscriptionPlan?.toLowerCase() || '');
+  const videoQuality = isPaidUser ? 'cinematic' : 'slideshow';
+
   const project = await prisma.project.findFirst({
     where: { id: params.id, userId },
-    include: { scenes: { orderBy: { orderIndex: 'asc' } } },
+    include: { 
+      scenes: { orderBy: { orderIndex: 'asc' } },
+      voiceConfig: true,
+      book: { 
+        include: { 
+          characters: true // Get all characters for the book
+        } 
+      },
+    },
   });
 
   if (!project) {
     return new Response(JSON.stringify({ error: 'Project not found' }), { status: 404 });
   }
 
+  // Get locked characters for consistent image generation
+  const lockedCharacters = project.book?.characters?.filter(c => c.isLocked && c.visualPrompt) || [];
+  const characterPromptSection = lockedCharacters.length > 0
+    ? `\n\nIMPORTANT CHARACTER CONSISTENCY: The following characters must appear exactly as described whenever they are in a scene:\n${lockedCharacters.map(c => `- ${c.visualPrompt}`).join('\n')}`
+    : '';
+
   const stream = new ReadableStream({
     async start(controller) {
       try {
-        // Update status
-        await prisma.project.update({ where: { id: params.id }, data: { status: 'generating', errorMessage: null } });
+        // Update status with video quality
+        await prisma.project.update({ 
+          where: { id: params.id }, 
+          data: { status: 'generating', errorMessage: null, videoQuality } 
+        });
 
         // ========== STEP 1: ANALYZE SCENES ==========
-        await sendEvent(controller, { step: 'analyze', message: 'Analyzing chapter into scenes...', progress: 5 });
+        await sendEvent(controller, { 
+          step: 'analyze', 
+          message: `Analyzing chapter into scenes... (${isPaidUser ? 'Cinematic' : 'Standard'} quality)`, 
+          progress: 5,
+          videoQuality,
+        });
 
         const voiceStylePrompts: Record<string, string> = {
           dramatic: 'Use dramatic, cinematic narration with emotional depth and vivid imagery.',
@@ -108,14 +143,21 @@ Respond ONLY with valid JSON array:
 
         await sendEvent(controller, { step: 'analyze', message: `Created ${createdScenes.length} scenes`, progress: 15 });
 
-        // ========== STEP 2: GENERATE IMAGES ==========
+        // ========== STEP 2: GENERATE IMAGES WITH CHARACTER CONSISTENCY ==========
         const totalScenes = createdScenes.length;
         for (let i = 0; i < totalScenes; i++) {
           const scene = createdScenes[i];
           const progressPct = 15 + Math.round((i / totalScenes) * 35);
           await sendEvent(controller, { step: 'images', message: `Generating image ${i + 1}/${totalScenes}...`, progress: progressPct });
 
-          const imagePrompt = `Cinematic, high-quality illustration: ${scene.description}. Style: dramatic lighting, rich colors, film-like composition.`;
+          // Build image prompt with character consistency
+          let imagePrompt = `Cinematic, high-quality illustration: ${scene.description}. Style: dramatic lighting, rich colors, film-like composition.`;
+          
+          // Inject locked character descriptions for consistency
+          if (characterPromptSection) {
+            imagePrompt += characterPromptSection;
+          }
+          
           const imgRes = await fetch(LLM_API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
@@ -165,14 +207,27 @@ Respond ONLY with valid JSON array:
 
         await sendEvent(controller, { step: 'images', message: 'All images generated', progress: 50 });
 
-        // ========== STEP 3: GENERATE AUDIO (Edge TTS) ==========
+        // ========== STEP 3: GENERATE AUDIO (Edge TTS with Custom Voice) ==========
+        // Priority: 1) Custom VoiceConfig, 2) voiceStyle mapping, 3) Default
         const voiceMap: Record<string, string> = {
           dramatic: 'en-US-GuyNeural',
           neutral: 'en-US-AriaNeural',
           warm: 'en-US-JennyNeural',
           narrator: 'en-US-GuyNeural',
         };
-        const edgeVoice = voiceMap[project.voiceStyle] || 'en-US-GuyNeural';
+        
+        // Use custom voice config if available, otherwise fallback to style mapping
+        let selectedVoice = voiceMap[project.voiceStyle] || 'en-US-GuyNeural';
+        if (project.voiceConfig?.voiceName) {
+          selectedVoice = project.voiceConfig.voiceName;
+          const voiceInfo = getVoiceById(selectedVoice);
+          await sendEvent(controller, { 
+            step: 'audio', 
+            message: `Using voice: ${voiceInfo?.name || selectedVoice} (${voiceInfo?.languageName || 'Unknown'})`, 
+            progress: 50 
+          });
+        }
+        
         const updatedScenes = await prisma.scene.findMany({ where: { projectId: params.id }, orderBy: { orderIndex: 'asc' } });
 
         for (let i = 0; i < updatedScenes.length; i++) {
@@ -183,7 +238,7 @@ Respond ONLY with valid JSON array:
           if (!scene.narrationText) continue;
           try {
             const tts = new MsEdgeTTS();
-            await tts.setMetadata(edgeVoice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+            await tts.setMetadata(selectedVoice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
             const result = tts.toStream(scene.narrationText);
             const audioStream = result.audioStream;
             const chunks: Buffer[] = [];
@@ -222,7 +277,7 @@ Respond ONLY with valid JSON array:
 
         if (validScenes.length === 0) throw new Error('No valid scenes for video');
 
-        // Build FFmpeg command with CINEMATIC Ken Burns effects (pan & zoom)
+        // Build FFmpeg command - CINEMATIC (Ken Burns) for paid, SLIDESHOW for free
         const inputFiles: Record<string, string> = {};
         const duration = 8; // seconds per scene
         const fps = 24;
@@ -231,8 +286,7 @@ Respond ONLY with valid JSON array:
         const filterParts: string[] = [];
         const n = validScenes.length;
 
-        // Ken Burns effect variations for cinematic motion
-        // Each creates different camera movement: zoom in, zoom out, pan directions
+        // Ken Burns effect variations for CINEMATIC motion (PAID users only)
         const kenBurnsEffects = [
           // Slow zoom in from center
           `zoompan=z='min(zoom+0.001,1.3)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=1280x720:fps=${fps}`,
@@ -252,17 +306,25 @@ Respond ONLY with valid JSON array:
         const scenesWithAudio = validScenes.filter(s => s.audioUrl && !s.audioUrl.startsWith('data:'));
         const allHaveAudio = scenesWithAudio.length === n;
 
-        // Images first (in_1 .. in_N) - using Ken Burns for cinematic motion
+        // Images first (in_1 .. in_N)
         for (let i = 0; i < n; i++) {
           const imgKey = `in_${i + 1}`;
           inputFiles[imgKey] = validScenes[i].imageUrl!;
-          inputParts.push(`-i {{${imgKey}}}`);
           
-          // Apply Ken Burns effect with variety, plus crossfade transitions
-          const kbEffect = kenBurnsEffects[i % kenBurnsEffects.length];
-          filterParts.push(
-            `[${i}:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,${kbEffect},fade=t=in:st=0:d=0.8,fade=t=out:st=${duration - 0.8}:d=0.8[v${i}]`
-          );
+          if (isPaidUser) {
+            // CINEMATIC: Ken Burns effects with pan & zoom
+            inputParts.push(`-i {{${imgKey}}}`);
+            const kbEffect = kenBurnsEffects[i % kenBurnsEffects.length];
+            filterParts.push(
+              `[${i}:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,${kbEffect},fade=t=in:st=0:d=0.8,fade=t=out:st=${duration - 0.8}:d=0.8[v${i}]`
+            );
+          } else {
+            // SLIDESHOW: Static images with fade transitions (FREE users)
+            inputParts.push(`-loop 1 -t ${duration} -i {{${imgKey}}}`);
+            filterParts.push(
+              `[${i}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fade=t=in:st=0:d=1,fade=t=out:st=${duration - 1}:d=1[v${i}]`
+            );
+          }
         }
 
         // Audio inputs (in_a1 .. in_aN) appended after images

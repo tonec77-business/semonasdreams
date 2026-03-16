@@ -2,7 +2,7 @@
 import { signOut, useSession } from 'next-auth/react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { LogOut, BookOpen, LayoutDashboard, User, Sparkles, Users, MessageCircle, Gift } from 'lucide-react';
+import { LogOut, BookOpen, LayoutDashboard, User, Sparkles, Users, MessageCircle, Gift, Film } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
 export function Header() {
@@ -62,6 +62,12 @@ export function Header() {
             className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-formal font-medium text-gold-400 header-link-shimmer header-gold-hover"
           >
             <Sparkles className="w-4 h-4 transition-all duration-300" /> Create
+          </Link>
+          <Link 
+            href="/director" 
+            className="flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-formal font-medium text-platinum-400 header-link-shimmer header-gold-hover"
+          >
+            <Film className="w-4 h-4 transition-all duration-300" /> Director
           </Link>
           <Link 
             href="/friends" 
