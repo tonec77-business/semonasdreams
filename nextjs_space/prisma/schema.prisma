@@ -52,6 +52,9 @@ model User {
   createdAssets        WorkspaceAsset[] @relation("AssetCreator")
   approvedAssets       WorkspaceAsset[] @relation("AssetApprover")
   assetVersions        AssetVersion[]   @relation("VersionCreator")
+  // Credit & Usage tracking
+  usageRecords         UsageRecord[]
+  creditTransactions   CreditTransaction[]
 }
 
 model Friendship {
@@ -154,6 +157,9 @@ model Project {
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   scenes       Scene[]
   voiceConfig  VoiceConfig?
+  // Cost tracking
+  totalCost    Int      @default(0)  // total cost in cents
+  usageRecords UsageRecord[]
 }
 
 model Scene {
@@ -360,4 +366,91 @@ model CommunityChapter {
   communityBook   CommunityBook @relation(fields: [communityBookId], references: [id], onDelete: Cascade)
 
   @@unique([communityBookId, chapterNumber])
+}
+
+// ==========================================
+// CREDIT & USAGE TRACKING SYSTEM
+// ==========================================
+
+// Tracks individual API operations and their costs
+model UsageRecord {
+  id            String   @id @default(cuid())
+  userId        String
+  projectId     String?
+  
+  // Operation details
+  operationType String   // 'scene_analysis', 'image_generation', 'tts', 'video_assembly'
+  model         String?  // 'gpt-4.1-mini', 'gpt-5.1', etc.
+  
+  // Token/unit tracking
+  inputTokens   Int      @default(0)
+  outputTokens  Int      @default(0)
+  imageCount    Int      @default(0)
+  audioDuration Float    @default(0)  // seconds
+  
+  // Cost calculation (in cents for precision)
+  estimatedCost Int      @default(0)  // cost in cents (e.g., 50 = $0.50)
+  
+  // Metadata
+  metadata      String?  // JSON for additional details
+  status        String   @default("completed")  // 'pending', 'completed', 'failed'
+  errorMessage  String?
+  
+  createdAt     DateTime @default(now())
+  
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project       Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  
+  @@index([userId, createdAt])
+  @@index([projectId])
+  @@index([operationType])
+}
+
+// Tracks credit transactions (purchases, usage, bonuses)
+model CreditTransaction {
+  id            String   @id @default(cuid())
+  userId        String
+  
+  // Transaction details
+  type          String   // 'purchase', 'usage', 'bonus', 'refund', 'subscription'
+  amount        Int      // positive for credits added, negative for credits used
+  balanceAfter  Int      // credit balance after this transaction
+  
+  // Reference to what caused this transaction
+  referenceType String?  // 'project', 'subscription', 'referral', 'promo'
+  referenceId   String?  // ID of the related entity
+  
+  // Payment details (for purchases)
+  stripePaymentId String?
+  pricePaid       Int?    // in cents
+  
+  description   String?
+  
+  createdAt     DateTime @default(now())
+  
+  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId, createdAt])
+  @@index([type])
+}
+
+// Pricing configuration for different operations
+model PricingTier {
+  id            String   @id @default(cuid())
+  name          String   @unique  // 'scene_analysis', 'image_hd', 'video_cinematic'
+  displayName   String
+  description   String?
+  
+  // Cost per unit (in credits)
+  creditsPerUnit Int     @default(1)
+  
+  // Actual cost to platform (in cents) - for margin tracking
+  costPerUnit   Int      @default(0)
+  
+  // Category for grouping
+  category      String   @default("generation")  // 'generation', 'storage', 'premium'
+  
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
 }

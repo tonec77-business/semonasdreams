@@ -6,6 +6,7 @@ import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { getVoiceById } from '@/lib/voices';
 import { getAestheticEngine } from '@/lib/aesthetic-engines';
+import { logUsage } from '@/lib/usage-tracking';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -132,6 +133,17 @@ Respond ONLY with valid JSON array:
 
         if (!scenesArray.length) throw new Error('No scenes generated');
 
+        // Log scene analysis usage
+        await logUsage({
+          userId,
+          projectId: params.id,
+          operationType: 'scene_analysis',
+          model: 'gpt-4.1-mini',
+          inputTokens: Math.round(project.chapterText?.length || 0 / 4), // rough estimate
+          outputTokens: Math.round(rawContent.length / 4),
+          metadata: { sceneCount: scenesArray.length },
+        });
+
         // Delete old scenes and create new ones
         await prisma.scene.deleteMany({ where: { projectId: params.id } });
         const createdScenes = await Promise.all(
@@ -215,6 +227,16 @@ Respond ONLY with valid JSON array:
                 }
               }
               await prisma.scene.update({ where: { id: scene.id }, data: { imageUrl } });
+              
+              // Log image generation usage
+              await logUsage({
+                userId,
+                projectId: params.id,
+                operationType: 'image_generation',
+                model: 'gpt-5.1',
+                imageCount: 1,
+                metadata: { sceneIndex: i, quality: 'hd', size: '1792x1024' },
+              });
             }
           } else {
             console.error(`Image generation failed for scene ${i}:`, await imgRes.text().catch(() => 'unknown'));
@@ -277,6 +299,17 @@ Respond ONLY with valid JSON array:
               await fetch(uploadUrl, { method: 'PUT', headers: uploadHeaders, body: buffer });
               const audioUrl = await getFileUrl(cloud_storage_path, true);
               await prisma.scene.update({ where: { id: scene.id }, data: { audioUrl } });
+              
+              // Log TTS usage (free via Edge TTS)
+              const audioDurationSec = buffer.length / (48000 / 8); // rough estimate: 48kbps mono
+              await logUsage({
+                userId,
+                projectId: params.id,
+                operationType: 'tts',
+                model: 'msedge-tts',
+                audioDuration: audioDurationSec,
+                metadata: { sceneIndex: i, voice: selectedVoice },
+              });
             }
           } catch (ttsErr) {
             console.error(`TTS generation failed for scene ${i}:`, ttsErr);
@@ -419,6 +452,19 @@ Respond ONLY with valid JSON array:
         await prisma.project.update({
           where: { id: params.id },
           data: { status: 'completed', videoUrl, thumbnailUrl: thumbUrl },
+        });
+
+        // Log video assembly usage (free via Abacus FFmpeg API)
+        await logUsage({
+          userId,
+          projectId: params.id,
+          operationType: 'video_assembly',
+          model: 'ffmpeg-api',
+          metadata: { 
+            sceneCount: validScenes.length, 
+            quality: videoQuality,
+            hasAudio: scenesWithAudio.length > 0,
+          },
         });
 
         // If the book doesn't have a master video yet, set this as the master
