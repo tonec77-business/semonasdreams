@@ -22,6 +22,7 @@ export async function GET() {
       select: {
         subscriptionPlan: true,
         subscriptionStatus: true,
+        billingInterval: true,
         credits: true,
         stripeCustomerId: true,
       },
@@ -34,6 +35,7 @@ export async function GET() {
     return NextResponse.json({
       plan: user.subscriptionPlan,
       status: user.subscriptionStatus,
+      billingInterval: user.billingInterval || 'monthly',
       credits: user.credits,
       hasStripeAccount: !!user.stripeCustomerId,
     });

@@ -57,9 +57,10 @@ export async function POST(req: Request) {
               subscriptionPlan: metadata.planId,
               subscriptionStatus: 'active',
               stripeSubscriptionId: session.subscription as string,
+              billingInterval: metadata.billingInterval || 'monthly',
             },
           });
-          console.log(`Activated ${metadata.planId} subscription for user ${metadata.userId}`);
+          console.log(`Activated ${metadata.planId} (${metadata.billingInterval || 'monthly'}) subscription for user ${metadata.userId}`);
           
           // Process referral reward if applicable
           try {

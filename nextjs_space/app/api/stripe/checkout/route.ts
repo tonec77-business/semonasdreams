@@ -14,7 +14,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { planId, creditPack } = await req.json();
+    const { planId, creditPack, billingInterval = 'monthly' } = await req.json();
     const headersList = await headers();
     const origin = headersList.get('origin') || process.env.NEXTAUTH_URL;
 
@@ -87,6 +87,11 @@ export async function POST(req: Request) {
         return NextResponse.json({ error: 'Invalid plan' }, { status: 400 });
       }
 
+      const isAnnual = billingInterval === 'annual';
+      const unitAmount = isAnnual ? plan.annualPriceAmount : plan.priceAmount;
+      const interval = isAnnual ? 'year' : 'month';
+      const intervalLabel = isAnnual ? 'Annual' : 'Monthly';
+
       sessionConfig = {
         customer: customerId,
         payment_method_types: ['card'],
@@ -95,24 +100,25 @@ export async function POST(req: Request) {
             price_data: {
               currency: 'usd',
               product_data: {
-                name: `${plan.name} Plan`,
-                description: `Semona's Dreams ${plan.name} subscription`,
+                name: `${plan.name} Plan (${intervalLabel})`,
+                description: `Semona's Dreams ${plan.name} ${intervalLabel.toLowerCase()} subscription`,
               },
-              unit_amount: plan.priceAmount,
+              unit_amount: unitAmount,
               recurring: {
-                interval: 'month' as const,
+                interval: interval as 'month' | 'year',
               },
             },
             quantity: 1,
           },
         ],
         mode: 'subscription' as const,
-        success_url: `${origin}/dashboard?payment=success&plan=${planId}`,
+        success_url: `${origin}/dashboard?payment=success&plan=${planId}&interval=${billingInterval}`,
         cancel_url: `${origin}/pricing?payment=cancelled`,
         metadata: {
           userId: user.id,
           type: 'subscription',
           planId: planId,
+          billingInterval: billingInterval,
         },
       };
     } else {

@@ -1,39 +1,23 @@
 "use client";
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useSession } from 'next-auth/react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
-import { Check, Sparkles, Crown, Zap, Star, Loader2 } from 'lucide-react';
+import { Check, Sparkles, Crown, Zap, Star, Loader2, ArrowRight, CalendarCheck, Gift } from 'lucide-react';
 import { CloudBackground } from '../components/cloud-background';
 import { HummingbirdBackground } from '../components/hummingbird-bg';
 
-const tiers = [
-  {
-    id: 'dreamer',
-    name: 'Dreamer',
-    price: 'Free',
-    period: '',
-    description: 'Perfect for exploring the magic',
-    icon: Star,
-    features: [
-      '1 project per month',
-      '720p video output',
-      'Watermarked videos',
-      '3 voice styles',
-      'Up to 10 scenes per project',
-      'Community support',
-    ],
-    cta: 'Start Dreaming',
-    popular: false,
-    gradient: 'from-white/10 to-white/5',
-    borderColor: 'border-white/10',
-  },
+type BillingInterval = 'monthly' | 'annual';
+
+const tierData = [
   {
     id: 'storyteller',
     name: 'Storyteller',
-    price: '$9.99',
-    period: '/mo',
+    monthlyPrice: '$9.99',
+    annualMonthlyPrice: '$7.99',
+    annualTotalPrice: '$95.88',
+    annualSavings: '$24',
     description: 'For passionate readers & creators',
     icon: Sparkles,
     features: [
@@ -45,16 +29,19 @@ const tiers = [
       'Download & share videos',
       'Priority processing',
     ],
-    cta: 'Become a Storyteller',
     popular: true,
     gradient: 'from-[#D4AF37]/20 to-[#D4AF37]/5',
     borderColor: 'border-[#D4AF37]/40',
+    accentColor: 'text-[#D4AF37]',
+    iconBg: 'bg-[#D4AF37]/20',
   },
   {
     id: 'visionary',
     name: 'Visionary',
-    price: '$24.99',
-    period: '/mo',
+    monthlyPrice: '$24.99',
+    annualMonthlyPrice: '$19.99',
+    annualTotalPrice: '$239.88',
+    annualSavings: '$60',
     description: 'For serious creators & educators',
     icon: Crown,
     features: [
@@ -66,16 +53,19 @@ const tiers = [
       'Commercial usage rights',
       'Early access to new features',
     ],
-    cta: 'Unlock Your Vision',
     popular: false,
     gradient: 'from-purple-500/15 to-purple-500/5',
     borderColor: 'border-purple-400/30',
+    accentColor: 'text-purple-400',
+    iconBg: 'bg-purple-500/20',
   },
   {
     id: 'studio',
     name: 'Studio',
-    price: '$49.99',
-    period: '/mo',
+    monthlyPrice: '$49.99',
+    annualMonthlyPrice: '$39.99',
+    annualTotalPrice: '$479.88',
+    annualSavings: '$120',
     description: 'For professionals & publishers',
     icon: Zap,
     features: [
@@ -87,10 +77,11 @@ const tiers = [
       'White-label exports',
       'Dedicated support',
     ],
-    cta: 'Go Studio',
     popular: false,
     gradient: 'from-emerald-500/15 to-emerald-500/5',
     borderColor: 'border-emerald-400/30',
+    accentColor: 'text-emerald-400',
+    iconBg: 'bg-emerald-500/20',
   },
 ];
 
@@ -104,8 +95,25 @@ export function PricingContent() {
   const { data: session } = useSession() || {};
   const [loadingPlan, setLoadingPlan] = useState<string | null>(null);
   const [loadingCredits, setLoadingCredits] = useState<string | null>(null);
+  const [userPlan, setUserPlan] = useState<string | null>(null);
+  const [userBillingInterval, setUserBillingInterval] = useState<string | null>(null);
 
-  const handleSubscribe = async (planId: string) => {
+  // Fetch current user subscription info
+  useEffect(() => {
+    if (session?.user) {
+      fetch('/api/user/subscription')
+        .then(res => res.json())
+        .then(data => {
+          if (data.plan) setUserPlan(data.plan);
+          if (data.billingInterval) setUserBillingInterval(data.billingInterval);
+        })
+        .catch(() => {});
+    }
+  }, [session]);
+
+  const isMonthlySubscriber = userPlan && userPlan !== 'dreamer' && userBillingInterval === 'monthly';
+
+  const handleSubscribe = async (planId: string, billingInterval: BillingInterval) => {
     if (planId === 'dreamer') {
       window.location.href = '/signup';
       return;
@@ -116,12 +124,13 @@ export function PricingContent() {
       return;
     }
 
-    setLoadingPlan(planId);
+    const loadKey = `${planId}_${billingInterval}`;
+    setLoadingPlan(loadKey);
     try {
       const res = await fetch('/api/stripe/checkout', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ planId }),
+        body: JSON.stringify({ planId, billingInterval }),
       });
 
       const data = await res.json();
@@ -136,6 +145,21 @@ export function PricingContent() {
       alert('Failed to start checkout. Please try again.');
     } finally {
       setLoadingPlan(null);
+    }
+  };
+
+  const handleManageSubscription = async () => {
+    try {
+      const res = await fetch('/api/stripe/portal', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+      });
+      const data = await res.json();
+      if (data.url) {
+        window.location.href = data.url;
+      }
+    } catch (error) {
+      console.error('Portal error:', error);
     }
   };
 
@@ -210,61 +234,193 @@ export function PricingContent() {
           </div>
         </section>
 
-        {/* Pricing Tiers */}
-        <section className="pb-16 px-4">
-          <div className="max-w-6xl mx-auto grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-5">
-            {tiers.map((tier, i) => {
-              const Icon = tier.icon;
-              const isLoading = loadingPlan === tier.id;
-              return (
-                <motion.div
-                  key={tier.name}
-                  initial={{ opacity: 0, y: 30 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ duration: 0.5, delay: i * 0.1 }}
-                  className={`relative rounded-2xl bg-gradient-to-b ${tier.gradient} border ${tier.borderColor} p-6 flex flex-col backdrop-blur-sm ${tier.popular ? 'ring-1 ring-[#D4AF37]/50' : ''}`}
-                >
-                  {tier.popular && (
-                    <div className="absolute -top-3 left-1/2 -translate-x-1/2 px-4 py-1 rounded-full bg-[#D4AF37] text-black text-xs font-bold">
-                      Most Popular
+        {/* Switch-to-Annual Banner for existing monthly subscribers */}
+        {isMonthlySubscriber && (
+          <section className="pb-6 px-4">
+            <div className="max-w-4xl mx-auto">
+              <motion.div
+                initial={{ opacity: 0, y: -10 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.5 }}
+                className="relative rounded-2xl border border-[#D4AF37]/30 bg-gradient-to-r from-[#D4AF37]/10 via-[#D4AF37]/5 to-purple-500/10 p-5 backdrop-blur-sm overflow-hidden"
+              >
+                <div className="absolute top-0 right-0 w-40 h-40 bg-[#D4AF37]/5 rounded-full -translate-y-1/2 translate-x-1/2 blur-2xl" />
+                <div className="relative flex flex-col md:flex-row items-start md:items-center gap-4">
+                  <div className="flex items-center gap-3 flex-1">
+                    <div className="w-12 h-12 rounded-xl bg-[#D4AF37]/20 flex items-center justify-center flex-shrink-0">
+                      <Gift className="w-6 h-6 text-[#D4AF37]" />
                     </div>
-                  )}
-                  <div className="flex items-center gap-2 mb-4">
-                    <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${tier.popular ? 'bg-[#D4AF37]/20' : 'bg-white/5'}`}>
-                      <Icon className={`w-5 h-5 ${tier.popular ? 'text-[#D4AF37]' : 'text-[#E5E4E2]'}`} />
+                    <div>
+                      <h3 className="text-white font-formal font-semibold text-lg">Switch to Annual &amp; Save 20%</h3>
+                      <p className="text-[#E5E4E2]/60 text-sm mt-0.5">
+                        You&apos;re currently on a monthly plan. Switch to annual billing and save up to <span className="text-[#D4AF37] font-semibold">$120/year</span> on your subscription.
+                      </p>
                     </div>
-                    <h3 className="text-lg font-formal font-semibold text-white">{tier.name}</h3>
                   </div>
-                  <div className="mb-2">
-                    <span className="text-3xl font-bold text-white">{tier.price}</span>
-                    {tier.period && <span className="text-sm text-[#E5E4E2]/60">{tier.period}</span>}
-                  </div>
-                  <p className="text-sm text-[#E5E4E2]/50 mb-6">{tier.description}</p>
-                  <ul className="space-y-3 mb-8 flex-1">
-                    {tier.features.map((f) => (
-                      <li key={f} className="flex items-start gap-2 text-sm text-[#E5E4E2]/80">
-                        <Check className={`w-4 h-4 mt-0.5 flex-shrink-0 ${tier.popular ? 'text-[#D4AF37]' : 'text-[#E5E4E2]/40'}`} />
-                        {f}
-                      </li>
-                    ))}
-                  </ul>
                   <button
-                    onClick={() => handleSubscribe(tier.id)}
-                    disabled={isLoading}
-                    className={`w-full py-3 rounded-xl text-center text-sm font-formal font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-70 ${tier.popular
-                      ? 'bg-[#D4AF37] text-black hover:bg-[#E8CC5A]'
-                      : 'border border-white/20 text-white hover:bg-white/10'
-                    }`}
+                    onClick={handleManageSubscription}
+                    className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#D4AF37] text-black text-sm font-formal font-semibold hover:bg-[#E8CC5A] transition-all whitespace-nowrap"
                   >
-                    {isLoading ? (
-                      <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</>
-                    ) : (
-                      tier.cta
-                    )}
+                    <CalendarCheck className="w-4 h-4" />
+                    Manage Billing
+                    <ArrowRight className="w-4 h-4" />
                   </button>
-                </motion.div>
-              );
-            })}
+                </div>
+              </motion.div>
+            </div>
+          </section>
+        )}
+
+        {/* Free Tier */}
+        <section className="pb-6 px-4">
+          <div className="max-w-6xl mx-auto flex justify-center">
+            <motion.div
+              initial={{ opacity: 0, y: 30 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: 0.5 }}
+              className="w-full max-w-sm rounded-2xl bg-gradient-to-b from-white/10 to-white/5 border border-white/10 p-6 flex flex-col backdrop-blur-sm"
+            >
+              <div className="flex items-center gap-2 mb-4">
+                <div className="w-10 h-10 rounded-xl flex items-center justify-center bg-white/5">
+                  <Star className="w-5 h-5 text-[#E5E4E2]" />
+                </div>
+                <h3 className="text-lg font-formal font-semibold text-white">Dreamer</h3>
+              </div>
+              <div className="mb-2">
+                <span className="text-3xl font-bold text-white">Free</span>
+              </div>
+              <p className="text-sm text-[#E5E4E2]/50 mb-6">Perfect for exploring the magic</p>
+              <ul className="space-y-3 mb-8 flex-1">
+                {['1 project per month', '720p video output', 'Watermarked videos', '3 voice styles', 'Up to 10 scenes per project', 'Community support'].map((f) => (
+                  <li key={f} className="flex items-start gap-2 text-sm text-[#E5E4E2]/80">
+                    <Check className="w-4 h-4 mt-0.5 flex-shrink-0 text-[#E5E4E2]/40" />
+                    {f}
+                  </li>
+                ))}
+              </ul>
+              <button
+                onClick={() => handleSubscribe('dreamer', 'monthly')}
+                className="w-full py-3 rounded-xl text-center text-sm font-formal font-semibold transition-all border border-white/20 text-white hover:bg-white/10"
+              >
+                Start Dreaming
+              </button>
+            </motion.div>
+          </div>
+        </section>
+
+        {/* Paid Tiers — Side by Side Monthly / Annual */}
+        <section className="pb-16 px-4">
+          <div className="max-w-6xl mx-auto">
+            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.5, delay: 0.2 }} className="text-center mb-8">
+              <h2 className="text-2xl font-formal font-bold text-white mb-2">Choose Your Plan</h2>
+              <p className="text-sm text-[#E5E4E2]/60">Save 20% with annual billing — all plans include the same great features</p>
+            </motion.div>
+
+            <div className="space-y-8">
+              {tierData.map((tier, i) => {
+                const Icon = tier.icon;
+                const isLoadingMonthly = loadingPlan === `${tier.id}_monthly`;
+                const isLoadingAnnual = loadingPlan === `${tier.id}_annual`;
+
+                return (
+                  <motion.div
+                    key={tier.id}
+                    initial={{ opacity: 0, y: 30 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ duration: 0.5, delay: 0.1 * (i + 1) }}
+                    className={`relative rounded-2xl bg-gradient-to-b ${tier.gradient} border ${tier.borderColor} p-6 backdrop-blur-sm ${tier.popular ? 'ring-1 ring-[#D4AF37]/50' : ''}`}
+                  >
+                    {tier.popular && (
+                      <div className="absolute -top-3 left-6 px-4 py-1 rounded-full bg-[#D4AF37] text-black text-xs font-bold">
+                        Most Popular
+                      </div>
+                    )}
+
+                    <div className="flex flex-col lg:flex-row gap-6">
+                      {/* Plan Info — Left Column */}
+                      <div className="lg:w-1/3 flex flex-col">
+                        <div className="flex items-center gap-2 mb-3">
+                          <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${tier.iconBg}`}>
+                            <Icon className={`w-5 h-5 ${tier.accentColor}`} />
+                          </div>
+                          <h3 className="text-xl font-formal font-semibold text-white">{tier.name}</h3>
+                        </div>
+                        <p className="text-sm text-[#E5E4E2]/50 mb-4">{tier.description}</p>
+                        <ul className="space-y-2.5 flex-1">
+                          {tier.features.map((f) => (
+                            <li key={f} className="flex items-start gap-2 text-sm text-[#E5E4E2]/80">
+                              <Check className={`w-4 h-4 mt-0.5 flex-shrink-0 ${tier.popular ? 'text-[#D4AF37]' : tier.accentColor}`} />
+                              {f}
+                            </li>
+                          ))}
+                        </ul>
+                      </div>
+
+                      {/* Pricing Columns — Right Side */}
+                      <div className="lg:w-2/3 grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        {/* Monthly Column */}
+                        <div className="rounded-xl border border-white/10 bg-white/[0.02] p-5 flex flex-col">
+                          <div className="text-xs font-semibold uppercase tracking-wider text-[#E5E4E2]/40 mb-3">Monthly</div>
+                          <div className="mb-1">
+                            <span className="text-3xl font-bold text-white">{tier.monthlyPrice}</span>
+                            <span className="text-sm text-[#E5E4E2]/60">/mo</span>
+                          </div>
+                          <p className="text-xs text-[#E5E4E2]/40 mb-5">Billed monthly, cancel anytime</p>
+                          <div className="mt-auto">
+                            <button
+                              onClick={() => handleSubscribe(tier.id, 'monthly')}
+                              disabled={isLoadingMonthly}
+                              className="w-full py-3 rounded-xl text-center text-sm font-formal font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-70 border border-white/20 text-white hover:bg-white/10"
+                            >
+                              {isLoadingMonthly ? (
+                                <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</>
+                              ) : (
+                                <>Get {tier.name}</>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+
+                        {/* Annual Column */}
+                        <div className="relative rounded-xl border border-[#D4AF37]/30 bg-[#D4AF37]/[0.04] p-5 flex flex-col">
+                          <div className="absolute -top-2.5 right-4 px-3 py-0.5 rounded-full bg-emerald-500/90 text-white text-[10px] font-bold uppercase tracking-wide">
+                            Save {tier.annualSavings}/yr
+                          </div>
+                          <div className="text-xs font-semibold uppercase tracking-wider text-[#D4AF37]/70 mb-3">Annual</div>
+                          <div className="mb-1">
+                            <span className="text-3xl font-bold text-white">{tier.annualMonthlyPrice}</span>
+                            <span className="text-sm text-[#E5E4E2]/60">/mo</span>
+                          </div>
+                          <p className="text-xs text-[#E5E4E2]/40 mb-1">
+                            Billed as <span className="text-[#D4AF37]">{tier.annualTotalPrice}/year</span>
+                          </p>
+                          <p className="text-xs text-emerald-400/80 mb-4 flex items-center gap-1">
+                            <CalendarCheck className="w-3 h-3" /> 20% off — best value
+                          </p>
+                          <div className="mt-auto">
+                            <button
+                              onClick={() => handleSubscribe(tier.id, 'annual')}
+                              disabled={isLoadingAnnual}
+                              className={`w-full py-3 rounded-xl text-center text-sm font-formal font-semibold transition-all flex items-center justify-center gap-2 disabled:opacity-70 ${
+                                tier.popular
+                                  ? 'bg-[#D4AF37] text-black hover:bg-[#E8CC5A]'
+                                  : 'bg-[#D4AF37]/20 text-[#D4AF37] hover:bg-[#D4AF37]/30 border border-[#D4AF37]/40'
+                              }`}
+                            >
+                              {isLoadingAnnual ? (
+                                <><Loader2 className="w-4 h-4 animate-spin" /> Processing...</>
+                              ) : (
+                                <>Get {tier.name} Annual</>
+                              )}
+                            </button>
+                          </div>
+                        </div>
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
           </div>
         </section>
 
