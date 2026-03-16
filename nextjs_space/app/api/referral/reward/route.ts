@@ -4,8 +4,12 @@ import { getSecurityHeaders } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
 
-const REFERRAL_DISCOUNT_PERCENT = 10;
-const MAX_REFERRAL_DISCOUNT = 50;
+const FREE_MONTHS_PER_REFERRAL = 1;
+const AMBASSADOR_TIERS = {
+  bronze: { threshold: 3, badge: 'bronze', freeMonths: 1 },
+  silver: { threshold: 10, badge: 'silver', freeMonths: 3 },
+  gold: { threshold: 25, badge: 'gold', freeMonths: 12 },
+};
 
 // POST - Called when a referred user becomes a paid member (from Stripe webhook)
 export async function POST(req: Request) {
@@ -25,36 +29,62 @@ export async function POST(req: Request) {
     // Get user and their referrer
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { referredById: true },
+      select: { referredById: true, referralBonusApplied: true },
     });
 
     if (!user?.referredById) {
       return NextResponse.json({ message: 'No referrer found' }, { headers: getSecurityHeaders() });
     }
 
-    // Get referrer's current discount
+    // Get referrer's current stats
     const referrer = await prisma.user.findUnique({
       where: { id: user.referredById },
-      select: { referralDiscount: true },
+      select: { 
+        freeMonthsEarned: true, 
+        ambassadorBadge: true,
+        referrals: {
+          select: { subscriptionPlan: true },
+        },
+      },
     });
 
     if (!referrer) {
       return NextResponse.json({ message: 'Referrer not found' }, { headers: getSecurityHeaders() });
     }
 
-    // Calculate new discount (cap at max)
-    const newDiscount = Math.min(
-      referrer.referralDiscount + REFERRAL_DISCOUNT_PERCENT,
-      MAX_REFERRAL_DISCOUNT
-    );
+    // Count paid referrals including this new one
+    const paidReferrals = referrer.referrals.filter(r => 
+      !['dreamer', 'free'].includes(r.subscriptionPlan.toLowerCase())
+    ).length + 1; // +1 for this new conversion
 
-    // Update referrer's discount
+    // Calculate new free months (1 per referral)
+    const newFreeMonths = referrer.freeMonthsEarned + FREE_MONTHS_PER_REFERRAL;
+
+    // Check for ambassador tier upgrades
+    let newBadge = referrer.ambassadorBadge;
+    let bonusMonths = 0;
+    
+    if (paidReferrals >= AMBASSADOR_TIERS.gold.threshold && referrer.ambassadorBadge !== 'gold') {
+      newBadge = 'gold';
+      bonusMonths = AMBASSADOR_TIERS.gold.freeMonths;
+    } else if (paidReferrals >= AMBASSADOR_TIERS.silver.threshold && !['silver', 'gold'].includes(referrer.ambassadorBadge || '')) {
+      newBadge = 'silver';
+      bonusMonths = AMBASSADOR_TIERS.silver.freeMonths;
+    } else if (paidReferrals >= AMBASSADOR_TIERS.bronze.threshold && !referrer.ambassadorBadge) {
+      newBadge = 'bronze';
+      bonusMonths = AMBASSADOR_TIERS.bronze.freeMonths;
+    }
+
+    // Update referrer's rewards
     await prisma.user.update({
       where: { id: user.referredById },
-      data: { referralDiscount: newDiscount },
+      data: { 
+        freeMonthsEarned: newFreeMonths + bonusMonths,
+        ambassadorBadge: newBadge,
+      },
     });
 
-    // Create friendship between referrer and new user
+    // Create friendship between referrer and new user (auto-accept)
     await prisma.friendship.upsert({
       where: {
         userId_friendId: {
@@ -72,11 +102,35 @@ export async function POST(req: Request) {
       },
     });
 
+    // Create reverse friendship too
+    await prisma.friendship.upsert({
+      where: {
+        userId_friendId: {
+          userId: userId,
+          friendId: user.referredById,
+        },
+      },
+      create: {
+        userId: userId,
+        friendId: user.referredById,
+        status: 'accepted',
+      },
+      update: {
+        status: 'accepted',
+      },
+    });
+
     return NextResponse.json({
       success: true,
       referrerId: user.referredById,
-      newDiscount,
-      message: `Referrer discount updated to ${newDiscount}%`,
+      rewards: {
+        freeMonthsAdded: FREE_MONTHS_PER_REFERRAL + bonusMonths,
+        totalFreeMonths: newFreeMonths + bonusMonths,
+        badgeEarned: bonusMonths > 0 ? newBadge : null,
+      },
+      message: bonusMonths > 0 
+        ? `🎉 Referrer earned ${FREE_MONTHS_PER_REFERRAL + bonusMonths} free months and ${newBadge} Ambassador badge!`
+        : `Referrer earned ${FREE_MONTHS_PER_REFERRAL} free month!`,
     }, { headers: getSecurityHeaders() });
   } catch (error) {
     console.error('Referral reward error:', error);

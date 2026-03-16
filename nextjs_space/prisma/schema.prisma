@@ -10,66 +10,66 @@ datasource db {
 }
 
 model User {
-  id                    String    @id @default(cuid())
-  name                  String?
-  email                 String    @unique
-  password              String
-  role                  String    @default("user")
-  // Stripe fields
-  stripeCustomerId      String?   @unique
-  stripeSubscriptionId  String?
-  subscriptionPlan      String    @default("dreamer")
-  subscriptionStatus    String?
-  credits               Int       @default(0)
-  // Profile fields
-  bio                   String?   @db.Text
-  profileImageUrl       String?
-  profileImagePath      String?
-  isPublicProfile       Boolean   @default(true)
-  // Referral fields
-  referralCode          String?   @unique
-  referredById          String?
-  referredBy            User?     @relation("Referrals", fields: [referredById], references: [id])
-  referrals             User[]    @relation("Referrals")
-  referralDiscount      Int       @default(0)
-  // Timestamps
-  createdAt             DateTime  @default(now())
-  updatedAt             DateTime  @updatedAt
-  books                 Book[]
-  projects              Project[]
-  // Friends relations
-  friendsInitiated      Friendship[] @relation("FriendInitiator")
-  friendsReceived       Friendship[] @relation("FriendReceiver")
-  // Messaging relations
-  messagesSent          Message[] @relation("MessageSender")
-  messagesReceived      Message[] @relation("MessageReceiver")
-  // Shared content relations
-  sharedContent         SharedContent[] @relation("ContentSharer")
-  receivedContent       SharedContent[] @relation("ContentReceiver")
+  id                   String          @id @default(cuid())
+  name                 String?
+  email                String          @unique
+  password             String
+  role                 String          @default("user")
+  stripeCustomerId     String?         @unique
+  stripeSubscriptionId String?
+  subscriptionPlan     String          @default("dreamer")
+  subscriptionStatus   String?
+  credits              Int             @default(0)
+  createdAt            DateTime        @default(now())
+  updatedAt            DateTime        @updatedAt
+  bio                  String?
+  isPublicProfile      Boolean         @default(true)
+  profileImagePath     String?
+  profileImageUrl      String?
+  // Enhanced referral system
+  referralCode         String?         @unique
+  referralCodeExpiresAt DateTime?
+  referralDiscount     Int             @default(0)
+  referredById         String?
+  freeMonthsEarned     Int             @default(0)
+  freeMonthsUsed       Int             @default(0)
+  referralBonusApplied Boolean         @default(false)
+  ambassadorBadge      String?         // 'bronze', 'silver', 'gold'
+  // Relations
+  books                Book[]
+  friendsReceived      Friendship[]    @relation("FriendReceiver")
+  friendsInitiated     Friendship[]    @relation("FriendInitiator")
+  messagesReceived     Message[]       @relation("MessageReceiver")
+  messagesSent         Message[]       @relation("MessageSender")
+  projects             Project[]
+  receivedContent      SharedContent[] @relation("ContentReceiver")
+  sharedContent        SharedContent[] @relation("ContentSharer")
+  referredBy           User?           @relation("Referrals", fields: [referredById], references: [id])
+  referrals            User[]          @relation("Referrals")
 }
 
 model Friendship {
-  id          String   @id @default(cuid())
-  userId      String
-  friendId    String
-  user        User     @relation("FriendInitiator", fields: [userId], references: [id], onDelete: Cascade)
-  friend      User     @relation("FriendReceiver", fields: [friendId], references: [id], onDelete: Cascade)
-  status      String   @default("pending")
-  createdAt   DateTime @default(now())
-  updatedAt   DateTime @updatedAt
+  id        String   @id @default(cuid())
+  userId    String
+  friendId  String
+  status    String   @default("pending")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+  friend    User     @relation("FriendReceiver", fields: [friendId], references: [id], onDelete: Cascade)
+  user      User     @relation("FriendInitiator", fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([userId, friendId])
 }
 
 model Message {
-  id          String   @id @default(cuid())
-  senderId    String
-  receiverId  String
-  sender      User     @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
-  receiver    User     @relation("MessageReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
-  content     String   @db.Text
-  isRead      Boolean  @default(false)
-  createdAt   DateTime @default(now())
+  id         String   @id @default(cuid())
+  senderId   String
+  receiverId String
+  content    String
+  isRead     Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  receiver   User     @relation("MessageReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  sender     User     @relation("MessageSender", fields: [senderId], references: [id], onDelete: Cascade)
 
   @@index([senderId, receiverId])
   @@index([receiverId, isRead])
@@ -79,115 +79,113 @@ model SharedContent {
   id          String   @id @default(cuid())
   sharerId    String
   receiverId  String
-  sharer      User     @relation("ContentSharer", fields: [sharerId], references: [id], onDelete: Cascade)
-  receiver    User     @relation("ContentReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
   contentType String
   contentId   String
-  message     String?  @db.Text
+  message     String?
   createdAt   DateTime @default(now())
+  receiver    User     @relation("ContentReceiver", fields: [receiverId], references: [id], onDelete: Cascade)
+  sharer      User     @relation("ContentSharer", fields: [sharerId], references: [id], onDelete: Cascade)
 
   @@index([receiverId])
 }
 
 model Book {
-  id              String    @id @default(cuid())
-  title           String
-  author          String    @default("Unknown")
-  fileName        String
-  fileType        String
-  cloudStoragePath String?
-  isPublic        Boolean   @default(false)
-  extractedText   String?   @db.Text
-  totalChapters   Int       @default(1)
-  chapterData     String?   @db.Text
-  status          String    @default("active")
-  description     String?   @db.Text
-  genre           String?
-  coverImageUrl   String?
-  downloadCount   Int       @default(0)
-  // AI Generation fields
-  isAIGenerated   Boolean   @default(false)
-  generationPrompt String?  @db.Text
-  targetAudience  String?
+  id                String    @id @default(cuid())
+  title             String
+  author            String    @default("Unknown")
+  fileName          String
+  fileType          String
+  cloudStoragePath  String?
+  isPublic          Boolean   @default(false)
+  extractedText     String?
+  totalChapters     Int       @default(1)
+  chapterData       String?
+  status            String    @default("active")
+  description       String?
+  genre             String?
+  coverImageUrl     String?
+  downloadCount     Int       @default(0)
+  userId            String
+  createdAt         DateTime  @default(now())
+  updatedAt         DateTime  @updatedAt
+  generationPrompt  String?
   illustrationStyle String?
-  userId          String
-  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  projects        Project[]
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  isAIGenerated     Boolean   @default(false)
+  targetAudience    String?
+  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  projects          Project[]
 }
 
 model Project {
-  id              String    @id @default(cuid())
-  title           String
-  status          String    @default("draft")
-  chapterIndex    Int       @default(0)
-  chapterTitle    String    @default("Chapter 1")
-  chapterText     String?   @db.Text
-  voiceStyle      String    @default("dramatic")
-  userId          String
-  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  bookId          String
-  book            Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
-  scenes          Scene[]
-  videoUrl        String?
-  videoPath       String?
-  thumbnailUrl    String?
-  errorMessage    String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id           String   @id @default(cuid())
+  title        String
+  status       String   @default("draft")
+  chapterIndex Int      @default(0)
+  chapterTitle String   @default("Chapter 1")
+  chapterText  String?
+  voiceStyle   String   @default("dramatic")
+  userId       String
+  bookId       String
+  videoUrl     String?
+  videoPath    String?
+  thumbnailUrl String?
+  errorMessage String?
+  createdAt    DateTime @default(now())
+  updatedAt    DateTime @updatedAt
+  book         Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scenes       Scene[]
 }
 
 model Scene {
-  id              String    @id @default(cuid())
-  projectId       String
-  project         Project   @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  orderIndex      Int
-  title           String
-  description     String    @db.Text
-  narrationText   String    @db.Text
-  imageUrl        String?
-  imagePath       String?
-  audioUrl        String?
-  audioPath       String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  id            String   @id @default(cuid())
+  projectId     String
+  orderIndex    Int
+  title         String
+  description   String
+  narrationText String
+  imageUrl      String?
+  imagePath     String?
+  audioUrl      String?
+  audioPath     String?
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
 
   @@unique([projectId, orderIndex])
 }
 
-// Book Club Models
 model CommunityBook {
-  id              String    @id @default(cuid())
-  title           String
-  genre           String
-  weekNumber      Int
-  year            Int
-  status          String    @default("active") // active, completed, archived
-  synopsis        String?   @db.Text
-  coverImageUrl   String?
-  totalChapters   Int       @default(0)
-  aiStarterText   String?   @db.Text
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-  chapters        CommunityChapter[]
+  id            String             @id @default(cuid())
+  title         String
+  genre         String
+  weekNumber    Int
+  year          Int
+  status        String             @default("active")
+  synopsis      String?
+  coverImageUrl String?
+  totalChapters Int                @default(0)
+  aiStarterText String?
+  createdAt     DateTime           @default(now())
+  updatedAt     DateTime           @updatedAt
+  chapters      CommunityChapter[]
 
   @@unique([genre, weekNumber, year])
 }
 
 model CommunityChapter {
-  id              String    @id @default(cuid())
+  id              String        @id @default(cuid())
   communityBookId String
-  communityBook   CommunityBook @relation(fields: [communityBookId], references: [id], onDelete: Cascade)
   chapterNumber   Int
   title           String
-  content         String    @db.Text
+  content         String
   authorId        String?
-  authorName      String    @default("AI")
-  isAIGenerated   Boolean   @default(false)
-  likes           Int       @default(0)
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
+  authorName      String        @default("AI")
+  isAIGenerated   Boolean       @default(false)
+  likes           Int           @default(0)
+  createdAt       DateTime      @default(now())
+  updatedAt       DateTime      @updatedAt
+  communityBook   CommunityBook @relation(fields: [communityBookId], references: [id], onDelete: Cascade)
 
   @@unique([communityBookId, chapterNumber])
 }

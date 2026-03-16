@@ -2,11 +2,18 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
-import { getSecurityHeaders, checkRateLimit } from '@/lib/security';
+import { getSecurityHeaders, checkRateLimit, generateReferralCode } from '@/lib/security';
 
 export const dynamic = 'force-dynamic';
 
-const REFERRAL_DISCOUNT_PERCENT = 10;
+// Referral system constants
+const FREE_MONTHS_PER_REFERRAL = 1;
+const AMBASSADOR_TIERS = {
+  bronze: { threshold: 3, badge: 'bronze', freeMonths: 1 },
+  silver: { threshold: 10, badge: 'silver', freeMonths: 3 },
+  gold: { threshold: 25, badge: 'gold', freeMonths: 12 },
+};
+const CODE_EXPIRY_DAYS = 30;
 
 // POST - Apply referral code during signup
 export async function POST(req: Request) {
@@ -31,6 +38,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Invalid referral code' }, { status: 400, headers: getSecurityHeaders() });
     }
 
+    // Check if code has expired
+    if (referrer.referralCodeExpiresAt && new Date() > referrer.referralCodeExpiresAt) {
+      return NextResponse.json({ error: 'This referral code has expired' }, { status: 400, headers: getSecurityHeaders() });
+    }
+
     if (referrer.id === userId) {
       return NextResponse.json({ error: 'Cannot use your own referral code' }, { status: 400, headers: getSecurityHeaders() });
     }
@@ -45,15 +57,20 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Referral already applied' }, { status: 400, headers: getSecurityHeaders() });
     }
 
-    // Link the referral
+    // Link the referral and give new user their welcome bonus
     await prisma.user.update({
       where: { id: userId },
-      data: { referredById: referrer.id },
+      data: { 
+        referredById: referrer.id,
+        referralBonusApplied: true,
+        freeMonthsEarned: 1, // New user gets 1 free month too!
+      },
     });
 
     return NextResponse.json({
       success: true,
-      message: `Referral linked! When you become a paid member, ${referrer.name || 'your referrer'} will earn a ${REFERRAL_DISCOUNT_PERCENT}% discount.`,
+      message: `🎉 Welcome bonus applied! You both get 1 free month when you subscribe. ${referrer.name || 'Your friend'} referred you!`,
+      newUserBonus: '1 free month of Storyteller tier',
     }, { headers: getSecurityHeaders() });
   } catch (error) {
     console.error('Referral apply error:', error);
@@ -74,11 +91,15 @@ export async function GET() {
       return NextResponse.json({ error: 'Invalid session' }, { status: 401, headers: getSecurityHeaders() });
     }
 
-    const user = await prisma.user.findUnique({
+    let user = await prisma.user.findUnique({
       where: { id: userId },
       select: {
         referralCode: true,
+        referralCodeExpiresAt: true,
         referralDiscount: true,
+        freeMonthsEarned: true,
+        freeMonthsUsed: true,
+        ambassadorBadge: true,
         referrals: {
           select: {
             id: true,
@@ -94,25 +115,113 @@ export async function GET() {
       return NextResponse.json({ error: 'User not found' }, { status: 404, headers: getSecurityHeaders() });
     }
 
+    // Generate referral code if not exists
+    if (!user.referralCode) {
+      const newCode = generateReferralCode(userId);
+      const expiresAt = new Date();
+      expiresAt.setDate(expiresAt.getDate() + CODE_EXPIRY_DAYS);
+      
+      await prisma.user.update({
+        where: { id: userId },
+        data: { 
+          referralCode: newCode,
+          referralCodeExpiresAt: expiresAt,
+        },
+      });
+      user = { ...user, referralCode: newCode, referralCodeExpiresAt: expiresAt };
+    }
+
     // Count paid referrals
     const paidReferrals = user.referrals.filter(r => 
       !['dreamer', 'free'].includes(r.subscriptionPlan.toLowerCase())
     );
 
+    // Calculate ambassador progress
+    const paidCount = paidReferrals.length;
+    let currentTier: { threshold: number; badge: string; freeMonths: number } | null = null;
+    let nextTier: { threshold: number; badge: string; freeMonths: number } | null = AMBASSADOR_TIERS.bronze;
+    
+    if (paidCount >= AMBASSADOR_TIERS.gold.threshold) {
+      currentTier = AMBASSADOR_TIERS.gold;
+      nextTier = null;
+    } else if (paidCount >= AMBASSADOR_TIERS.silver.threshold) {
+      currentTier = AMBASSADOR_TIERS.silver;
+      nextTier = AMBASSADOR_TIERS.gold;
+    } else if (paidCount >= AMBASSADOR_TIERS.bronze.threshold) {
+      currentTier = AMBASSADOR_TIERS.bronze;
+      nextTier = AMBASSADOR_TIERS.silver;
+    }
+
     return NextResponse.json({
       referralCode: user.referralCode,
-      currentDiscount: user.referralDiscount,
+      codeExpiresAt: user.referralCodeExpiresAt,
+      freeMonthsEarned: user.freeMonthsEarned,
+      freeMonthsAvailable: user.freeMonthsEarned - user.freeMonthsUsed,
+      ambassadorBadge: user.ambassadorBadge,
       totalReferrals: user.referrals.length,
       paidReferrals: paidReferrals.length,
+      currentTier: currentTier?.badge || null,
+      nextTier: nextTier ? {
+        badge: nextTier.badge,
+        threshold: nextTier.threshold,
+        remaining: nextTier.threshold - paidCount,
+        reward: `${nextTier.freeMonths} free months`,
+      } : null,
       referrals: user.referrals.map(r => ({
         id: r.id,
         name: r.name || 'Anonymous',
         joinedAt: r.createdAt,
         isPaid: !['dreamer', 'free'].includes(r.subscriptionPlan.toLowerCase()),
       })),
+      howItWorks: {
+        forYou: `Get ${FREE_MONTHS_PER_REFERRAL} free month for each friend who subscribes`,
+        forFriend: '1 free month when they sign up with your code',
+        ambassadorTiers: [
+          { badge: '🥉 Bronze', threshold: 3, reward: '1 extra free month' },
+          { badge: '🥈 Silver', threshold: 10, reward: '3 extra free months + AI Book feature' },
+          { badge: '🥇 Gold', threshold: 25, reward: '12 free months + Studio tier forever' },
+        ],
+      },
     }, { headers: getSecurityHeaders() });
   } catch (error) {
     console.error('Referral stats error:', error);
     return NextResponse.json({ error: 'Failed to fetch referral stats' }, { status: 500, headers: getSecurityHeaders() });
+  }
+}
+
+// PATCH - Regenerate referral code
+export async function PATCH() {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: getSecurityHeaders() });
+    }
+
+    const userId = (session.user as { id?: string })?.id;
+    if (!userId) {
+      return NextResponse.json({ error: 'Invalid session' }, { status: 401, headers: getSecurityHeaders() });
+    }
+
+    const newCode = generateReferralCode(userId);
+    const expiresAt = new Date();
+    expiresAt.setDate(expiresAt.getDate() + CODE_EXPIRY_DAYS);
+
+    await prisma.user.update({
+      where: { id: userId },
+      data: { 
+        referralCode: newCode,
+        referralCodeExpiresAt: expiresAt,
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      referralCode: newCode,
+      expiresAt,
+      message: `New code generated! Valid for ${CODE_EXPIRY_DAYS} days.`,
+    }, { headers: getSecurityHeaders() });
+  } catch (error) {
+    console.error('Regenerate code error:', error);
+    return NextResponse.json({ error: 'Failed to regenerate code' }, { status: 500, headers: getSecurityHeaders() });
   }
 }

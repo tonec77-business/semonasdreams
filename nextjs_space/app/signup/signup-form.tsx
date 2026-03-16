@@ -116,7 +116,7 @@ export function SignupForm() {
                 className="w-full pl-10 pr-4 py-3 bg-white/5 border border-white/10 rounded-xl text-white placeholder-platinum-600 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 outline-none transition-all font-mono tracking-widest"
                 placeholder="XXXXXXXX" maxLength={8} />
             </div>
-            <p className="text-xs text-platinum-600 mt-1">Got a code from a friend? Enter it here!</p>
+            <p className="text-xs text-gold-400/80 mt-1">🎁 Enter a friend&apos;s code and you BOTH get 1 free month!</p>
           </div>
           <button type="submit" disabled={loading}
             className="w-full flex items-center justify-center gap-2 py-3 rounded-xl bg-white text-black hover:bg-platinum-100 disabled:opacity-50 font-semibold transition-all">

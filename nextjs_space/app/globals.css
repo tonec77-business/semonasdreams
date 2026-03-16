@@ -264,3 +264,255 @@ body {
 .gold-glow {
   box-shadow: 0 0 40px rgba(212, 175, 55, 0.08);
 }
+
+/* ============================================ */
+/* PREMIUM HOVER EFFECTS - HUMMINGBIRD & GOLD */
+/* ============================================ */
+
+/* Gold shimmer animation for header */
+@keyframes goldShimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+@keyframes goldPulse {
+  0%, 100% { opacity: 0.8; }
+  50% { opacity: 1; }
+}
+
+@keyframes hummingbirdGlow {
+  0%, 100% { 
+    filter: drop-shadow(0 0 3px rgba(212, 175, 55, 0.4));
+    transform: scale(1);
+  }
+  50% { 
+    filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.8));
+    transform: scale(1.05);
+  }
+}
+
+@keyframes wingFlutter {
+  0%, 100% { transform: rotate(0deg) scale(1); }
+  25% { transform: rotate(-3deg) scale(1.02); }
+  50% { transform: rotate(0deg) scale(1.05); }
+  75% { transform: rotate(3deg) scale(1.02); }
+}
+
+/* Header link shimmer effect */
+.header-link-shimmer {
+  position: relative;
+  overflow: hidden;
+}
+
+.header-link-shimmer::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(212, 175, 55, 0.1) 40%,
+    rgba(212, 175, 55, 0.3) 50%,
+    rgba(212, 175, 55, 0.1) 60%,
+    transparent 100%
+  );
+  transition: left 0.5s ease;
+  pointer-events: none;
+}
+
+.header-link-shimmer:hover::before {
+  left: 100%;
+}
+
+.header-link-shimmer:hover {
+  color: #D4AF37 !important;
+  text-shadow: 0 0 10px rgba(212, 175, 55, 0.5);
+}
+
+/* Gold glow hover for header links */
+.header-gold-hover {
+  transition: all 0.3s ease;
+}
+
+.header-gold-hover:hover {
+  color: #D4AF37;
+  text-shadow: 0 0 15px rgba(212, 175, 55, 0.6), 0 0 30px rgba(212, 175, 55, 0.3);
+}
+
+.header-gold-hover:hover svg {
+  filter: drop-shadow(0 0 6px rgba(212, 175, 55, 0.8));
+  color: #D4AF37;
+}
+
+/* Button with hummingbird hover effect */
+.btn-hummingbird {
+  position: relative;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.btn-hummingbird::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: 0;
+  height: 0;
+  background: radial-gradient(circle, rgba(212, 175, 55, 0.3) 0%, transparent 70%);
+  transition: all 0.4s ease;
+  transform: translate(-50%, -50%);
+  border-radius: 50%;
+  pointer-events: none;
+}
+
+.btn-hummingbird:hover::before {
+  width: 200%;
+  height: 200%;
+}
+
+.btn-hummingbird::after {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 8px;
+  width: 20px;
+  height: 20px;
+  background-image: url('/hummingbird-logo.png');
+  background-size: contain;
+  background-repeat: no-repeat;
+  background-position: center;
+  opacity: 0;
+  transform: translateY(-50%) scale(0.5);
+  transition: all 0.4s ease;
+  pointer-events: none;
+}
+
+.btn-hummingbird:hover::after {
+  opacity: 0.6;
+  transform: translateY(-50%) scale(1);
+  animation: wingFlutter 0.3s ease-in-out infinite;
+}
+
+.btn-hummingbird:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 4px 20px rgba(212, 175, 55, 0.4), 0 0 40px rgba(212, 175, 55, 0.15);
+}
+
+/* Gold gradient button */
+.btn-gold-gradient {
+  background: linear-gradient(135deg, #D4AF37 0%, #E8CC5A 50%, #D4AF37 100%);
+  background-size: 200% 200%;
+  animation: goldPulse 3s ease infinite;
+  transition: all 0.3s ease;
+}
+
+.btn-gold-gradient:hover {
+  animation: goldShimmer 1.5s linear infinite, goldPulse 3s ease infinite;
+  transform: translateY(-2px) scale(1.02);
+  box-shadow: 0 6px 30px rgba(212, 175, 55, 0.5);
+}
+
+/* Primary action button with hummingbird reveal */
+.btn-primary-gold {
+  position: relative;
+  background: linear-gradient(135deg, #D4AF37 0%, #c9a030 100%);
+  color: #0a0a0a;
+  font-weight: 600;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.btn-primary-gold::before {
+  content: '';
+  position: absolute;
+  top: 0;
+  left: -100%;
+  width: 100%;
+  height: 100%;
+  background: linear-gradient(
+    90deg,
+    transparent 0%,
+    rgba(255, 255, 255, 0.3) 50%,
+    transparent 100%
+  );
+  transition: left 0.5s ease;
+}
+
+.btn-primary-gold:hover::before {
+  left: 100%;
+}
+
+.btn-primary-gold:hover {
+  transform: translateY(-2px);
+  box-shadow: 0 8px 25px rgba(212, 175, 55, 0.5), 0 0 60px rgba(212, 175, 55, 0.2);
+}
+
+/* Outline button with gold shimmer */
+.btn-outline-gold {
+  position: relative;
+  border: 1px solid rgba(212, 175, 55, 0.5);
+  background: transparent;
+  color: #D4AF37;
+  overflow: hidden;
+  transition: all 0.3s ease;
+}
+
+.btn-outline-gold::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(135deg, rgba(212, 175, 55, 0.1) 0%, transparent 50%, rgba(212, 175, 55, 0.1) 100%);
+  opacity: 0;
+  transition: opacity 0.3s ease;
+}
+
+.btn-outline-gold:hover::before {
+  opacity: 1;
+}
+
+.btn-outline-gold:hover {
+  border-color: #D4AF37;
+  box-shadow: 0 0 20px rgba(212, 175, 55, 0.3), inset 0 0 20px rgba(212, 175, 55, 0.1);
+  text-shadow: 0 0 10px rgba(212, 175, 55, 0.5);
+}
+
+/* Header brand hover effect */
+.header-brand-hover:hover .header-logo {
+  animation: hummingbirdGlow 0.6s ease-in-out;
+}
+
+.header-brand-hover:hover .header-brand-text {
+  background: linear-gradient(135deg, #fff, #D4AF37, #fff);
+  background-size: 200% 100%;
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
+  animation: goldShimmer 2s linear infinite;
+}
+
+/* User avatar gold ring on hover */
+.avatar-gold-hover {
+  transition: all 0.3s ease;
+}
+
+.avatar-gold-hover:hover {
+  box-shadow: 0 0 0 2px #D4AF37, 0 0 15px rgba(212, 175, 55, 0.5);
+}
+
+/* Dropdown menu gold accent */
+.dropdown-gold-item {
+  transition: all 0.2s ease;
+}
+
+.dropdown-gold-item:hover {
+  background: linear-gradient(90deg, rgba(212, 175, 55, 0.1) 0%, transparent 100%) !important;
+  color: #D4AF37 !important;
+}
+
+.dropdown-gold-item:hover svg {
+  color: #D4AF37;
+  filter: drop-shadow(0 0 4px rgba(212, 175, 55, 0.6));
+}
