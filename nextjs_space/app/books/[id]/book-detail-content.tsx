@@ -3,7 +3,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter, useParams } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import { Header } from '../../components/header';
-import { BookOpen, ChevronRight, Loader2, Mic, Play, ArrowLeft, Film, Sparkles, RefreshCw, Globe, Palette, Lock, Zap, Wand2 } from 'lucide-react';
+import { BookOpen, ChevronRight, Loader2, Mic, Play, ArrowLeft, Film, Sparkles, RefreshCw, Globe, Palette, Lock, Zap, Wand2, Dna, Target, ImageIcon, Star } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { CloudBackground } from '../../components/cloud-background';
@@ -26,6 +26,29 @@ interface BookData {
   allowUserVideos?: boolean;
   userVideoMessage?: string | null;
   aestheticEngine?: string | null;
+  adaptationScore?: number | null;
+  posterUrl?: string | null;
+}
+
+interface AdaptationAnalysis {
+  visual: number;
+  dialogue: number;
+  pacing: number;
+  emotional: number;
+  worldbuilding: number;
+  overall: number;
+  summary: string;
+}
+
+interface BookDnaData {
+  genres: { name: string; value: number }[];
+  moods: { name: string; value: number }[];
+  themes: { name: string; value: number }[];
+  pacing: { slow: number; medium: number; fast: number; climactic: number };
+  visualStyle: { name: string; value: number }[];
+  era: string;
+  complexity: number;
+  colorPalette: string[];
 }
 
 interface AestheticEngine {
@@ -79,6 +102,19 @@ export function BookDetailContent() {
   const [selectedAesthetic, setSelectedAesthetic] = useState<string | null>(null);
   const [isPaidUser, setIsPaidUser] = useState(false);
 
+  // Adaptation Score
+  const [adaptationScore, setAdaptationScore] = useState<AdaptationAnalysis | null>(null);
+  const [scoreLoading, setScoreLoading] = useState(false);
+  // Book DNA
+  const [bookDna, setBookDna] = useState<BookDnaData | null>(null);
+  const [dnaLoading, setDnaLoading] = useState(false);
+  // Dream Cast Poster
+  const [posterUrl, setPosterUrl] = useState<string | null>(null);
+  const [posterLoading, setPosterLoading] = useState(false);
+  const [posterStyle, setPosterStyle] = useState('cinematic');
+  // Active tab for insights
+  const [activeInsight, setActiveInsight] = useState<'score' | 'dna' | 'poster'>('score');
+
   useEffect(() => {
     if (status === 'unauthenticated') router.replace('/login');
   }, [status, router]);
@@ -124,6 +160,63 @@ export function BookDetailContent() {
       }
     } catch (err) { console.error(err); }
   }, []);
+
+  // Fetch existing adaptation score + book DNA + poster on load
+  useEffect(() => {
+    if (!bookId || status !== 'authenticated') return;
+    // Adaptation score
+    fetch(`/api/books/${bookId}/adaptation-score`).then(r => r.ok ? r.json() : null).then(d => {
+      if (d?.analysis) setAdaptationScore(d.analysis);
+    }).catch(() => {});
+    // Book DNA
+    fetch(`/api/books/${bookId}/book-dna`).then(r => r.ok ? r.json() : null).then(d => {
+      if (d?.dna) setBookDna(d.dna);
+    }).catch(() => {});
+    // Poster
+    fetch(`/api/books/${bookId}/dream-poster`).then(r => r.ok ? r.json() : null).then(d => {
+      if (d?.posterUrl) setPosterUrl(d.posterUrl);
+    }).catch(() => {});
+  }, [bookId, status]);
+
+  const generateAdaptationScore = async () => {
+    setScoreLoading(true);
+    try {
+      const res = await fetch(`/api/books/${bookId}/adaptation-score`, { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        setAdaptationScore(data.analysis);
+      }
+    } catch (err) { console.error(err); }
+    setScoreLoading(false);
+  };
+
+  const generateBookDna = async () => {
+    setDnaLoading(true);
+    try {
+      const res = await fetch(`/api/books/${bookId}/book-dna`, { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        setBookDna(data.dna);
+      }
+    } catch (err) { console.error(err); }
+    setDnaLoading(false);
+  };
+
+  const generatePoster = async () => {
+    setPosterLoading(true);
+    try {
+      const res = await fetch(`/api/books/${bookId}/dream-poster`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ style: posterStyle }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setPosterUrl(data.posterUrl);
+      }
+    } catch (err) { console.error(err); }
+    setPosterLoading(false);
+  };
 
   // Auto-detect language from chapter text
   const detectLanguage = useCallback(async (text: string) => {
@@ -232,9 +325,207 @@ export function BookDetailContent() {
         ) : (
           <>
             <div className="mb-8">
-              <h1 className="text-3xl font-bold text-white">{book?.title ?? 'Untitled'}</h1>
-              <p className="text-platinum-500 mt-1">by {book?.author ?? 'Unknown'} • {chapters?.length ?? 0} chapters</p>
+              <div className="flex items-start gap-4 flex-wrap">
+                <div className="flex-1 min-w-0">
+                  <h1 className="text-3xl font-bold text-white">{book?.title ?? 'Untitled'}</h1>
+                  <p className="text-platinum-500 mt-1">by {book?.author ?? 'Unknown'} • {chapters?.length ?? 0} chapters</p>
+                </div>
+                {adaptationScore && (
+                  <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="flex-shrink-0">
+                    <div className={`w-16 h-16 rounded-2xl flex flex-col items-center justify-center border-2 ${adaptationScore.overall >= 80 ? 'border-green-400 bg-green-400/10' : adaptationScore.overall >= 60 ? 'border-gold-400 bg-gold-400/10' : 'border-orange-400 bg-orange-400/10'}`}>
+                      <span className="text-xl font-bold text-white">{adaptationScore.overall}</span>
+                      <span className="text-[9px] text-platinum-400 uppercase tracking-wider">Score</span>
+                    </div>
+                  </motion.div>
+                )}
+              </div>
             </div>
+
+            {/* AI Insights Panel */}
+            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
+              <div className="bg-[#111111] border border-white/5 rounded-2xl overflow-hidden">
+                {/* Tab Navigation */}
+                <div className="flex border-b border-white/5">
+                  {[
+                    { key: 'score' as const, label: 'Adaptation Score', icon: Target, color: 'text-green-400' },
+                    { key: 'dna' as const, label: 'Book DNA', icon: Dna, color: 'text-purple-400' },
+                    { key: 'poster' as const, label: 'Dream Poster', icon: ImageIcon, color: 'text-gold-400' },
+                  ].map(tab => (
+                    <button key={tab.key} onClick={() => setActiveInsight(tab.key)}
+                      className={`flex-1 flex items-center justify-center gap-2 py-3.5 text-sm font-medium transition-all ${activeInsight === tab.key ? `${tab.color} bg-white/5 border-b-2 border-current` : 'text-platinum-500 hover:text-white'}`}>
+                      <tab.icon className="w-4 h-4" />
+                      <span className="hidden sm:inline">{tab.label}</span>
+                    </button>
+                  ))}
+                </div>
+
+                <div className="p-5">
+                  {/* Adaptation Score Tab */}
+                  {activeInsight === 'score' && (
+                    <div>
+                      {!adaptationScore ? (
+                        <div className="text-center py-6">
+                          <Target className="w-10 h-10 text-green-400/40 mx-auto mb-3" />
+                          <h3 className="text-lg font-semibold text-white mb-2">Adaptation Score</h3>
+                          <p className="text-sm text-platinum-500 mb-4 max-w-md mx-auto">AI analyzes your book&apos;s cinematic potential across visual, dialogue, pacing, emotional depth, and world-building dimensions.</p>
+                          <button onClick={generateAdaptationScore} disabled={scoreLoading}
+                            className="px-6 py-2.5 rounded-xl bg-green-500/10 border border-green-500/20 text-green-400 hover:bg-green-500/20 transition-all disabled:opacity-50 text-sm font-medium">
+                            {scoreLoading ? <><Loader2 className="w-4 h-4 animate-spin inline mr-2" />Analyzing...</> : <><Sparkles className="w-4 h-4 inline mr-2" />Generate Score</>}
+                          </button>
+                        </div>
+                      ) : (
+                        <div>
+                          <div className="grid grid-cols-2 sm:grid-cols-5 gap-3 mb-4">
+                            {[
+                              { label: 'Visual', value: adaptationScore.visual, color: 'bg-blue-500' },
+                              { label: 'Dialogue', value: adaptationScore.dialogue, color: 'bg-purple-500' },
+                              { label: 'Pacing', value: adaptationScore.pacing, color: 'bg-gold-400' },
+                              { label: 'Emotional', value: adaptationScore.emotional, color: 'bg-rose-500' },
+                              { label: 'World', value: adaptationScore.worldbuilding, color: 'bg-emerald-500' },
+                            ].map(cat => (
+                              <div key={cat.label} className="bg-white/[0.03] rounded-xl p-3 text-center">
+                                <div className="text-2xl font-bold text-white mb-1">{cat.value}</div>
+                                <div className="text-[10px] text-platinum-500 uppercase tracking-wider mb-2">{cat.label}</div>
+                                <div className="h-1.5 bg-white/10 rounded-full overflow-hidden">
+                                  <div className={`h-full ${cat.color} rounded-full transition-all`} style={{ width: `${cat.value}%` }} />
+                                </div>
+                              </div>
+                            ))}
+                          </div>
+                          {adaptationScore.summary && (
+                            <div className="bg-white/[0.02] rounded-xl p-4 border border-white/5">
+                              <p className="text-sm text-platinum-300 italic">&ldquo;{adaptationScore.summary}&rdquo;</p>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Book DNA Tab */}
+                  {activeInsight === 'dna' && (
+                    <div>
+                      {!bookDna ? (
+                        <div className="text-center py-6">
+                          <Dna className="w-10 h-10 text-purple-400/40 mx-auto mb-3" />
+                          <h3 className="text-lg font-semibold text-white mb-2">Book DNA</h3>
+                          <p className="text-sm text-platinum-500 mb-4 max-w-md mx-auto">Discover your book&apos;s unique fingerprint — genres, moods, themes, pacing, and visual palette decoded by AI.</p>
+                          <button onClick={generateBookDna} disabled={dnaLoading}
+                            className="px-6 py-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 hover:bg-purple-500/20 transition-all disabled:opacity-50 text-sm font-medium">
+                            {dnaLoading ? <><Loader2 className="w-4 h-4 animate-spin inline mr-2" />Sequencing...</> : <><Dna className="w-4 h-4 inline mr-2" />Decode DNA</>}
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="space-y-4">
+                          {/* Color Palette */}
+                          {bookDna.colorPalette?.length > 0 && (
+                            <div className="flex items-center gap-2">
+                              <span className="text-xs text-platinum-500 uppercase tracking-wider mr-2">Palette</span>
+                              {bookDna.colorPalette.map((c, i) => (
+                                <div key={i} className="w-8 h-8 rounded-lg border border-white/10" style={{ backgroundColor: c }} title={c} />
+                              ))}
+                              {bookDna.era && <span className="ml-auto text-xs text-platinum-400 bg-white/5 px-2 py-1 rounded-full">{bookDna.era}</span>}
+                            </div>
+                          )}
+                          {/* Genres + Moods + Themes */}
+                          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                            {[
+                              { label: 'Genres', data: bookDna.genres, color: 'bg-blue-500' },
+                              { label: 'Moods', data: bookDna.moods, color: 'bg-rose-500' },
+                              { label: 'Themes', data: bookDna.themes, color: 'bg-emerald-500' },
+                            ].map(section => (
+                              <div key={section.label} className="bg-white/[0.03] rounded-xl p-3">
+                                <h4 className="text-xs text-platinum-400 uppercase tracking-wider mb-2">{section.label}</h4>
+                                {section.data?.map((item, i) => (
+                                  <div key={i} className="flex items-center gap-2 mb-1.5">
+                                    <span className="text-xs text-platinum-300 flex-1 truncate">{item.name}</span>
+                                    <span className="text-[10px] text-platinum-500 w-7 text-right">{item.value}</span>
+                                    <div className="w-16 h-1.5 bg-white/10 rounded-full overflow-hidden">
+                                      <div className={`h-full ${section.color} rounded-full`} style={{ width: `${item.value}%` }} />
+                                    </div>
+                                  </div>
+                                ))}
+                              </div>
+                            ))}
+                          </div>
+                          {/* Pacing */}
+                          {bookDna.pacing && (
+                            <div className="bg-white/[0.03] rounded-xl p-3">
+                              <h4 className="text-xs text-platinum-400 uppercase tracking-wider mb-2">Pacing Profile</h4>
+                              <div className="flex h-6 rounded-lg overflow-hidden">
+                                {Object.entries(bookDna.pacing).map(([key, val]) => {
+                                  const colors: Record<string, string> = { slow: 'bg-blue-600', medium: 'bg-emerald-500', fast: 'bg-orange-500', climactic: 'bg-red-500' };
+                                  return val > 0 ? (
+                                    <div key={key} className={`${colors[key] || 'bg-gray-500'} flex items-center justify-center`} style={{ width: `${val}%` }}>
+                                      <span className="text-[9px] text-white font-medium">{key} {val}%</span>
+                                    </div>
+                                  ) : null;
+                                })}
+                              </div>
+                            </div>
+                          )}
+                          {/* Complexity */}
+                          {bookDna.complexity && (
+                            <div className="flex items-center gap-3 bg-white/[0.03] rounded-xl p-3">
+                              <span className="text-xs text-platinum-400 uppercase tracking-wider">Complexity</span>
+                              <div className="flex-1 h-2 bg-white/10 rounded-full overflow-hidden">
+                                <div className="h-full bg-gradient-to-r from-green-500 via-yellow-500 to-red-500 rounded-full" style={{ width: `${bookDna.complexity}%` }} />
+                              </div>
+                              <span className="text-sm text-white font-semibold">{bookDna.complexity}/100</span>
+                            </div>
+                          )}
+                        </div>
+                      )}
+                    </div>
+                  )}
+
+                  {/* Dream Poster Tab */}
+                  {activeInsight === 'poster' && (
+                    <div>
+                      {!posterUrl ? (
+                        <div className="text-center py-6">
+                          <ImageIcon className="w-10 h-10 text-gold-400/40 mx-auto mb-3" />
+                          <h3 className="text-lg font-semibold text-white mb-2">Dream Cast Poster</h3>
+                          <p className="text-sm text-platinum-500 mb-4 max-w-md mx-auto">Generate a stunning AI movie poster for your book in various cinematic styles.</p>
+                          <div className="flex flex-wrap justify-center gap-2 mb-4">
+                            {[
+                              { id: 'cinematic', label: '🎬 Cinematic' },
+                              { id: 'noir', label: '🌑 Film Noir' },
+                              { id: 'anime', label: '🎌 Anime' },
+                              { id: 'vintage', label: '🎞️ Vintage' },
+                              { id: 'minimalist', label: '⬜ Minimalist' },
+                            ].map(s => (
+                              <button key={s.id} onClick={() => setPosterStyle(s.id)}
+                                className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${posterStyle === s.id ? 'bg-gold-400/20 text-gold-400 border border-gold-400/30' : 'bg-white/5 text-platinum-400 border border-white/10 hover:border-white/20'}`}>
+                                {s.label}
+                              </button>
+                            ))}
+                          </div>
+                          <button onClick={generatePoster} disabled={posterLoading}
+                            className="px-6 py-2.5 rounded-xl bg-gold-400/10 border border-gold-400/20 text-gold-400 hover:bg-gold-400/20 transition-all disabled:opacity-50 text-sm font-medium">
+                            {posterLoading ? <><Loader2 className="w-4 h-4 animate-spin inline mr-2" />Generating Poster...</> : <><ImageIcon className="w-4 h-4 inline mr-2" />Generate Poster</>}
+                          </button>
+                        </div>
+                      ) : (
+                        <div className="text-center">
+                          <div className="relative mx-auto max-w-sm aspect-[2/3] bg-gray-900 rounded-xl overflow-hidden border border-white/10 shadow-2xl">
+                            <Image src={posterUrl} alt={`Movie poster for ${book?.title}`} fill className="object-cover" unoptimized />
+                          </div>
+                          <div className="mt-4 flex justify-center gap-3">
+                            <button onClick={() => { setPosterUrl(null); }} className="px-4 py-2 rounded-lg bg-white/5 text-platinum-400 text-sm hover:bg-white/10 transition-all border border-white/10">
+                              <RefreshCw className="w-3.5 h-3.5 inline mr-1" /> New Style
+                            </button>
+                            <a href={posterUrl} target="_blank" rel="noopener noreferrer" download className="px-4 py-2 rounded-lg bg-gold-400/10 text-gold-400 text-sm hover:bg-gold-400/20 transition-all border border-gold-400/20">
+                              <Star className="w-3.5 h-3.5 inline mr-1" /> Download
+                            </a>
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+                </div>
+              </div>
+            </motion.div>
 
             {/* Master Video Section */}
             {hasMasterVideo && (

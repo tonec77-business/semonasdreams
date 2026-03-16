@@ -346,6 +346,158 @@ const FUTURE_TODOS_HTML = `
 </body></html>
 `;
 
+const FREE_BOOKS_HTML = `
+<!DOCTYPE html>
+<html><head><style>
+  body { font-family: 'Georgia', serif; color: #1a1a1a; line-height: 1.7; padding: 20px; }
+  h1 { color: #0a0a0a; font-size: 28px; border-bottom: 3px solid #D4AF37; padding-bottom: 10px; margin-bottom: 30px; }
+  h2 { color: #333; font-size: 20px; margin-top: 30px; border-left: 4px solid #D4AF37; padding-left: 12px; }
+  h3 { color: #555; font-size: 16px; margin-top: 20px; }
+  .gold { color: #D4AF37; font-weight: bold; }
+  .source { background: #f8f6f0; border-radius: 8px; padding: 16px; margin: 12px 0; border-left: 3px solid #D4AF37; }
+  .url { color: #1e40af; text-decoration: none; font-size: 13px; }
+  .tag { display: inline-block; padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: bold; margin-left: 6px; }
+  .tag-free { background: #d5f5e3; color: #166534; }
+  .tag-legal { background: #dbeafe; color: #1e40af; }
+  .tag-rare { background: #e8d5f5; color: #6b21a8; }
+  .tag-audio { background: #fef3c7; color: #92400e; }
+  .tip { background: linear-gradient(135deg, #fdf9f0 0%, #f0ead6 100%); border: 1px solid #D4AF37; border-radius: 8px; padding: 16px; margin: 15px 0; }
+  .footer { margin-top: 40px; padding-top: 20px; border-top: 2px solid #D4AF37; text-align: center; color: #888; font-size: 12px; }
+  ul { padding-left: 20px; }
+  li { margin-bottom: 8px; font-size: 14px; }
+</style></head><body>
+
+<h1>📚 Free Books Guide — Where to Find Books for Free (Legally!)</h1>
+<p style="color:#666; font-style:italic;">Curated by Semona's Dreams · March 2026</p>
+
+<div class="tip">
+  <p><strong>🎬 Pro Tip:</strong> All books from these sources are <span class="gold">public domain</span> — meaning their copyright has expired and they are 100% free and legal to use, read, adapt, and even turn into cinematic videos on Semona's Dreams!</p>
+</div>
+
+<h2>🏛️ Tier 1: The Big Three (Best Quality & Selection)</h2>
+
+<div class="source">
+  <h3>1. Project Gutenberg <span class="tag tag-free">FREE</span> <span class="tag tag-legal">PUBLIC DOMAIN</span></h3>
+  <p class="url">🔗 gutenberg.org</p>
+  <p>The grandfather of free ebook libraries. Over <strong>70,000+</strong> free ebooks including classics by Shakespeare, Jane Austen, Mark Twain, Edgar Allan Poe, Charles Dickens, and more.</p>
+  <ul>
+    <li><strong>Formats:</strong> EPUB, Kindle, HTML, Plain Text</li>
+    <li><strong>Best for:</strong> Classic literature, foundational works, drama, poetry</li>
+    <li><strong>Highlights:</strong> Pride and Prejudice, Moby Dick, Frankenstein, Dracula, The Great Gatsby, Alice in Wonderland</li>
+    <li><strong>Tip:</strong> Use the "Top 100" list for the most popular downloads</li>
+  </ul>
+</div>
+
+<div class="source">
+  <h3>2. Standard Ebooks <span class="tag tag-free">FREE</span> <span class="tag tag-legal">PUBLIC DOMAIN</span></h3>
+  <p class="url">🔗 standardebooks.org</p>
+  <p>Beautifully formatted, carefully proofread editions of public domain books. Think of it as the <span class="gold">premium version</span> of Project Gutenberg.</p>
+  <ul>
+    <li><strong>Formats:</strong> EPUB, Kindle-compatible, advanced typography</li>
+    <li><strong>Best for:</strong> Readers who want gorgeous formatting and professional quality</li>
+    <li><strong>Highlights:</strong> The Picture of Dorian Gray, Heart of Darkness, The War of the Worlds, The Count of Monte Cristo</li>
+    <li><strong>Tip:</strong> Every book has custom cover art and is meticulously edited</li>
+  </ul>
+</div>
+
+<div class="source">
+  <h3>3. Internet Archive / Open Library <span class="tag tag-free">FREE</span> <span class="tag tag-rare">RARE TEXTS</span></h3>
+  <p class="url">🔗 archive.org/details/texts &amp; openlibrary.org</p>
+  <p>The world's largest digital library with <strong>millions</strong> of books, including rare and out-of-print texts you won't find anywhere else.</p>
+  <ul>
+    <li><strong>Formats:</strong> PDF, EPUB, DAISY, Full Text</li>
+    <li><strong>Best for:</strong> Rare books, historical documents, academic texts, out-of-print works</li>
+    <li><strong>Borrowing:</strong> Open Library offers a "Controlled Digital Lending" program for copyrighted books (1-hour to 14-day loans)</li>
+    <li><strong>Tip:</strong> Search for "full text available" to find freely downloadable books</li>
+  </ul>
+</div>
+
+<h2>📖 Tier 2: More Amazing Free Sources</h2>
+
+<div class="source">
+  <h3>4. LibriVox <span class="tag tag-free">FREE</span> <span class="tag tag-audio">AUDIOBOOKS</span></h3>
+  <p class="url">🔗 librivox.org</p>
+  <p>Free public domain <strong>audiobooks</strong> read by volunteers. Perfect for listening and discovering new books to adapt!</p>
+  <ul>
+    <li><strong>Collection:</strong> 18,000+ audiobooks</li>
+    <li><strong>Best for:</strong> Discovering books through audio, getting inspiration for cinematic narration styles</li>
+  </ul>
+</div>
+
+<div class="source">
+  <h3>5. ManyBooks <span class="tag tag-free">FREE</span></h3>
+  <p class="url">🔗 manybooks.net</p>
+  <p>Curated collection of 50,000+ free ebooks with user reviews and ratings to help you find the best reads.</p>
+  <ul>
+    <li><strong>Best for:</strong> Discovering hidden gems, genre browsing, user-rated selections</li>
+  </ul>
+</div>
+
+<div class="source">
+  <h3>6. Feedbooks <span class="tag tag-free">FREE</span></h3>
+  <p class="url">🔗 feedbooks.com/publicdomain</p>
+  <p>Clean, well-formatted public domain books organized by genre. Great mobile-friendly interface.</p>
+  <ul>
+    <li><strong>Best for:</strong> Mobile reading, genre discovery, well-curated collections</li>
+  </ul>
+</div>
+
+<div class="source">
+  <h3>7. Your Local Library (Digital) <span class="tag tag-free">FREE</span></h3>
+  <p class="url">🔗 Check your library's website for Libby/OverDrive access</p>
+  <p>Most public libraries offer <strong>free ebook and audiobook loans</strong> through apps like Libby, OverDrive, and Hoopla. You just need a library card!</p>
+  <ul>
+    <li><strong>Best for:</strong> Modern bestsellers, new releases, and copyrighted books — all free with a library card</li>
+    <li><strong>Note:</strong> These are loans (not permanent downloads) and are copyrighted, so they can't be uploaded to adaptation platforms</li>
+  </ul>
+</div>
+
+<div class="source">
+  <h3>8. Smashwords / Draft2Digital <span class="tag tag-free">FREE</span></h3>
+  <p class="url">🔗 smashwords.com (free section) &amp; draft2digital.com</p>
+  <p>Indie authors often offer their books for free as promotions. Great way to discover new voices!</p>
+  <ul>
+    <li><strong>Best for:</strong> Indie fiction, discovering new authors, unique stories</li>
+    <li><strong>Note:</strong> Check each book's license before adapting — many indie authors welcome adaptations</li>
+  </ul>
+</div>
+
+<h2>🎬 Best Books for Cinematic Adaptation (Our Picks)</h2>
+
+<div class="tip">
+  <p>These public domain classics are <span class="gold">perfect</span> for turning into cinematic videos on Semona's Dreams:</p>
+  <ul>
+    <li>🏰 <strong>The Count of Monte Cristo</strong> — Epic revenge saga with stunning visual potential</li>
+    <li>🧛 <strong>Dracula</strong> — Gothic horror with incredible atmosphere</li>
+    <li>🌊 <strong>20,000 Leagues Under the Sea</strong> — Underwater visuals that AI brings to life beautifully</li>
+    <li>👻 <strong>The Picture of Dorian Gray</strong> — Dark, moody, perfect for noir adaptation</li>
+    <li>🗡️ <strong>The Three Musketeers</strong> — Swashbuckling action and intrigue</li>
+    <li>🌹 <strong>Pride and Prejudice</strong> — Timeless romance with period drama potential</li>
+    <li>🧟 <strong>Frankenstein</strong> — Sci-fi horror origin story</li>
+    <li>🎭 <strong>The Phantom of the Opera</strong> — Drama, mystery, and spectacle</li>
+    <li>🚀 <strong>The War of the Worlds</strong> — Alien invasion with epic scale</li>
+    <li>🏝️ <strong>Treasure Island</strong> — Adventure classic with vivid imagery</li>
+  </ul>
+</div>
+
+<h2>⚖️ Legal Notes</h2>
+<p>All books listed in <strong>Tier 1</strong> sources are in the <strong>public domain</strong>, which means:</p>
+<ul>
+  <li>✅ Free to read, download, and share</li>
+  <li>✅ Free to adapt into videos, films, or any creative project</li>
+  <li>✅ Free to upload to Semona's Dreams and create cinematic adaptations</li>
+  <li>✅ No permission needed from anyone</li>
+  <li>⚠️ In the US, works published before 1929 are public domain. Check your country's rules.</li>
+  <li>⚠️ Modern translations or specific editions may still be copyrighted — always use the original text</li>
+</ul>
+
+<div class="footer">
+  <p>Semona's Dreams © 2026 · Free Books Guide<br/>"Every great film started as a great book"</p>
+</div>
+
+</body></html>
+`;
+
 export async function GET(req: Request) {
   try {
     const url = new URL(req.url);
@@ -355,8 +507,10 @@ export async function GET(req: Request) {
       return generatePdf(COMPETITIVE_ANALYSIS_HTML, 'Semonas-Dreams-Competitive-Analysis.pdf');
     } else if (type === 'roadmap') {
       return generatePdf(FUTURE_TODOS_HTML, 'Semonas-Dreams-Product-Roadmap.pdf');
+    } else if (type === 'free-books') {
+      return generatePdf(FREE_BOOKS_HTML, 'Semonas-Dreams-Free-Books-Guide.pdf');
     } else {
-      return NextResponse.json({ error: 'Invalid type. Use ?type=competitive or ?type=roadmap' }, { status: 400 });
+      return NextResponse.json({ error: 'Invalid type. Use ?type=competitive, ?type=roadmap, or ?type=free-books' }, { status: 400 });
     }
   } catch (error) {
     console.error('Report generation error:', error);

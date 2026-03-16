@@ -3,7 +3,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter, useParams } from 'next/navigation';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { Header } from '../../components/header';
-import { Loader2, Sparkles, Play, X, Download, ArrowLeft, CheckCircle, XCircle, RefreshCw, Film, Eye, Lock, Crown } from 'lucide-react';
+import { Loader2, Sparkles, Play, X, Download, ArrowLeft, CheckCircle, XCircle, RefreshCw, Film, Eye, Lock, Crown, Clock, Gift } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { CloudBackground } from '../../components/cloud-background';
@@ -28,6 +28,9 @@ interface ProjectData {
   videoUrl?: string;
   thumbnailUrl?: string;
   errorMessage?: string;
+  isTimeCapsule?: boolean;
+  revealDate?: string | null;
+  capsuleMessage?: string | null;
   book?: { title: string; author: string };
   scenes: SceneItem[];
 }
@@ -51,6 +54,11 @@ export function ProjectContent() {
   const [playingSceneIndex, setPlayingSceneIndex] = useState<number | null>(null);
   const [userPlan, setUserPlan] = useState('dreamer');
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  // Time Capsule
+  const [showCapsuleForm, setShowCapsuleForm] = useState(false);
+  const [capsuleDate, setCapsuleDate] = useState('');
+  const [capsuleMsg, setCapsuleMsg] = useState('');
+  const [capsuleLoading, setCapsuleLoading] = useState(false);
 
   const canDownload = DOWNLOAD_ALLOWED_PLANS.includes(userPlan.toLowerCase());
 
@@ -203,6 +211,112 @@ export function ProjectContent() {
                   {project?.book?.title ?? ''} by {project?.book?.author ?? 'Unknown'} • {project?.chapterTitle ?? ''}
                 </p>
               </div>
+
+              {/* Time Capsule Lock Overlay */}
+              {project?.isTimeCapsule && project?.revealDate && new Date(project.revealDate) > new Date() && (
+                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
+                  <div className="bg-gradient-to-br from-purple-900/30 to-indigo-900/30 border border-purple-500/20 rounded-2xl p-8 text-center relative overflow-hidden">
+                    <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHhtbG5zPSJodHRwOi8vd3d3LnczLm9yZy8yMDAwL3N2ZyI+PGNpcmNsZSBjeD0iMjAiIGN5PSIyMCIgcj0iMSIgZmlsbD0icmdiYSgyNTUsMjU1LDI1NSwwLjAzKSIvPjwvc3ZnPg==')] opacity-50" />
+                    <div className="relative z-10">
+                      <div className="w-16 h-16 rounded-full bg-purple-500/20 flex items-center justify-center mx-auto mb-4">
+                        <Lock className="w-8 h-8 text-purple-400" />
+                      </div>
+                      <h2 className="text-2xl font-serif text-white mb-2">🔮 Time Capsule Locked</h2>
+                      <p className="text-platinum-400 mb-4">This project is sealed until the reveal date</p>
+                      <div className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-purple-500/10 border border-purple-500/20">
+                        <Clock className="w-4 h-4 text-purple-400" />
+                        <span className="text-purple-300 font-medium">
+                          Opens {new Date(project.revealDate).toLocaleDateString('en-US', { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' })}
+                        </span>
+                      </div>
+                      {project.capsuleMessage && (
+                        <p className="mt-4 text-sm text-platinum-500 italic max-w-md mx-auto">&ldquo;{project.capsuleMessage}&rdquo;</p>
+                      )}
+                      <button onClick={async () => {
+                        setCapsuleLoading(true);
+                        try {
+                          await fetch(`/api/projects/${projectId}/time-capsule`, { method: 'DELETE' });
+                          setProject(p => p ? { ...p, isTimeCapsule: false, revealDate: null, capsuleMessage: null } : p);
+                        } catch (e) { console.error(e); }
+                        setCapsuleLoading(false);
+                      }} disabled={capsuleLoading} className="mt-4 text-xs text-platinum-600 hover:text-platinum-400 underline transition-colors">
+                        {capsuleLoading ? 'Removing...' : 'Remove time capsule lock'}
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* Time Capsule Revealed! */}
+              {project?.isTimeCapsule && project?.revealDate && new Date(project.revealDate) <= new Date() && (
+                <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} className="mb-6">
+                  <div className="bg-gradient-to-r from-gold-400/10 to-purple-500/10 border border-gold-400/20 rounded-xl p-4 flex items-center gap-3">
+                    <Gift className="w-6 h-6 text-gold-400" />
+                    <div>
+                      <span className="text-gold-400 font-semibold">Time Capsule Unlocked! 🎉</span>
+                      {project.capsuleMessage && <p className="text-sm text-platinum-400 mt-0.5">{project.capsuleMessage}</p>}
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+
+              {/* Time Capsule Button (only for completed projects without capsule) */}
+              {project?.videoUrl && !project?.isTimeCapsule && (
+                <div className="mb-6">
+                  {!showCapsuleForm ? (
+                    <button onClick={() => setShowCapsuleForm(true)}
+                      className="flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-500/10 border border-purple-500/20 text-purple-400 hover:bg-purple-500/20 transition-all text-sm">
+                      <Clock className="w-4 h-4" /> Set as Time Capsule
+                    </button>
+                  ) : (
+                    <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: 'auto' }}
+                      className="bg-[#111111] border border-purple-500/20 rounded-xl p-5">
+                      <h3 className="text-lg font-semibold text-white mb-3 flex items-center gap-2">
+                        <Clock className="w-5 h-5 text-purple-400" /> Create Time Capsule
+                      </h3>
+                      <p className="text-sm text-platinum-500 mb-4">Lock this video project until a future date. Perfect for birthdays, anniversaries, or surprise reveals!</p>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
+                        <div>
+                          <label className="block text-xs text-platinum-400 mb-1">Reveal Date *</label>
+                          <input type="date" value={capsuleDate} onChange={e => setCapsuleDate(e.target.value)}
+                            min={new Date(Date.now() + 86400000).toISOString().split('T')[0]}
+                            className="w-full bg-black/50 border border-white/20 rounded-lg px-4 py-2.5 text-white focus:border-purple-400 focus:outline-none" />
+                        </div>
+                        <div>
+                          <label className="block text-xs text-platinum-400 mb-1">Personal Message (optional)</label>
+                          <input type="text" value={capsuleMsg} onChange={e => setCapsuleMsg(e.target.value)} placeholder="A surprise for you..."
+                            className="w-full bg-black/50 border border-white/20 rounded-lg px-4 py-2.5 text-white placeholder-platinum-600 focus:border-purple-400 focus:outline-none" />
+                        </div>
+                      </div>
+                      <div className="flex gap-3">
+                        <button onClick={async () => {
+                          if (!capsuleDate) return;
+                          setCapsuleLoading(true);
+                          try {
+                            const res = await fetch(`/api/projects/${projectId}/time-capsule`, {
+                              method: 'POST',
+                              headers: { 'Content-Type': 'application/json' },
+                              body: JSON.stringify({ revealDate: capsuleDate, capsuleMessage: capsuleMsg }),
+                            });
+                            if (res.ok) {
+                              const data = await res.json();
+                              setProject(p => p ? { ...p, isTimeCapsule: true, revealDate: data.revealDate, capsuleMessage: capsuleMsg || null } : p);
+                              setShowCapsuleForm(false);
+                            }
+                          } catch (e) { console.error(e); }
+                          setCapsuleLoading(false);
+                        }} disabled={capsuleLoading || !capsuleDate}
+                          className="px-5 py-2 rounded-lg bg-purple-500/20 text-purple-400 hover:bg-purple-500/30 border border-purple-500/30 text-sm font-medium transition-all disabled:opacity-50">
+                          {capsuleLoading ? 'Locking...' : '🔒 Lock Time Capsule'}
+                        </button>
+                        <button onClick={() => setShowCapsuleForm(false)} className="px-5 py-2 rounded-lg bg-white/5 text-platinum-400 hover:bg-white/10 text-sm transition-all">
+                          Cancel
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+                </div>
+              )}
 
               {/* Error State */}
               {project?.status === 'failed' && !generating && (

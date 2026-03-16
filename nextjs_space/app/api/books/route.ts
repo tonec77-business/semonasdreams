@@ -11,9 +11,9 @@ export async function GET() {
     const userId = (session.user as { id?: string })?.id;
     if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const books = await prisma.book.findMany({
-      where: { userId },
+      where: { OR: [{ userId }, { isPublic: true }] },
       orderBy: { createdAt: 'desc' },
-      select: { id: true, title: true, author: true, fileName: true, fileType: true, totalChapters: true, createdAt: true, masterVideoUrl: true, masterThumbnailUrl: true },
+      select: { id: true, title: true, author: true, fileName: true, fileType: true, totalChapters: true, createdAt: true, masterVideoUrl: true, masterThumbnailUrl: true, isPublic: true, userId: true },
     });
     return NextResponse.json({ books });
   } catch (err: unknown) {

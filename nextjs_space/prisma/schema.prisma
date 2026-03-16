@@ -150,6 +150,13 @@ model Book {
   // Aesthetic engine / visual theme
   aestheticEngine   String?   // 'vintage-noir', 'cyberpunk', 'hand-drawn', etc.
   customLoraPrompt  String?   // Custom style instructions for image generation
+  // Adaptation Score & Book DNA
+  adaptationScore   Int?      // 1-100 cinematic rating
+  adaptationAnalysis String?  // JSON: {visual, dialogue, pacing, emotional, worldbuilding, overall, summary}
+  bookDna           String?   // JSON: {genres, moods, themes, pacing, visualStyle, era, complexity}
+  // Dream Cast Poster
+  posterUrl         String?   // AI-generated movie poster URL
+  posterPrompt      String?   // The prompt used to generate the poster
   user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   projects          Project[]
   characters        Character[]
@@ -176,6 +183,10 @@ model Project {
   updatedAt    DateTime @updatedAt
   // Video quality tier - "cinematic" (paid) or "slideshow" (free)
   videoQuality String   @default("slideshow")
+  // Time Capsule - locked projects with reveal date
+  isTimeCapsule Boolean  @default(false)
+  revealDate    DateTime?
+  capsuleMessage String? // Message shown when capsule is unlocked
   book         Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
   user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   scenes       Scene[]
