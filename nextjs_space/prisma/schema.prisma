@@ -46,6 +46,12 @@ model User {
   sharedContent        SharedContent[] @relation("ContentSharer")
   referredBy           User?           @relation("Referrals", fields: [referredById], references: [id])
   referrals            User[]          @relation("Referrals")
+  // Workspace / Collaboration
+  ownedWorkspaces      Workspace[]     @relation("WorkspaceOwner")
+  workspaceMemberships WorkspaceMember[]
+  createdAssets        WorkspaceAsset[] @relation("AssetCreator")
+  approvedAssets       WorkspaceAsset[] @relation("AssetApprover")
+  assetVersions        AssetVersion[]   @relation("VersionCreator")
 }
 
 model Friendship {
@@ -114,9 +120,16 @@ model Book {
   targetAudience    String?
   masterVideoUrl    String?
   masterThumbnailUrl String?
+  // Author control over user video generation
+  allowUserVideos   Boolean   @default(true)  // false = users can only watch author's version
+  userVideoMessage  String?   // Custom message when user videos are disabled
+  // Aesthetic engine / visual theme
+  aestheticEngine   String?   // 'vintage-noir', 'cyberpunk', 'hand-drawn', etc.
+  customLoraPrompt  String?   // Custom style instructions for image generation
   user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   projects          Project[]
   characters        Character[]
+  workspaces        Workspace[]
 }
 
 model Project {
@@ -203,6 +216,115 @@ model VoiceConfig {
   pitch       String?  // "+10Hz", "-5Hz"
   rate        String?  // "+20%", "-10%"
   project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// COLLABORATIVE WORKSPACE SYSTEM
+// ═══════════════════════════════════════════════════════════════════════════
+
+// Main workspace for collaborative book projects
+model Workspace {
+  id              String             @id @default(cuid())
+  name            String
+  description     String?
+  bookId          String
+  ownerId         String
+  status          String             @default("active")  // active, archived, completed
+  inviteCode      String?            @unique             // For inviting collaborators
+  createdAt       DateTime           @default(now())
+  updatedAt       DateTime           @updatedAt
+  book            Book               @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  owner           User               @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  members         WorkspaceMember[]
+  assets          WorkspaceAsset[]
+  versions        AssetVersion[]
+  
+  @@index([bookId])
+  @@index([ownerId])
+}
+
+// Workspace membership with roles
+model WorkspaceMember {
+  id            String    @id @default(cuid())
+  workspaceId   String
+  userId        String
+  role          String    // 'set_design' | 'casting' | 'score' | 'director' | 'viewer'
+  permissions   String[]  @default([])  // ['edit_backgrounds', 'edit_characters', 'edit_audio', 'approve_changes']
+  joinedAt      DateTime  @default(now())
+  lastActiveAt  DateTime  @default(now())
+  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@unique([workspaceId, userId])
+  @@index([userId])
+}
+
+// Shared assets within a workspace (backgrounds, character models, audio files)
+model WorkspaceAsset {
+  id            String         @id @default(cuid())
+  workspaceId   String
+  type          String         // 'background' | 'character' | 'audio' | 'music' | 'effect'
+  name          String
+  description   String?
+  fileUrl       String?
+  cloudPath     String?
+  metadata      String?        // JSON: dimensions, duration, color palette, etc.
+  status        String         @default("draft")  // draft, pending_review, approved, rejected
+  createdById   String
+  approvedById  String?
+  currentVersion Int           @default(1)
+  createdAt     DateTime       @default(now())
+  updatedAt     DateTime       @updatedAt
+  workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy     User           @relation("AssetCreator", fields: [createdById], references: [id])
+  approvedBy    User?          @relation("AssetApprover", fields: [approvedById], references: [id])
+  versions      AssetVersion[]
+  
+  @@index([workspaceId, type])
+  @@index([createdById])
+}
+
+// Version control for assets
+model AssetVersion {
+  id          String         @id @default(cuid())
+  assetId     String
+  workspaceId String
+  version     Int
+  fileUrl     String
+  cloudPath   String?
+  changeNote  String?
+  createdById String
+  createdAt   DateTime       @default(now())
+  asset       WorkspaceAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+  createdBy   User           @relation("VersionCreator", fields: [createdById], references: [id])
+  
+  @@unique([assetId, version])
+  @@index([workspaceId])
+}
+
+// ═══════════════════════════════════════════════════════════════════════════
+// AESTHETIC ENGINES / VISUAL THEMES
+// ═══════════════════════════════════════════════════════════════════════════
+
+model AestheticEngine {
+  id              String   @id @default(cuid())
+  name            String   @unique  // 'vintage-noir', 'cyberpunk', 'hand-drawn-sketch'
+  displayName     String             // "Vintage Noir", "Cyberpunk", "Hand-Drawn Sketch"
+  description     String?
+  category        String   @default("standard")  // standard, premium, custom
+  // Style prompts that get injected into image generation
+  stylePrompt     String             // Core style instruction for AI
+  negativePrompt  String?            // What to avoid in generation
+  colorPalette    String?            // JSON: primary/secondary/accent colors
+  // Visual examples
+  previewImageUrl String?
+  sampleImages    String[]  @default([])
+  // Availability
+  isActive        Boolean  @default(true)
+  isPremium       Boolean  @default(false)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
 }
 
 model CommunityBook {

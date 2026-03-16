@@ -2,9 +2,10 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
 import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
-import { sendNotificationEmail, videoCompleteEmail, videoFailedEmail } from '@/lib/notifications';
+// Email notifications disabled
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 import { getVoiceById } from '@/lib/voices';
+import { getAestheticEngine } from '@/lib/aesthetic-engines';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -74,6 +75,12 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const characterPromptSection = lockedCharacters.length > 0
     ? `\n\nIMPORTANT CHARACTER CONSISTENCY: The following characters must appear exactly as described whenever they are in a scene:\n${lockedCharacters.map(c => `- ${c.visualPrompt}`).join('\n')}`
     : '';
+
+  // Get aesthetic engine style prompt if book has one configured
+  const bookAestheticEngine = project.book?.aestheticEngine;
+  const aestheticEngine = bookAestheticEngine ? getAestheticEngine(bookAestheticEngine) : null;
+  const aestheticStylePrompt = aestheticEngine?.stylePrompt || '';
+  const aestheticNegativePrompt = aestheticEngine?.negativePrompt || '';
 
   const stream = new ReadableStream({
     async start(controller) {
@@ -150,8 +157,18 @@ Respond ONLY with valid JSON array:
           const progressPct = 15 + Math.round((i / totalScenes) * 35);
           await sendEvent(controller, { step: 'images', message: `Generating image ${i + 1}/${totalScenes}...`, progress: progressPct });
 
-          // Build image prompt with character consistency
-          let imagePrompt = `Cinematic, high-quality illustration: ${scene.description}. Style: dramatic lighting, rich colors, film-like composition.`;
+          // Build image prompt with character consistency and aesthetic style
+          let imagePrompt = `Cinematic, high-quality illustration: ${scene.description}.`;
+          
+          // Apply aesthetic engine style if configured
+          if (aestheticStylePrompt) {
+            imagePrompt += ` VISUAL STYLE: ${aestheticStylePrompt}.`;
+            if (aestheticNegativePrompt) {
+              imagePrompt += ` AVOID: ${aestheticNegativePrompt}.`;
+            }
+          } else {
+            imagePrompt += ` Style: dramatic lighting, rich colors, film-like composition.`;
+          }
           
           // Inject locked character descriptions for consistency
           if (characterPromptSection) {
@@ -416,24 +433,10 @@ Respond ONLY with valid JSON array:
         }
 
         await sendEvent(controller, { step: 'complete', message: 'Video generated successfully!', progress: 100, status: 'completed', videoUrl });
-
-        // Send email notification (non-blocking)
-        const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
-        if (user?.email && process.env.NOTIF_ID_VIDEO_GENERATION_COMPLETE) {
-          const tpl = videoCompleteEmail(project.title, videoUrl);
-          sendNotificationEmail({ notificationId: process.env.NOTIF_ID_VIDEO_GENERATION_COMPLETE, recipientEmail: user.email, ...tpl }).catch(() => {});
-        }
       } catch (err: unknown) {
         const errorMsg = err instanceof Error ? err.message : 'An error occurred';
         await prisma.project.update({ where: { id: params.id }, data: { status: 'failed', errorMessage: errorMsg } });
         await sendEvent(controller, { step: 'error', message: errorMsg, status: 'error' });
-
-        // Send failure notification (non-blocking)
-        const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
-        if (user?.email && process.env.NOTIF_ID_VIDEO_GENERATION_FAILED) {
-          const tpl = videoFailedEmail(project.title, errorMsg);
-          sendNotificationEmail({ notificationId: process.env.NOTIF_ID_VIDEO_GENERATION_FAILED, recipientEmail: user.email, ...tpl }).catch(() => {});
-        }
       } finally {
         safeClose(controller);
       }

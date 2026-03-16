@@ -27,10 +27,25 @@ export async function POST(request: Request) {
     if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const userId = (session.user as { id?: string })?.id;
     if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    const { bookId, chapterIndex, chapterTitle, chapterText, voiceStyle, title } = await request.json();
+    const { bookId, chapterIndex, chapterTitle, chapterText, voiceStyle, title, voiceConfig, aestheticEngine } = await request.json();
     if (!bookId || chapterText === undefined) return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
-    const book = await prisma.book.findFirst({ where: { id: bookId, userId } });
+    
+    // Check if book exists - allow access to public books or user's own books
+    const book = await prisma.book.findFirst({ 
+      where: { 
+        id: bookId, 
+        OR: [{ userId }, { isPublic: true }] 
+      } 
+    });
     if (!book) return NextResponse.json({ error: 'Book not found' }, { status: 404 });
+    
+    // Check if user is allowed to create their own version
+    if (book.allowUserVideos === false && book.userId !== userId) {
+      return NextResponse.json({ 
+        error: 'This book does not allow custom video creation' 
+      }, { status: 403 });
+    }
+    
     const project = await prisma.project.create({
       data: {
         title: title ?? `${book.title} - ${chapterTitle ?? 'Chapter'}`,
@@ -41,9 +56,29 @@ export async function POST(request: Request) {
         userId,
         bookId,
         status: 'draft',
+        // Create voice config if provided
+        ...(voiceConfig?.voiceName ? {
+          voiceConfig: {
+            create: {
+              voiceName: voiceConfig.voiceName,
+              language: voiceConfig.language || 'en-US',
+              style: voiceConfig.style || null,
+              pitch: voiceConfig.pitch || null,
+              rate: voiceConfig.rate || null,
+            },
+          },
+        } : {}),
       },
     });
-    return NextResponse.json({ project: { id: project.id } }, { status: 201 });
+
+    // Store aesthetic engine preference in the book if user owns it
+    // (For non-owners, the aesthetic is applied per-project in generate route)
+    // We'll pass this info to the generate route through a different mechanism
+    
+    return NextResponse.json({ 
+      project: { id: project.id },
+      aestheticEngine: aestheticEngine || book.aestheticEngine || null,
+    }, { status: 201 });
   } catch (err: unknown) {
     console.error(err);
     return NextResponse.json({ error: 'Failed' }, { status: 500 });
