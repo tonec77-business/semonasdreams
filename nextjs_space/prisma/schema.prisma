@@ -35,6 +35,12 @@ model User {
   freeMonthsUsed       Int             @default(0)
   referralBonusApplied Boolean         @default(false)
   ambassadorBadge      String?         // 'bronze', 'silver', 'gold'
+  // VIP Access System (admin-controlled)
+  isVIP                Boolean         @default(false)
+  vipType              String?         // 'limited' | 'forever'
+  vipExpiresAt         DateTime?       // null if forever
+  vipGrantedBy         String?         // admin user ID who granted VIP
+  vipReason            String?         // why they were given VIP status
   // Relations
   books                Book[]
   friendsReceived      Friendship[]    @relation("FriendReceiver")
@@ -57,6 +63,9 @@ model User {
   creditTransactions   CreditTransaction[]
   // Branching narratives
   narrativeBranches    NarrativeBranch[]
+  // Author subscriptions
+  authorSubscriptions  AuthorSubscription[] @relation("Subscriber")
+  subscribers          AuthorSubscription[] @relation("Author")
 }
 
 model Friendship {
@@ -202,8 +211,11 @@ model Character {
   // Clothing/style
   defaultOutfit   String?   // "Victorian dress with lace collar"
   styleNotes      String?   // "always wears a silver locket"
-  // Reference image (optional - user can upload)
-  referenceImageUrl String?
+  // Reference image (optional - user can upload photo of who they want)
+  referenceImageUrl   String?   // User-uploaded reference photo
+  referenceImagePath  String?   // S3 path for reference image
+  isUserFaceCast      Boolean  @default(false)  // true = user uploaded "I want THIS person as character"
+  faceCastDescription String?   // AI-analyzed description of the uploaded face
   // AI-generated consistent base image
   baseImageUrl    String?
   // Composite prompt for image generation
@@ -529,4 +541,29 @@ model NarrativeBranch {
   
   @@index([plotPointId])
   @@index([userId])
+}
+
+// ==========================================
+// AUTHOR SUBSCRIPTION SYSTEM
+// ==========================================
+
+// Users can subscribe to authors to get notified of new book uploads
+model AuthorSubscription {
+  id            String   @id @default(cuid())
+  subscriberId  String   // The user who is subscribing
+  authorId      String   // The author being subscribed to (user with role 'author' or who has books)
+  
+  // Notification preferences
+  notifyOnNewBook     Boolean  @default(true)
+  notifyOnNewVideo    Boolean  @default(true)
+  notifyOnUpdate      Boolean  @default(false)
+  
+  createdAt     DateTime @default(now())
+  
+  subscriber    User     @relation("Subscriber", fields: [subscriberId], references: [id], onDelete: Cascade)
+  author        User     @relation("Author", fields: [authorId], references: [id], onDelete: Cascade)
+  
+  @@unique([subscriberId, authorId])
+  @@index([authorId])
+  @@index([subscriberId])
 }

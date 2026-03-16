@@ -1,0 +1,86 @@
+import { NextResponse } from 'next/server';
+import { getServerSession } from 'next-auth';
+import { authOptions } from '@/lib/auth-options';
+import { prisma } from '@/lib/prisma';
+
+export const dynamic = 'force-dynamic';
+
+interface SessionUser {
+  id?: string;
+  role?: string;
+}
+
+// GET - List all users (admin only) with optional filters
+export async function GET(request: Request) {
+  try {
+    const session = await getServerSession(authOptions);
+    const sessionUser = session?.user as SessionUser;
+    if (!sessionUser?.id || sessionUser?.role !== 'admin') {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const { searchParams } = new URL(request.url);
+    const search = searchParams.get('search') || '';
+    const vipOnly = searchParams.get('vipOnly') === 'true';
+    const page = parseInt(searchParams.get('page') || '1');
+    const limit = parseInt(searchParams.get('limit') || '20');
+    const skip = (page - 1) * limit;
+
+    const where: Record<string, unknown> = {};
+
+    if (search) {
+      where.OR = [
+        { email: { contains: search, mode: 'insensitive' } },
+        { name: { contains: search, mode: 'insensitive' } },
+      ];
+    }
+
+    if (vipOnly) {
+      where.isVIP = true;
+    }
+
+    const [users, total] = await Promise.all([
+      prisma.user.findMany({
+        where,
+        select: {
+          id: true,
+          name: true,
+          email: true,
+          role: true,
+          isVIP: true,
+          vipType: true,
+          vipExpiresAt: true,
+          vipReason: true,
+          subscriptionPlan: true,
+          createdAt: true,
+          _count: {
+            select: {
+              books: true,
+              projects: true,
+            },
+          },
+        },
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+      }),
+      prisma.user.count({ where }),
+    ]);
+
+    return NextResponse.json({
+      users,
+      pagination: {
+        total,
+        page,
+        limit,
+        totalPages: Math.ceil(total / limit),
+      },
+    });
+  } catch (error) {
+    console.error('Error fetching users:', error);
+    return NextResponse.json(
+      { error: 'Failed to fetch users' },
+      { status: 500 }
+    );
+  }
+}
