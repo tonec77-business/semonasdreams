@@ -39,6 +39,18 @@ export async function GET(request: Request) {
       where.isVIP = true;
     }
 
+    // Support filtering by plan
+    const planFilter = searchParams.get('plan');
+    if (planFilter && planFilter !== 'all') {
+      where.subscriptionPlan = planFilter;
+    }
+
+    // Support filtering by role
+    const roleFilter = searchParams.get('role');
+    if (roleFilter && roleFilter !== 'all') {
+      where.role = roleFilter;
+    }
+
     const [users, total] = await Promise.all([
       prisma.user.findMany({
         where,
@@ -52,6 +64,8 @@ export async function GET(request: Request) {
           vipExpiresAt: true,
           vipReason: true,
           subscriptionPlan: true,
+          subscriptionStatus: true,
+          credits: true,
           createdAt: true,
           _count: {
             select: {

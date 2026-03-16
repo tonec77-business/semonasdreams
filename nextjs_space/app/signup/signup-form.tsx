@@ -1,16 +1,18 @@
 "use client";
 import { signIn, useSession } from 'next-auth/react';
-import { useRouter } from 'next/navigation';
-import { useState, useEffect } from 'react';
-import { Mail, Lock, User, ArrowRight, Eye, EyeOff, Gift } from 'lucide-react';
+import { useRouter, useSearchParams } from 'next/navigation';
+import { useState, useEffect, Suspense } from 'react';
+import { Mail, Lock, User, ArrowRight, Eye, EyeOff, Gift, Sparkles } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { CloudBackground } from '../components/cloud-background';
 import { HummingbirdBackground } from '../components/hummingbird-bg';
 
-export function SignupForm() {
+function SignupFormInner() {
   const { status } = useSession() || {};
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const inviteCode = searchParams?.get('invite') || '';
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -52,6 +54,20 @@ export function SignupForm() {
       
       const signInRes = await signIn('credentials', { email, password, redirect: false });
       if (signInRes?.error) { setError('Account created. Please sign in.'); setLoading(false); return; }
+
+      // Auto-redeem F&F invite code after successful login
+      if (inviteCode) {
+        try {
+          await fetch('/api/admin/invites/redeem', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ code: inviteCode.trim().toUpperCase() }),
+          });
+        } catch (err) {
+          console.log('F&F invite redeem failed:', err);
+        }
+      }
+
       router.replace('/dashboard');
     } catch {
       setError('Something went wrong');
@@ -76,6 +92,15 @@ export function SignupForm() {
           <h1 className="text-2xl font-bold text-white">Create your account</h1>
           <p className="text-platinum-500 mt-1">Start turning books into cinematic dreams</p>
         </div>
+        {inviteCode && (
+          <div className="mb-4 bg-gold-400/10 border border-gold-400/30 rounded-2xl p-4 flex items-start gap-3">
+            <Sparkles className="w-5 h-5 text-gold-400 mt-0.5 shrink-0" />
+            <div>
+              <p className="text-gold-400 font-semibold text-sm">You&apos;ve been invited! ✨</p>
+              <p className="text-platinum-400 text-xs mt-1">Create your account to activate your exclusive Friends &amp; Family benefits.</p>
+            </div>
+          </div>
+        )}
         <form onSubmit={handleSubmit} className="bg-[#111111] border border-white/10 rounded-2xl p-8 space-y-5">
           {error && <div className="bg-red-500/10 border border-red-500/20 text-red-400 text-sm rounded-lg p-3">{error}</div>}
           <div>
@@ -128,5 +153,13 @@ export function SignupForm() {
         </form>
       </div>
     </div>
+  );
+}
+
+export function SignupForm() {
+  return (
+    <Suspense fallback={<div className="min-h-screen bg-[#0a0a0a]" />}>
+      <SignupFormInner />
+    </Suspense>
   );
 }

@@ -668,6 +668,29 @@ model UserLibrary {
   @@index([bookId])
 }
 
+// ==========================================
+// FRIENDS & FAMILY INVITE SYSTEM
+// ==========================================
+
+model FamilyInvite {
+  id              String    @id @default(cuid())
+  email           String    // Invitee email
+  tier            String    // 'storyteller', 'visionary', 'studio', 'vip_limited', 'vip_forever'
+  discountPercent Int       @default(0)  // 0 = free, 50 = 50% off, etc.
+  message         String?   // Personal message from admin
+  code            String    @unique  // Unique invite code
+  status          String    @default("pending") // 'pending', 'redeemed', 'expired', 'revoked'
+  redeemedAt      DateTime?
+  redeemedById    String?   // User who redeemed
+  expiresAt       DateTime? // Optional expiration
+  createdAt       DateTime  @default(now())
+  sentById        String    // Admin who sent the invite
+
+  @@index([email])
+  @@index([code])
+  @@index([status])
+}
+
 // Referral system for paid rewards
 model Referral {
   id              String    @id @default(cuid())
