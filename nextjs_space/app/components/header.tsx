@@ -2,7 +2,7 @@
 import { signOut, useSession } from 'next-auth/react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { LogOut, BookOpen, LayoutDashboard, User, Sparkles, Users, MessageCircle, Gift, Film, Layers, GitBranch, Menu, X, DollarSign, Library } from 'lucide-react';
+import { LogOut, BookOpen, LayoutDashboard, User, Sparkles, Users, MessageCircle, Gift, Film, Layers, GitBranch, Menu, X, DollarSign, Library, Trophy } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
 const navLinks = [
@@ -14,6 +14,7 @@ const navLinks = [
   { href: '/director', label: 'Director', icon: Film, color: 'text-platinum-400' },
   { href: '/what-if', label: 'What If', icon: GitBranch, color: 'text-purple-400' },
   { href: '/workspace', label: 'Collab', icon: Layers, color: 'text-platinum-400' },
+  { href: '/challenges', label: 'Challenges', icon: Trophy, color: 'text-gold-400' },
   { href: '/friends', label: 'Friends', icon: MessageCircle, color: 'text-platinum-400' },
   { href: '/pricing', label: 'Pricing', icon: DollarSign, color: 'text-platinum-400' },
 ];

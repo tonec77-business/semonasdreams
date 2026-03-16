@@ -78,6 +78,9 @@ model User {
   referralsReceived    Referral[]           @relation("Referred")
   // Site Library - books user has added from public collection
   libraryBooks         UserLibrary[]
+  // Scene Remix & Challenges
+  sceneRemixes         SceneRemix[]
+  challengeSubmissions ChallengeSubmission[]
 }
 
 model Friendship {
@@ -203,6 +206,9 @@ model Project {
   usageRecords UsageRecord[]
   // Branching narrative link
   narrativeBranch NarrativeBranch?
+  // Scene Remix & Challenges
+  remixes              SceneRemix[]
+  challengeSubmissions ChallengeSubmission[]
 }
 
 model Scene {
@@ -221,6 +227,8 @@ model Scene {
   project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
   // Character references for consistency
   characterIds  String[]  @default([])
+  // Scene Remix
+  remixes       SceneRemix[]
 
   @@unique([projectId, orderIndex])
 }
@@ -692,6 +700,63 @@ model FamilyInvite {
 }
 
 // Referral system for paid rewards
+// Scene Remix - alternate versions of a scene with swapped characters/locations
+model SceneRemix {
+  id              String   @id @default(cuid())
+  sceneId         String
+  projectId       String
+  userId          String
+  remixPrompt     String   // User's description of what to change
+  imageUrl        String?
+  imagePath       String?
+  status          String   @default("pending") // pending, generating, completed, failed
+  createdAt       DateTime @default(now())
+
+  scene           Scene    @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  project         Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([sceneId])
+  @@index([userId])
+}
+
+// Author Challenges - weekly cinematic adaptation prompts
+model AuthorChallenge {
+  id              String   @id @default(cuid())
+  title           String
+  description     String   // The challenge prompt
+  bookGenre       String?  // Optional genre focus
+  difficulty      String   @default("intermediate") // beginner, intermediate, advanced
+  startsAt        DateTime
+  endsAt          DateTime
+  isActive        Boolean  @default(true)
+  bannerImageUrl  String?
+  createdAt       DateTime @default(now())
+
+  submissions     ChallengeSubmission[]
+
+  @@index([isActive])
+  @@index([startsAt])
+}
+
+model ChallengeSubmission {
+  id              String   @id @default(cuid())
+  challengeId     String
+  userId          String
+  projectId       String?  // Link to the project they created
+  comment         String?  // Optional creator's note
+  likes           Int      @default(0)
+  createdAt       DateTime @default(now())
+
+  challenge       AuthorChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project         Project?        @relation(fields: [projectId], references: [id], onDelete: SetNull)
+
+  @@unique([challengeId, userId])
+  @@index([challengeId])
+  @@index([userId])
+}
+
 model Referral {
   id              String    @id @default(cuid())
   referrerId      String    // User who referred

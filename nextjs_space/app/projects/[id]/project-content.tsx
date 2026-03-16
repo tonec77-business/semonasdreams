@@ -3,7 +3,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { Header } from '../../components/header';
-import { Loader2, Sparkles, Play, X, Download, ArrowLeft, CheckCircle, XCircle, RefreshCw, Film, Eye, Lock, Crown, Clock, Gift, Mic, Palette, Gauge, Layers, ChevronDown, ChevronUp, Settings2, Pencil, RotateCcw, ImageIcon } from 'lucide-react';
+import { Loader2, Sparkles, Play, X, Download, ArrowLeft, CheckCircle, XCircle, RefreshCw, Film, Eye, Lock, Crown, Clock, Gift, Mic, Palette, Gauge, Layers, ChevronDown, ChevronUp, Settings2, Pencil, RotateCcw, ImageIcon, Shuffle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { CloudBackground } from '../../components/cloud-background';
@@ -101,6 +101,12 @@ export function ProjectContent() {
   const [editNarration, setEditNarration] = useState('');
   const [savingScene, setSavingScene] = useState(false);
   const [regeneratingImage, setRegeneratingImage] = useState<string | null>(null);
+  // Scene Remix
+  const [remixSceneId, setRemixSceneId] = useState<string | null>(null);
+  const [remixPrompt, setRemixPrompt] = useState('');
+  const [remixing, setRemixing] = useState(false);
+  const [remixResults, setRemixResults] = useState<Record<string, { id: string; imageUrl: string; remixPrompt: string }[]>>({});
+  const [showRemixGallery, setShowRemixGallery] = useState<string | null>(null);
 
   const canDownload = DOWNLOAD_ALLOWED_PLANS.includes(userPlan.toLowerCase());
 
@@ -327,6 +333,47 @@ export function ProjectContent() {
       }
     } catch (err) { console.error(err); }
     setRegeneratingImage(null);
+  };
+
+  const handleRemixScene = async (sceneId: string) => {
+    if (!remixPrompt.trim() || remixing) return;
+    setRemixing(true);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/scenes/${sceneId}/remix`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ remixPrompt: remixPrompt.trim() }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        if (data.remix?.imageUrl) {
+          setRemixResults(prev => ({
+            ...prev,
+            [sceneId]: [{ id: data.remix.id, imageUrl: data.remix.imageUrl, remixPrompt: data.remix.remixPrompt }, ...(prev[sceneId] || [])],
+          }));
+          setShowRemixGallery(sceneId);
+        }
+        setRemixSceneId(null);
+        setRemixPrompt('');
+      } else {
+        const err = await res.json();
+        alert(err.error || 'Remix failed');
+      }
+    } catch (err) { console.error(err); }
+    setRemixing(false);
+  };
+
+  const loadRemixes = async (sceneId: string) => {
+    try {
+      const res = await fetch(`/api/projects/${projectId}/scenes/${sceneId}/remix`);
+      if (res.ok) {
+        const data = await res.json();
+        setRemixResults(prev => ({
+          ...prev,
+          [sceneId]: (data.remixes || []).filter((r: { status: string }) => r.status === 'completed').map((r: { id: string; imageUrl: string; remixPrompt: string }) => ({ id: r.id, imageUrl: r.imageUrl, remixPrompt: r.remixPrompt })),
+        }));
+      }
+    } catch (err) { console.error(err); }
   };
 
   const getStepLabel = (step: string) => {
@@ -868,16 +915,25 @@ export function ProjectContent() {
                                   </button>
                                 )}
                                 {isCompleted && (
-                                  <button
-                                    onClick={() => handleRegenerateImage(scene.id)}
-                                    disabled={regeneratingImage === scene.id}
-                                    className="w-10 h-10 rounded-full bg-gold-500/90 flex items-center justify-center hover:scale-110 transition-transform disabled:opacity-50"
-                                    title="Regenerate image"
-                                  >
-                                    {regeneratingImage === scene.id 
-                                      ? <Loader2 className="w-4 h-4 text-black animate-spin" />
-                                      : <ImageIcon className="w-4 h-4 text-black" />}
-                                  </button>
+                                  <>
+                                    <button
+                                      onClick={() => handleRegenerateImage(scene.id)}
+                                      disabled={regeneratingImage === scene.id}
+                                      className="w-10 h-10 rounded-full bg-gold-500/90 flex items-center justify-center hover:scale-110 transition-transform disabled:opacity-50"
+                                      title="Regenerate image"
+                                    >
+                                      {regeneratingImage === scene.id 
+                                        ? <Loader2 className="w-4 h-4 text-black animate-spin" />
+                                        : <ImageIcon className="w-4 h-4 text-black" />}
+                                    </button>
+                                    <button
+                                      onClick={() => { setRemixSceneId(scene.id); setRemixPrompt(''); }}
+                                      className="w-10 h-10 rounded-full bg-purple-500/90 flex items-center justify-center hover:scale-110 transition-transform"
+                                      title="Remix scene"
+                                    >
+                                      <Shuffle className="w-4 h-4 text-white" />
+                                    </button>
+                                  </>
                                 )}
                               </div>
                             </>
@@ -961,6 +1017,80 @@ export function ProjectContent() {
                               <Play className="w-4 h-4" /> Play Scene
                             </button>
                           )}
+
+                          {/* Remix Modal */}
+                          <AnimatePresence>
+                            {remixSceneId === scene.id && (
+                              <motion.div
+                                initial={{ opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: 'auto' }}
+                                exit={{ opacity: 0, height: 0 }}
+                                className="mt-3"
+                              >
+                                <div className="bg-purple-500/10 border border-purple-500/20 rounded-lg p-3 space-y-2">
+                                  <p className="text-xs text-purple-300 font-medium flex items-center gap-1.5"><Shuffle className="w-3 h-3" /> Scene Remix</p>
+                                  <textarea
+                                    value={remixPrompt}
+                                    onChange={e => setRemixPrompt(e.target.value)}
+                                    placeholder="e.g., Set this scene at sunset, change the mood to mysterious, add rain..."
+                                    rows={2}
+                                    className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-xs text-white resize-none focus:border-purple-400 focus:outline-none placeholder:text-platinum-600"
+                                  />
+                                  <div className="flex gap-2">
+                                    <button
+                                      onClick={() => handleRemixScene(scene.id)}
+                                      disabled={remixing || !remixPrompt.trim()}
+                                      className="px-3 py-1.5 rounded-lg bg-purple-500/20 text-purple-300 text-xs hover:bg-purple-500/30 transition-all disabled:opacity-50 flex items-center gap-1.5"
+                                    >
+                                      {remixing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Shuffle className="w-3 h-3" />}
+                                      {remixing ? 'Remixing...' : 'Generate Remix'}
+                                    </button>
+                                    <button
+                                      onClick={() => setRemixSceneId(null)}
+                                      className="px-3 py-1.5 rounded-lg bg-white/5 text-platinum-400 text-xs hover:bg-white/10 transition-all"
+                                    >
+                                      Cancel
+                                    </button>
+                                  </div>
+                                </div>
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
+
+                          {/* Remix Gallery Toggle */}
+                          {isCompleted && (
+                            <button
+                              onClick={() => {
+                                if (showRemixGallery === scene.id) { setShowRemixGallery(null); }
+                                else { setShowRemixGallery(scene.id); if (!remixResults[scene.id]) loadRemixes(scene.id); }
+                              }}
+                              className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs text-purple-400 hover:bg-purple-500/10 transition-all"
+                            >
+                              <Shuffle className="w-3 h-3" />
+                              {showRemixGallery === scene.id ? 'Hide Remixes' : 'View Remixes'}
+                            </button>
+                          )}
+
+                          {/* Remix Gallery */}
+                          <AnimatePresence>
+                            {showRemixGallery === scene.id && remixResults[scene.id]?.length > 0 && (
+                              <motion.div
+                                initial={{ opacity: 0, height: 0 }}
+                                animate={{ opacity: 1, height: 'auto' }}
+                                exit={{ opacity: 0, height: 0 }}
+                                className="mt-2 space-y-2"
+                              >
+                                {remixResults[scene.id].map(remix => (
+                                  <div key={remix.id} className="rounded-lg overflow-hidden border border-purple-500/20">
+                                    <img src={remix.imageUrl} alt={`Remix: ${remix.remixPrompt}`} className="w-full aspect-video object-cover" />
+                                    <div className="px-2.5 py-1.5 bg-purple-500/10">
+                                      <p className="text-[10px] text-purple-300 line-clamp-1">{remix.remixPrompt}</p>
+                                    </div>
+                                  </div>
+                                ))}
+                              </motion.div>
+                            )}
+                          </AnimatePresence>
                         </div>
                       </motion.div>
                     )) ?? []}
