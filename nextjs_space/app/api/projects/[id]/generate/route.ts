@@ -11,6 +11,20 @@ import { logUsage } from '@/lib/usage-tracking';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
+/** Run async tasks with limited concurrency */
+async function parallelLimit<T>(tasks: (() => Promise<T>)[], limit: number): Promise<T[]> {
+  const results: T[] = new Array(tasks.length);
+  let idx = 0;
+  async function worker() {
+    while (idx < tasks.length) {
+      const i = idx++;
+      results[i] = await tasks[i]();
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, () => worker()));
+  return results;
+}
+
 const LLM_API_URL = 'https://routellm.abacus.ai/v1/chat/completions';
 const FFMPEG_CREATE_URL = 'https://apps.abacus.ai/api/createRunFfmpegCommandRequest';
 const FFMPEG_STATUS_URL = 'https://apps.abacus.ai/api/getRunFfmpegCommandStatus';
@@ -144,16 +158,16 @@ Respond ONLY with valid JSON array:
 
         if (!scenesArray.length) throw new Error('No scenes generated');
 
-        // Log scene analysis usage
-        await logUsage({
+        // Fire-and-forget scene analysis usage log
+        logUsage({
           userId,
           projectId: params.id,
           operationType: 'scene_analysis',
           model: 'gpt-4.1-mini',
-          inputTokens: Math.round(project.chapterText?.length || 0 / 4), // rough estimate
+          inputTokens: Math.round(project.chapterText?.length || 0 / 4),
           outputTokens: Math.round(rawContent.length / 4),
           metadata: { sceneCount: scenesArray.length },
-        });
+        }).catch(() => {});
 
         // Delete old scenes and create new ones
         await prisma.scene.deleteMany({ where: { projectId: params.id } });
@@ -173,88 +187,70 @@ Respond ONLY with valid JSON array:
 
         await sendEvent(controller, { step: 'analyze', message: `Created ${createdScenes.length} scenes`, progress: 15 });
 
-        // ========== STEP 2: GENERATE IMAGES WITH CHARACTER CONSISTENCY ==========
+        // ========== STEP 2: GENERATE IMAGES IN PARALLEL (3 concurrent) ==========
         const totalScenes = createdScenes.length;
-        for (let i = 0; i < totalScenes; i++) {
-          const scene = createdScenes[i];
-          const progressPct = 15 + Math.round((i / totalScenes) * 35);
-          await sendEvent(controller, { step: 'images', message: `Generating image ${i + 1}/${totalScenes}...`, progress: progressPct });
+        let imagesCompleted = 0;
 
+        const imageTasks = createdScenes.map((scene, i) => async () => {
           // Build image prompt with character consistency and aesthetic style
           let imagePrompt = `Cinematic, high-quality illustration: ${scene.description}.`;
-          
-          // Apply aesthetic engine style if configured
           if (aestheticStylePrompt) {
             imagePrompt += ` VISUAL STYLE: ${aestheticStylePrompt}.`;
-            if (aestheticNegativePrompt) {
-              imagePrompt += ` AVOID: ${aestheticNegativePrompt}.`;
-            }
+            if (aestheticNegativePrompt) imagePrompt += ` AVOID: ${aestheticNegativePrompt}.`;
           } else {
             imagePrompt += ` Style: dramatic lighting, rich colors, film-like composition.`;
           }
-          
-          // Inject locked character descriptions for consistency
-          if (characterPromptSection) {
-            imagePrompt += characterPromptSection;
-          }
-          
-          const imgRes = await fetch(LLM_API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
-            body: JSON.stringify({
-              model: 'gpt-5.1',
-              modalities: ['image'],
-              messages: [{ role: 'user', content: imagePrompt }],
-              image_config: { size: '1792x1024', quality: 'hd' },
-            }),
-          });
+          if (characterPromptSection) imagePrompt += characterPromptSection;
 
-          if (imgRes.ok) {
-            const imgData = await imgRes.json();
-            // Handle multiple response formats from the API
-            let imageUrl = imgData?.choices?.[0]?.message?.image_urls?.[0] ?? null;
-            if (!imageUrl) {
-              // Try alternative response format: images[].image_url.url
-              imageUrl = imgData?.choices?.[0]?.message?.images?.[0]?.image_url?.url ?? null;
-            }
-            if (imageUrl) {
-              // If it's a base64 data URL, upload to S3 to get a public URL for FFmpeg
-              if (imageUrl.startsWith('data:')) {
-                try {
-                  const base64Data = imageUrl.split(',')[1] ?? '';
-                  const buffer = Buffer.from(base64Data, 'base64');
-                  const { uploadUrl, cloud_storage_path } = await generatePresignedUploadUrl(
-                    `scene_${params.id}_${i}.png`, 'image/png', true
-                  );
-                  await fetch(uploadUrl, {
-                    method: 'PUT',
-                    headers: { 'Content-Type': 'image/png', 'Content-Disposition': 'attachment' },
-                    body: buffer,
-                  });
-                  const publicUrl = await getFileUrl(cloud_storage_path, true);
-                  imageUrl = publicUrl;
-                } catch (uploadErr) {
-                  console.error(`Failed to upload scene ${i} image to S3:`, uploadErr);
-                }
-              }
-              await prisma.scene.update({ where: { id: scene.id }, data: { imageUrl } });
-              
-              // Log image generation usage
-              await logUsage({
-                userId,
-                projectId: params.id,
-                operationType: 'image_generation',
+          try {
+            const imgRes = await fetch(LLM_API_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
+              body: JSON.stringify({
                 model: 'gpt-5.1',
-                imageCount: 1,
-                metadata: { sceneIndex: i, quality: 'hd', size: '1792x1024' },
-              });
-            }
-          } else {
-            console.error(`Image generation failed for scene ${i}:`, await imgRes.text().catch(() => 'unknown'));
-          }
-          await new Promise((r) => setTimeout(r, 1000));
-        }
+                modalities: ['image'],
+                messages: [{ role: 'user', content: imagePrompt }],
+                image_config: { size: '1792x1024', quality: 'hd' },
+              }),
+            });
 
+            if (imgRes.ok) {
+              const imgData = await imgRes.json();
+              let imageUrl = imgData?.choices?.[0]?.message?.image_urls?.[0] ?? null;
+              if (!imageUrl) imageUrl = imgData?.choices?.[0]?.message?.images?.[0]?.image_url?.url ?? null;
+              if (imageUrl) {
+                if (imageUrl.startsWith('data:')) {
+                  try {
+                    const base64Data = imageUrl.split(',')[1] ?? '';
+                    const buffer = Buffer.from(base64Data, 'base64');
+                    const { uploadUrl, cloud_storage_path } = await generatePresignedUploadUrl(
+                      `scene_${params.id}_${i}.png`, 'image/png', true
+                    );
+                    await fetch(uploadUrl, {
+                      method: 'PUT',
+                      headers: { 'Content-Type': 'image/png', 'Content-Disposition': 'attachment' },
+                      body: buffer,
+                    });
+                    imageUrl = await getFileUrl(cloud_storage_path, true);
+                  } catch (uploadErr) {
+                    console.error(`Failed to upload scene ${i} image to S3:`, uploadErr);
+                  }
+                }
+                await prisma.scene.update({ where: { id: scene.id }, data: { imageUrl } });
+                // Fire-and-forget usage log
+                logUsage({ userId, projectId: params.id, operationType: 'image_generation', model: 'gpt-5.1', imageCount: 1, metadata: { sceneIndex: i, quality: 'hd', size: '1792x1024' } }).catch(() => {});
+              }
+            } else {
+              console.error(`Image generation failed for scene ${i}:`, await imgRes.text().catch(() => 'unknown'));
+            }
+          } catch (err) {
+            console.error(`Image generation error for scene ${i}:`, err);
+          }
+          imagesCompleted++;
+          sendEvent(controller, { step: 'images', message: `Generated image ${imagesCompleted}/${totalScenes}...`, progress: 15 + Math.round((imagesCompleted / totalScenes) * 35) });
+        });
+
+        await parallelLimit(imageTasks, 3);
         await sendEvent(controller, { step: 'images', message: 'All images generated', progress: 50 });
 
         // ========== STEP 3: GENERATE AUDIO (Edge TTS with Custom Voice) ==========
@@ -279,13 +275,10 @@ Respond ONLY with valid JSON array:
         }
         
         const updatedScenes = await prisma.scene.findMany({ where: { projectId: params.id }, orderBy: { orderIndex: 'asc' } });
+        let audioCompleted = 0;
 
-        for (let i = 0; i < updatedScenes.length; i++) {
-          const scene = updatedScenes[i];
-          const progressPct = 50 + Math.round((i / updatedScenes.length) * 25);
-          await sendEvent(controller, { step: 'audio', message: `Generating narration ${i + 1}/${updatedScenes.length}...`, progress: progressPct });
-
-          if (!scene.narrationText) continue;
+        const audioTasks = updatedScenes.map((scene, i) => async () => {
+          if (!scene.narrationText) { audioCompleted++; return; }
           try {
             const tts = new MsEdgeTTS();
             await tts.setMetadata(selectedVoice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
@@ -310,25 +303,19 @@ Respond ONLY with valid JSON array:
               await fetch(uploadUrl, { method: 'PUT', headers: uploadHeaders, body: buffer });
               const audioUrl = await getFileUrl(cloud_storage_path, true);
               await prisma.scene.update({ where: { id: scene.id }, data: { audioUrl } });
-              
-              // Log TTS usage (free via Edge TTS)
-              const audioDurationSec = buffer.length / (48000 / 8); // rough estimate: 48kbps mono
-              await logUsage({
-                userId,
-                projectId: params.id,
-                operationType: 'tts',
-                model: 'msedge-tts',
-                audioDuration: audioDurationSec,
-                metadata: { sceneIndex: i, voice: selectedVoice },
-              });
+              // Fire-and-forget usage log
+              const audioDurationSec = buffer.length / (48000 / 8);
+              logUsage({ userId, projectId: params.id, operationType: 'tts', model: 'msedge-tts', audioDuration: audioDurationSec, metadata: { sceneIndex: i, voice: selectedVoice } }).catch(() => {});
             }
           } catch (ttsErr) {
             console.error(`TTS generation failed for scene ${i}:`, ttsErr);
-            await sendEvent(controller, { step: 'audio', message: `Warning: Audio for scene ${i + 1} could not be generated, will use silence`, progress: 50 + Math.round((i / updatedScenes.length) * 25) });
+            sendEvent(controller, { step: 'audio', message: `Warning: Audio for scene ${i + 1} could not be generated, will use silence`, progress: 50 + Math.round((audioCompleted / updatedScenes.length) * 25) });
           }
-          await new Promise((r) => setTimeout(r, 300));
-        }
+          audioCompleted++;
+          sendEvent(controller, { step: 'audio', message: `Generated narration ${audioCompleted}/${updatedScenes.length}...`, progress: 50 + Math.round((audioCompleted / updatedScenes.length) * 25) });
+        });
 
+        await parallelLimit(audioTasks, 3);
         await sendEvent(controller, { step: 'audio', message: 'All narration generated', progress: 75 });
 
         // ========== STEP 4: ASSEMBLE VIDEO ==========
@@ -478,18 +465,14 @@ Respond ONLY with valid JSON array:
           data: { status: 'completed', videoUrl, thumbnailUrl: thumbUrl },
         });
 
-        // Log video assembly usage (free via Abacus FFmpeg API)
-        await logUsage({
+        // Fire-and-forget video assembly usage log
+        logUsage({
           userId,
           projectId: params.id,
           operationType: 'video_assembly',
           model: 'ffmpeg-api',
-          metadata: { 
-            sceneCount: validScenes.length, 
-            quality: videoQuality,
-            hasAudio: scenesWithAudio.length > 0,
-          },
-        });
+          metadata: { sceneCount: validScenes.length, quality: videoQuality, hasAudio: scenesWithAudio.length > 0 },
+        }).catch(() => {});
 
         // If the book doesn't have a master video yet, set this as the master
         if (project.bookId) {

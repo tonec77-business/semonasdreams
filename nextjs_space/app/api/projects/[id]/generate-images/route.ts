@@ -4,6 +4,19 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
 
+async function parallelLimit<T>(tasks: (() => Promise<T>)[], limit: number): Promise<T[]> {
+  const results: T[] = new Array(tasks.length);
+  let idx = 0;
+  async function worker() {
+    while (idx < tasks.length) {
+      const i = idx++;
+      results[i] = await tasks[i]();
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, () => worker()));
+  return results;
+}
+
 export async function POST(request: Request, { params }: { params: { id: string } }) {
   try {
     const session = await getServerSession(authOptions);
@@ -22,14 +35,15 @@ export async function POST(request: Request, { params }: { params: { id: string 
 
     const stream = new ReadableStream({
       async start(controller) {
+        function safeSend(data: Record<string, unknown>) {
+          try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`)); } catch { /* closed */ }
+        }
         try {
-          for (let i = 0; i < scenes.length; i++) {
-            const scene = scenes[i];
-            if (!scene) continue;
-            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'processing', current: i + 1, total: scenes.length, message: `Generating image ${i + 1}/${scenes.length}: ${scene?.title ?? ''}` })}\n\n`));
+          let completed = 0;
 
+          const tasks = scenes.filter(s => !!s).map((scene, i) => async () => {
             try {
-              const imgRes = await fetch('https://apps.abacus.ai/v1/chat/completions', {
+              const imgRes = await fetch('https://routellm.abacus.ai/v1/chat/completions', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
                 body: JSON.stringify({
@@ -51,15 +65,14 @@ export async function POST(request: Request, { params }: { params: { id: string 
             } catch (imgErr) {
               console.error(`Image gen error for scene ${i}:`, imgErr);
             }
+            completed++;
+            safeSend({ status: 'processing', current: completed, total: scenes.length, message: `Generated image ${completed}/${scenes.length}: ${scene?.title ?? ''}` });
+          });
 
-            // Small delay between generations
-            if (i < scenes.length - 1) {
-              await new Promise(r => setTimeout(r, 1000));
-            }
-          }
+          await parallelLimit(tasks, 3);
 
           await prisma.project.update({ where: { id: params.id }, data: { status: 'images_ready' } });
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'completed', message: 'All images generated!' })}\n\n`));
+          safeSend({ status: 'completed', message: 'All images generated!' });
         } catch (err) {
           console.error('Image gen stream error:', err);
           await prisma.project.update({ where: { id: params.id }, data: { status: 'failed', errorMessage: 'Image generation failed' } });

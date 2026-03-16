@@ -6,6 +6,19 @@ import { prisma } from '@/lib/prisma';
 import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
 import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 
+async function parallelLimit<T>(tasks: (() => Promise<T>)[], limit: number): Promise<T[]> {
+  const results: T[] = new Array(tasks.length);
+  let idx = 0;
+  async function worker() {
+    while (idx < tasks.length) {
+      const i = idx++;
+      results[i] = await tasks[i]();
+    }
+  }
+  await Promise.all(Array.from({ length: Math.min(limit, tasks.length) }, () => worker()));
+  return results;
+}
+
 export async function POST(request: Request, { params }: { params: { id: string } }) {
   try {
     const session = await getServerSession(authOptions);
@@ -32,12 +45,13 @@ export async function POST(request: Request, { params }: { params: { id: string 
 
     const stream = new ReadableStream({
       async start(controller) {
+        function safeSend(data: Record<string, unknown>) {
+          try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`)); } catch { /* closed */ }
+        }
         try {
-          for (let i = 0; i < scenes.length; i++) {
-            const scene = scenes[i];
-            if (!scene) continue;
-            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'processing', current: i + 1, total: scenes.length, message: `Generating narration ${i + 1}/${scenes.length}` })}\n\n`));
+          let completed = 0;
 
+          const tasks = scenes.filter(s => !!s).map((scene, i) => async () => {
             try {
               const text = scene?.narrationText ?? scene?.description ?? 'A scene from the story.';
               const tts = new MsEdgeTTS();
@@ -67,14 +81,14 @@ export async function POST(request: Request, { params }: { params: { id: string 
             } catch (audioErr) {
               console.error(`Audio gen error for scene ${i}:`, audioErr);
             }
+            completed++;
+            safeSend({ status: 'processing', current: completed, total: scenes.length, message: `Generated narration ${completed}/${scenes.length}` });
+          });
 
-            if (i < scenes.length - 1) {
-              await new Promise(r => setTimeout(r, 500));
-            }
-          }
+          await parallelLimit(tasks, 3);
 
           await prisma.project.update({ where: { id: params.id }, data: { status: 'audio_ready' } });
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'completed', message: 'All narration generated!' })}\n\n`));
+          safeSend({ status: 'completed', message: 'All narration generated!' });
         } catch (err) {
           console.error('Audio gen stream error:', err);
           await prisma.project.update({ where: { id: params.id }, data: { status: 'failed', errorMessage: 'Audio generation failed' } });
