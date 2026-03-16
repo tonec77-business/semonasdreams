@@ -9,8 +9,20 @@ export async function GET(request: Request, { params }: { params: { id: string }
     const session = await getServerSession(authOptions);
     if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const userId = (session.user as { id?: string })?.id;
-    const book = await prisma.book.findFirst({ where: { id: params?.id, userId } });
+    if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+    const book = await prisma.book.findFirst({ where: { id: params?.id } });
     if (!book) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+
+    // Allow access if: user owns the book, or it's a public book in their library
+    if (book.userId !== userId) {
+      if (!book.isPublic) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+      const inLibrary = await prisma.userLibrary.findUnique({
+        where: { userId_bookId: { userId, bookId: book.id } },
+      });
+      if (!inLibrary) return NextResponse.json({ error: 'Not found' }, { status: 404 });
+    }
+
     return NextResponse.json({ book });
   } catch (err: unknown) {
     console.error(err);

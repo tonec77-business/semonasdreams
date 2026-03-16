@@ -76,6 +76,8 @@ model User {
   savedAvatars         SavedAvatar[]
   referralsSent        Referral[]           @relation("Referrer")
   referralsReceived    Referral[]           @relation("Referred")
+  // Site Library - books user has added from public collection
+  libraryBooks         UserLibrary[]
 }
 
 model Friendship {
@@ -163,6 +165,7 @@ model Book {
   workspaces        Workspace[]
   plotPoints        PlotPoint[]
   chapterDrops      ChapterDrop[]
+  libraryUsers      UserLibrary[]
 }
 
 model Project {
@@ -641,6 +644,24 @@ model SavedAvatar {
   user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   
   @@index([userId])
+}
+
+// ==========================================
+// USER LIBRARY (site library add-to-profile)
+// ==========================================
+
+model UserLibrary {
+  id        String   @id @default(cuid())
+  userId    String
+  bookId    String
+  addedAt   DateTime @default(now())
+  
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  
+  @@unique([userId, bookId])
+  @@index([userId])
+  @@index([bookId])
 }
 
 // Referral system for paid rewards

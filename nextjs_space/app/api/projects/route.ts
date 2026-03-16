@@ -30,14 +30,18 @@ export async function POST(request: Request) {
     const { bookId, chapterIndex, chapterTitle, chapterText, voiceStyle, title, voiceConfig, aestheticEngine } = await request.json();
     if (!bookId || chapterText === undefined) return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
     
-    // Check if book exists - allow access to public books or user's own books
-    const book = await prisma.book.findFirst({ 
-      where: { 
-        id: bookId, 
-        OR: [{ userId }, { isPublic: true }] 
-      } 
-    });
+    // Check if book exists
+    const book = await prisma.book.findFirst({ where: { id: bookId } });
     if (!book) return NextResponse.json({ error: 'Book not found' }, { status: 404 });
+
+    // Access check: user owns book OR it's a public book in their library
+    if (book.userId !== userId) {
+      if (!book.isPublic) return NextResponse.json({ error: 'Book not found' }, { status: 404 });
+      const inLibrary = await prisma.userLibrary.findUnique({
+        where: { userId_bookId: { userId, bookId: book.id } },
+      });
+      if (!inLibrary) return NextResponse.json({ error: 'Add this book to your library first' }, { status: 403 });
+    }
     
     // Check if user is allowed to create their own version
     if (book.allowUserVideos === false && book.userId !== userId) {

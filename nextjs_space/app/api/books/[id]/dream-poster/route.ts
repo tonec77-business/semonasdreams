@@ -2,6 +2,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
+import { userCanAccessBook } from '@/lib/book-access';
 
 export const dynamic = 'force-dynamic';
 
@@ -13,8 +14,11 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     const user = await prisma.user.findUnique({ where: { email: session.user.email } });
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
+    const accessBook = await userCanAccessBook(user.id, params.id);
+    if (!accessBook) return NextResponse.json({ error: 'Book not found' }, { status: 404 });
+
     const book = await prisma.book.findFirst({
-      where: { id: params.id, userId: user.id },
+      where: { id: params.id },
       select: { id: true, title: true, author: true, genre: true, description: true, extractedText: true, posterUrl: true, posterPrompt: true, characters: { select: { name: true, faceDescription: true } } },
     });
     if (!book) return NextResponse.json({ error: 'Book not found' }, { status: 404 });
@@ -103,8 +107,11 @@ export async function GET(req: Request, { params }: { params: { id: string } }) 
     const user = await prisma.user.findUnique({ where: { email: session.user.email } });
     if (!user) return NextResponse.json({ error: 'User not found' }, { status: 404 });
 
+    const accessCheck = await userCanAccessBook(user.id, params.id);
+    if (!accessCheck) return NextResponse.json({ error: 'Book not found' }, { status: 404 });
+
     const book = await prisma.book.findFirst({
-      where: { id: params.id, userId: user.id },
+      where: { id: params.id },
       select: { posterUrl: true, posterPrompt: true },
     });
     if (!book) return NextResponse.json({ error: 'Book not found' }, { status: 404 });

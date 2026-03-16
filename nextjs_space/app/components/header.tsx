@@ -2,12 +2,13 @@
 import { signOut, useSession } from 'next-auth/react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { LogOut, BookOpen, LayoutDashboard, User, Sparkles, Users, MessageCircle, Gift, Film, Layers, GitBranch, Menu, X, DollarSign } from 'lucide-react';
+import { LogOut, BookOpen, LayoutDashboard, User, Sparkles, Users, MessageCircle, Gift, Film, Layers, GitBranch, Menu, X, DollarSign, Library } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
 const navLinks = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, color: 'text-platinum-400' },
   { href: '/books', label: 'My Books', icon: BookOpen, color: 'text-platinum-400' },
+  { href: '/site-library', label: 'Site Library', icon: Library, color: 'text-purple-400' },
   { href: '/book-club', label: 'Book Club', icon: Users, color: 'text-platinum-400' },
   { href: '/create', label: 'Create', icon: Sparkles, color: 'text-gold-400' },
   { href: '/director', label: 'Director', icon: Film, color: 'text-platinum-400' },

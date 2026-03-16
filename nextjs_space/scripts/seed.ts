@@ -181,6 +181,24 @@ async function main() {
     console.log('Public domain classics seeded');
   }
 
+  // ═══════════════════════════════════════════════════════════════
+  // AUTO-ADD PUBLIC BOOKS TO ALL EXISTING USERS' LIBRARIES
+  // (migration: ensures existing users don't lose access)
+  // ═══════════════════════════════════════════════════════════════
+  const allPublicBooks = await prisma.book.findMany({ where: { isPublic: true }, select: { id: true } });
+  const allUsers = await prisma.user.findMany({ select: { id: true } });
+  
+  for (const user of allUsers) {
+    for (const book of allPublicBooks) {
+      await prisma.userLibrary.upsert({
+        where: { userId_bookId: { userId: user.id, bookId: book.id } },
+        update: {},
+        create: { userId: user.id, bookId: book.id },
+      });
+    }
+  }
+  console.log(`Auto-added ${allPublicBooks.length} public books to ${allUsers.length} users' libraries`);
+
   console.log('Seeded users successfully');
 }
 

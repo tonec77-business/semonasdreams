@@ -3,7 +3,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import { Header } from '../components/header';
-import { BookOpen, Upload, Trash2, Loader2, FileText, ChevronRight, AlertTriangle, CheckSquare, Film, Play } from 'lucide-react';
+import { BookOpen, Upload, Trash2, Loader2, FileText, ChevronRight, AlertTriangle, CheckSquare, Film, Play, Library } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { CloudBackground } from '../components/cloud-background';
 import { HummingbirdBackground } from '../components/hummingbird-bg';
@@ -150,6 +150,17 @@ export function BooksContent() {
               <><Upload className="w-10 h-10 text-platinum-600 mb-3" /><p className="text-platinum-400">Drop your book or click to browse</p><p className="text-sm text-platinum-600 mt-1">PDF, TXT, EPUB • Max 100MB</p></>
             )}
           </label>
+        </div>
+
+        {/* Site Library CTA */}
+        <div className="flex items-center gap-3 p-4 mb-8 rounded-xl bg-purple-500/5 border border-purple-500/10">
+          <Library className="w-5 h-5 text-purple-400 flex-shrink-0" />
+          <p className="text-sm text-platinum-400 flex-1">
+            Looking for free classics? Browse the <strong className="text-purple-300">Site Library</strong> and add public domain books to your collection.
+          </p>
+          <button onClick={() => router.push('/site-library')} className="flex-shrink-0 px-4 py-2 rounded-lg bg-purple-500/10 text-purple-300 hover:bg-purple-500/20 text-sm font-medium transition-all">
+            Browse
+          </button>
         </div>
 
         {/* Book List */}
