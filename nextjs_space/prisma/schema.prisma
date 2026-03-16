@@ -55,6 +55,8 @@ model User {
   // Credit & Usage tracking
   usageRecords         UsageRecord[]
   creditTransactions   CreditTransaction[]
+  // Branching narratives
+  narrativeBranches    NarrativeBranch[]
 }
 
 model Friendship {
@@ -133,6 +135,7 @@ model Book {
   projects          Project[]
   characters        Character[]
   workspaces        Workspace[]
+  plotPoints        PlotPoint[]
 }
 
 model Project {
@@ -160,6 +163,8 @@ model Project {
   // Cost tracking
   totalCost    Int      @default(0)  // total cost in cents
   usageRecords UsageRecord[]
+  // Branching narrative link
+  narrativeBranch NarrativeBranch?
 }
 
 model Scene {
@@ -453,4 +458,75 @@ model PricingTier {
   isActive      Boolean  @default(true)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @updatedAt
+}
+
+// ==========================================
+// BRANCHING NARRATIVE SYSTEM ("What If")
+// ==========================================
+
+// Key plot points identified in a book chapter where story can diverge
+model PlotPoint {
+  id            String   @id @default(cuid())
+  bookId        String
+  chapterIndex  Int
+  
+  // Position and context
+  orderIndex    Int      // Order within chapter
+  title         String   // "The Hero's Decision"
+  description   String   // Brief description of the moment
+  originalText  String   // The actual text passage
+  
+  // Decision context
+  decisionType  String   // 'choice', 'conflict', 'revelation', 'turning_point'
+  stakesLevel   String   @default("medium") // 'low', 'medium', 'high', 'critical'
+  
+  // AI-generated alternatives
+  alternatives  String[] @default([]) // JSON array of alternative paths
+  
+  isActive      Boolean  @default(true)
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  book          Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  branches      NarrativeBranch[]
+  
+  @@unique([bookId, chapterIndex, orderIndex])
+  @@index([bookId, chapterIndex])
+}
+
+// A specific "What If" branch from a plot point
+model NarrativeBranch {
+  id            String   @id @default(cuid())
+  plotPointId   String
+  userId        String
+  
+  // Branch definition
+  title         String   // "What if the hero chose to flee?"
+  premise       String   // The alternative scenario description
+  
+  // Rewritten content
+  rewrittenText String?  // LLM-generated alternative narrative
+  scenes        String?  // JSON array of scene data for this branch
+  
+  // Branch metadata
+  status        String   @default("draft") // 'draft', 'generating', 'ready', 'video_ready'
+  
+  // Video generation (uses existing pipeline)
+  projectId     String?  @unique // Links to generated video project
+  videoUrl      String?
+  thumbnailUrl  String?
+  
+  // Ratings and engagement
+  likes         Int      @default(0)
+  views         Int      @default(0)
+  
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @updatedAt
+  
+  plotPoint     PlotPoint @relation(fields: [plotPointId], references: [id], onDelete: Cascade)
+  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  project       Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  
+  @@index([plotPointId])
+  @@index([userId])
 }
