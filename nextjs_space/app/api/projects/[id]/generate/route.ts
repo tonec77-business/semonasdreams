@@ -9,7 +9,8 @@ export const maxDuration = 300;
 
 const LLM_API_URL = 'https://routellm.abacus.ai/v1/chat/completions';
 const TTS_API_URL = 'https://routellm.abacus.ai/v1/audio/speech';
-const FFMPEG_API_URL = process.env.FFMPEG_API_URL ?? '';
+const FFMPEG_CREATE_URL = 'https://apps.abacus.ai/api/createRunFfmpegCommandRequest';
+const FFMPEG_STATUS_URL = 'https://apps.abacus.ai/api/getRunFfmpegCommandStatus';
 
 function sendEvent(controller: ReadableStreamDefaultController, data: Record<string, unknown>) {
   try {
@@ -183,9 +184,22 @@ Respond ONLY with valid JSON array:
 
           if (ttsRes.ok) {
             const audioBuffer = await ttsRes.arrayBuffer();
-            const base64 = Buffer.from(audioBuffer).toString('base64');
-            const audioUrl = `data:audio/mpeg;base64,${base64}`;
-            await prisma.scene.update({ where: { id: scene.id }, data: { audioUrl } });
+            const buffer = Buffer.from(audioBuffer);
+            // Upload audio to S3 for a public URL (FFmpeg needs accessible URLs)
+            try {
+              const { uploadUrl, cloud_storage_path } = await generatePresignedUploadUrl(
+                `audio_${params.id}_${i}.mp3`, 'audio/mpeg', true
+              );
+              await fetch(uploadUrl, {
+                method: 'PUT',
+                headers: { 'Content-Type': 'audio/mpeg', 'Content-Disposition': 'attachment' },
+                body: buffer,
+              });
+              const audioUrl = await getFileUrl(cloud_storage_path, true);
+              await prisma.scene.update({ where: { id: scene.id }, data: { audioUrl } });
+            } catch (uploadErr) {
+              console.error(`Failed to upload audio for scene ${i}:`, uploadErr);
+            }
           }
           await new Promise((r) => setTimeout(r, 300));
         }
@@ -200,49 +214,90 @@ Respond ONLY with valid JSON array:
 
         if (validScenes.length === 0) throw new Error('No valid scenes for video');
 
-        // Build FFmpeg command
-        const inputs: Record<string, string> = {};
-        let filterComplex = '';
-        let concatInputs = '';
+        // Build FFmpeg command with images and audio
+        const inputFiles: Record<string, string> = {};
+        const duration = 8; // seconds per scene
+        const inputParts: string[] = [];
+        const filterParts: string[] = [];
 
+        // Collect scenes that have audio (public URLs, not data: URIs)
+        const scenesWithAudio = validScenes.filter(s => s.audioUrl && !s.audioUrl.startsWith('data:'));
+        const allHaveAudio = scenesWithAudio.length === validScenes.length;
+
+        let streamIdx = 0;
         for (let i = 0; i < validScenes.length; i++) {
-          inputs[`in_img${i}`] = validScenes[i].imageUrl!;
-          filterComplex += `[${i}:v]scale=1920:1080:force_original_aspect_ratio=decrease,pad=1920:1080:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=30,format=yuv420p[v${i}];`;
-          concatInputs += `[v${i}]`;
+          const scene = validScenes[i];
+          inputFiles[`in_img${i}`] = scene.imageUrl!;
+          inputParts.push(`-loop 1 -t ${duration} -i {{in_img${i}}}`);
+          filterParts.push(`[${streamIdx}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fade=t=in:st=0:d=1,fade=t=out:st=${duration - 1}:d=1[v${i}]`);
+          streamIdx++;
         }
-        filterComplex += `${concatInputs}concat=n=${validScenes.length}:v=1:a=0[outv]`;
 
-        const inputArgs = Object.keys(inputs).map((k, i) => `-loop 1 -t 5 -i {{${k}}}`).join(' ');
-        const ffmpegCommand = `${inputArgs} -filter_complex "${filterComplex}" -map "[outv]" -c:v libx264 -preset fast -crf 23 -pix_fmt yuv420p -t ${validScenes.length * 5} {{out_video}}`;
+        // If all scenes have audio, add audio tracks
+        if (allHaveAudio) {
+          for (let i = 0; i < validScenes.length; i++) {
+            inputFiles[`in_aud${i}`] = validScenes[i].audioUrl!;
+            inputParts.push(`-i {{in_aud${i}}}`);
+          }
+        }
 
-        const ffmpegRes = await fetch(FFMPEG_API_URL, {
+        const videoConcatInputs = validScenes.map((_, i) => `[v${i}]`).join('');
+
+        let filterComplex: string;
+        let mapArgs: string;
+        if (allHaveAudio) {
+          const audioFilters = validScenes.map((_, i) => `[${validScenes.length + i}:a]apad=whole_dur=${duration},atrim=0:${duration}[a${i}]`).join('; ');
+          const audioConcatInputs = validScenes.map((_, i) => `[a${i}]`).join('');
+          filterComplex = filterParts.join('; ') + '; ' + audioFilters +
+            `; ${videoConcatInputs}concat=n=${validScenes.length}:v=1:a=0[outv]; ${audioConcatInputs}concat=n=${validScenes.length}:v=0:a=1[outa]`;
+          mapArgs = '-map "[outv]" -map "[outa]" -c:v libx264 -c:a aac -b:a 192k';
+        } else {
+          filterComplex = filterParts.join('; ') +
+            `; ${videoConcatInputs}concat=n=${validScenes.length}:v=1:a=0[outv]`;
+          mapArgs = '-map "[outv]" -c:v libx264';
+        }
+
+        const ffmpegCommand = `${inputParts.join(' ')} -filter_complex "${filterComplex}" ${mapArgs} -pix_fmt yuv420p -r 24 -preset fast -crf 23 -movflags +faststart {{out_video}}`;
+
+        const ffmpegRes = await fetch(FFMPEG_CREATE_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ ffmpeg_command: ffmpegCommand, inputs, outputs: { out_video: 'video.mp4' } }),
+          body: JSON.stringify({
+            deployment_token: process.env.ABACUSAI_API_KEY,
+            input_files: inputFiles,
+            output_files: { out_video: 'video.mp4' },
+            ffmpeg_command: ffmpegCommand,
+            max_command_run_seconds: 600,
+          }),
         });
 
-        if (!ffmpegRes.ok) throw new Error('FFmpeg API error');
+        if (!ffmpegRes.ok) throw new Error('Failed to create FFmpeg request');
         const ffmpegData = await ffmpegRes.json();
-        const taskId = ffmpegData?.task_id;
+        const requestId = ffmpegData?.request_id;
 
-        if (!taskId) throw new Error('No task ID from FFmpeg');
+        if (!requestId) throw new Error('No request ID from FFmpeg');
 
         // Poll for completion
         let videoUrl = '';
-        for (let attempt = 0; attempt < 60; attempt++) {
-          await new Promise((r) => setTimeout(r, 3000));
-          const statusRes = await fetch(`${FFMPEG_API_URL}/status/${taskId}`);
-          if (!statusRes.ok) continue;
-          const statusData = await statusRes.json();
+        for (let attempt = 0; attempt < 300; attempt++) {
+          await new Promise((r) => setTimeout(r, 2000));
 
-          if (statusData.status === 'completed') {
-            videoUrl = statusData.output_urls?.out_video ?? '';
+          const statusRes = await fetch(FFMPEG_STATUS_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ request_id: requestId, deployment_token: process.env.ABACUSAI_API_KEY }),
+          });
+          const statusData = await statusRes.json();
+          const status = statusData?.status ?? 'FAILED';
+
+          if (status === 'SUCCESS') {
+            videoUrl = statusData?.result?.result?.out_video ?? '';
             break;
-          } else if (statusData.status === 'failed') {
-            throw new Error('Video assembly failed');
+          } else if (status === 'FAILED') {
+            throw new Error(statusData?.result?.error ?? 'Video assembly failed');
           }
 
-          await sendEvent(controller, { step: 'video', message: `Assembling video... (${Math.min(80 + attempt, 95)}%)`, progress: Math.min(80 + attempt, 95) });
+          await sendEvent(controller, { step: 'video', message: `Assembling video... (${Math.min(80 + Math.round((attempt / 60) * 15), 95)}%)`, progress: Math.min(80 + Math.round((attempt / 60) * 15), 95) });
         }
 
         if (!videoUrl) throw new Error('Video assembly timed out');

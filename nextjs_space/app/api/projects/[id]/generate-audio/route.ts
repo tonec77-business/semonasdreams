@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
+import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
 
 export async function POST(request: Request, { params }: { params: { id: string } }) {
   try {
@@ -37,7 +38,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
             controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'processing', current: i + 1, total: scenes.length, message: `Generating narration ${i + 1}/${scenes.length}` })}\n\n`));
 
             try {
-              const ttsRes = await fetch('https://apps.abacus.ai/v1/audio/speech', {
+              const ttsRes = await fetch('https://routellm.abacus.ai/v1/audio/speech', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
                 body: JSON.stringify({
@@ -48,10 +49,18 @@ export async function POST(request: Request, { params }: { params: { id: string 
               });
 
               if (ttsRes.ok) {
-                // Get audio as base64 data URL
                 const audioBuffer = await ttsRes.arrayBuffer();
-                const base64 = Buffer.from(audioBuffer).toString('base64');
-                const audioUrl = `data:audio/mpeg;base64,${base64}`;
+                const buffer = Buffer.from(audioBuffer);
+                // Upload to S3 for a public URL
+                const { uploadUrl, cloud_storage_path } = await generatePresignedUploadUrl(
+                  `audio_${params.id}_${i}.mp3`, 'audio/mpeg', true
+                );
+                await fetch(uploadUrl, {
+                  method: 'PUT',
+                  headers: { 'Content-Type': 'audio/mpeg', 'Content-Disposition': 'attachment' },
+                  body: buffer,
+                });
+                const audioUrl = await getFileUrl(cloud_storage_path, true);
                 await prisma.scene.update({ where: { id: scene.id }, data: { audioUrl } });
               }
             } catch (audioErr) {
