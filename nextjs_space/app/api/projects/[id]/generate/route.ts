@@ -29,8 +29,7 @@ const LLM_API_URL = 'https://routellm.abacus.ai/v1/chat/completions';
 const FFMPEG_CREATE_URL = 'https://apps.abacus.ai/api/createRunFfmpegCommandRequest';
 const FFMPEG_STATUS_URL = 'https://apps.abacus.ai/api/getRunFfmpegCommandStatus';
 
-// Paid subscription plans that get cinematic video quality
-const PAID_PLANS = ['visionary', 'creator', 'pro', 'premium', 'enterprise'];
+import { getUserAccess } from '@/lib/access';
 
 function sendEvent(controller: ReadableStreamDefaultController, data: Record<string, unknown>) {
   try {
@@ -59,15 +58,10 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 });
   }
 
-  // Get user subscription info (include VIP status)
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { subscriptionPlan: true, subscriptionStatus: true, isVIP: true, vipType: true },
-  });
-
-  const isVIP = user?.isVIP === true;
-  const hasPaidPlan = user && PAID_PLANS.includes(user.subscriptionPlan?.toLowerCase() || '');
-  const isPaidUser = hasPaidPlan || isVIP;
+  // Get user access level (admin/VIP get full access)
+  const access = await getUserAccess(userId);
+  const isVIP = access.isVIP || access.isAdmin;
+  const isPaidUser = access.isPaidUser;
   const videoQuality = isPaidUser ? 'cinematic' : 'slideshow';
 
   const project = await prisma.project.findFirst({

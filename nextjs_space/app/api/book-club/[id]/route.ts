@@ -31,13 +31,11 @@ export async function GET(
     if (session?.user) {
       const userId = (session.user as { id?: string })?.id;
       if (userId) {
-        const user = await prisma.user.findUnique({
-          where: { id: userId },
-          select: { subscriptionPlan: true },
-        });
-        userPlan = user?.subscriptionPlan || 'dreamer';
-        // Any paid plan can contribute (not dreamer/free)
-        canContribute = !['dreamer', 'free'].includes(userPlan.toLowerCase());
+        const { getUserAccess } = await import('@/lib/access');
+        const access = await getUserAccess(userId);
+        userPlan = access.subscriptionPlan;
+        // Any paid plan, admin, or VIP can contribute
+        canContribute = access.isPaidUser;
       }
     }
 

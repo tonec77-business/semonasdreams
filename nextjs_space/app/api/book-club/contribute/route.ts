@@ -5,7 +5,7 @@ import { prisma } from '@/lib/prisma';
 
 export const dynamic = 'force-dynamic';
 
-const PAID_PLANS = ['storyteller', 'visionary', 'studio'];
+import { getUserAccess } from '@/lib/access';
 
 export async function POST(req: Request) {
   try {
@@ -19,17 +19,18 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Invalid session' }, { status: 401 });
     }
 
-    // Check user's subscription plan
+    // Check user's access level (admin/VIP get full access)
+    const access = await getUserAccess(userId);
     const user = await prisma.user.findUnique({
       where: { id: userId },
-      select: { subscriptionPlan: true, name: true, email: true },
+      select: { name: true, email: true },
     });
 
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
-    if (!PAID_PLANS.includes(user.subscriptionPlan.toLowerCase())) {
+    if (!access.isPaidUser) {
       return NextResponse.json(
         { error: 'Upgrade to a paid plan to contribute to community stories' },
         { status: 403 }

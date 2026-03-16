@@ -15,14 +15,10 @@ export async function GET() {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  // Get user subscription to determine premium access
-  const user = await prisma.user.findUnique({
-    where: { id: userId },
-    select: { subscriptionPlan: true },
-  });
-
-  const PAID_PLANS = ['visionary', 'creator', 'pro', 'premium', 'enterprise'];
-  const isPaidUser = user && PAID_PLANS.includes(user.subscriptionPlan?.toLowerCase() || '');
+  // Get user access level (admin/VIP get full access)
+  const { getUserAccess } = await import('@/lib/access');
+  const access = await getUserAccess(userId);
+  const isPaidUser = access.isPremiumUser;
 
   // Try to get engines from database first, fall back to static library
   let engines: AestheticEngine[] = [];

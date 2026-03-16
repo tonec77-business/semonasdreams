@@ -25,6 +25,9 @@ export async function GET() {
         billingInterval: true,
         credits: true,
         stripeCustomerId: true,
+        role: true,
+        isVIP: true,
+        vipType: true,
       },
     });
 
@@ -32,12 +35,18 @@ export async function GET() {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
+    const isAdmin = user.role?.toLowerCase() === 'admin';
+    const isVIP = user.isVIP === true;
+
     return NextResponse.json({
       plan: user.subscriptionPlan,
       status: user.subscriptionStatus,
       billingInterval: user.billingInterval || 'monthly',
       credits: user.credits,
       hasStripeAccount: !!user.stripeCustomerId,
+      isAdmin,
+      isVIP,
+      hasFullAccess: isAdmin || isVIP,
     });
   } catch (error) {
     console.error('Subscription check error:', error);
