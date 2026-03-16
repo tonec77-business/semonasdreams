@@ -1,6 +1,6 @@
 "use client";
 import { useSession } from 'next-auth/react';
-import { useRouter, useParams } from 'next/navigation';
+import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { Header } from '../../components/header';
 import { Loader2, Sparkles, Play, X, Download, ArrowLeft, CheckCircle, XCircle, RefreshCw, Film, Eye, Lock, Crown, Clock, Gift, Mic, Palette, Gauge, Layers, ChevronDown, ChevronUp, Settings2, Pencil, RotateCcw, ImageIcon } from 'lucide-react';
@@ -66,7 +66,10 @@ export function ProjectContent() {
   const { data: session, status: authStatus } = useSession() || {};
   const router = useRouter();
   const params = useParams();
+  const searchParams = useSearchParams();
   const projectId = params?.id as string;
+  const autoGenerate = searchParams?.get('auto') === 'true';
+  const autoGenerateTriggered = useRef(false);
   const [project, setProject] = useState<ProjectData | null>(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -139,6 +142,25 @@ export function ProjectContent() {
   useEffect(() => {
     if (authStatus === 'authenticated' && projectId) fetchProject();
   }, [authStatus, projectId, fetchProject]);
+
+  // Auto-generate when arriving from "Create My Version" (one-click flow)
+  useEffect(() => {
+    if (
+      autoGenerate &&
+      !autoGenerateTriggered.current &&
+      project &&
+      !loading &&
+      !generating &&
+      (project.status === 'draft' || project.status === 'failed')
+    ) {
+      autoGenerateTriggered.current = true;
+      // Remove ?auto=true from URL without reload
+      window.history.replaceState({}, '', `/projects/${projectId}`);
+      // Collapse customization panel and start immediately
+      setShowCustomize(false);
+      handleGenerate();
+    }
+  }, [autoGenerate, project, loading, generating, projectId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Track changes
   useEffect(() => {

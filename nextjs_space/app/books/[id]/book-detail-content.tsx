@@ -294,7 +294,7 @@ export function BookDetailContent() {
       });
       if (res.ok) {
         const data = await res.json();
-        router.push(`/projects/${data?.project?.id}`);
+        router.push(`/projects/${data?.project?.id}?auto=true`);
       }
     } catch (err) { console.error(err); }
     setCreating(false);
