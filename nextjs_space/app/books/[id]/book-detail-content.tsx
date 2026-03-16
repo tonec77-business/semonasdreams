@@ -84,10 +84,13 @@ export function BookDetailContent() {
   const [book, setBook] = useState<BookData | null>(null);
   const [chapters, setChapters] = useState<Chapter[]>([]);
   const [loading, setLoading] = useState(true);
-  const [selectedChapter, setSelectedChapter] = useState<number | null>(null);
+  const [selectedChapters, setSelectedChapters] = useState<number[]>([]);
   const [voiceStyle, setVoiceStyle] = useState('dramatic');
   const [creating, setCreating] = useState(false);
   const [showCreateOwn, setShowCreateOwn] = useState(false);
+  
+  // Simple vs Advanced generator mode
+  const [generatorMode, setGeneratorMode] = useState<'simple' | 'advanced'>('simple');
   
   // Multi-language voice selection
   const [voiceMode, setVoiceMode] = useState<'auto' | 'manual'>('auto');
@@ -257,34 +260,86 @@ export function BookDetailContent() {
     }
   }, [status, bookId, fetchBook, fetchVoices, fetchAestheticEngines]);
 
-  // When chapter is selected, detect language
+  // When chapters are selected, detect language from first selected
   useEffect(() => {
-    if (selectedChapter !== null && chapters[selectedChapter]?.text) {
-      detectLanguage(chapters[selectedChapter].text);
+    if (selectedChapters.length > 0 && chapters[selectedChapters[0]]?.text) {
+      detectLanguage(chapters[selectedChapters[0]].text);
     }
-  }, [selectedChapter, chapters, detectLanguage]);
+  }, [selectedChapters, chapters, detectLanguage]);
 
   // Filter voices by selected language
   const filteredVoices = availableVoices.filter(v => v.language === selectedLanguage);
   const uniqueLanguages = Array.from(new Set(availableVoices.map(v => v.language))).sort();
 
-  const handleCreateProject = async () => {
-    if (selectedChapter === null || !book) return;
-    const chapter = chapters?.[selectedChapter];
-    if (!chapter) return;
+  // Toggle chapter selection
+  const toggleChapter = (index: number) => {
+    setSelectedChapters(prev =>
+      prev.includes(index) ? prev.filter(i => i !== index) : [...prev, index]
+    );
+  };
+
+  const selectAllChapters = () => {
+    setSelectedChapters(chapters.map((_, i) => i));
+  };
+
+  const deselectAllChapters = () => {
+    setSelectedChapters([]);
+  };
+
+  // Simple mode: create projects for ALL chapters with defaults, redirect to dashboard
+  const handleSimpleGenerate = async () => {
+    if (!book || chapters.length === 0) return;
     setCreating(true);
     try {
-      const res = await fetch('/api/projects', {
+      const allChapters = chapters.map((ch, i) => ({
+        index: i,
+        title: ch.title || `Chapter ${i + 1}`,
+        text: ch.text,
+      }));
+      const res = await fetch('/api/projects/batch', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           bookId: book.id,
-          chapterIndex: selectedChapter,
-          chapterTitle: chapter.title,
-          chapterText: chapter.text,
+          chapters: allChapters,
+          voiceStyle: 'dramatic',
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const projects = data?.projects || [];
+        if (projects.length === 1) {
+          // Single chapter → go directly to project page with auto-generate
+          router.push(`/projects/${projects[0].id}?auto=true`);
+        } else {
+          // Multiple chapters → go to dashboard where all projects appear
+          router.push('/dashboard?batch=created');
+        }
+      }
+    } catch (err) { console.error(err); }
+    setCreating(false);
+  };
+
+  // Advanced mode: create projects for selected chapters with custom settings
+  const handleAdvancedGenerate = async () => {
+    if (selectedChapters.length === 0 || !book) return;
+    setCreating(true);
+    try {
+      const selectedChapterData = selectedChapters
+        .sort((a, b) => a - b)
+        .map(i => ({
+          index: i,
+          title: chapters[i]?.title || `Chapter ${i + 1}`,
+          text: chapters[i]?.text || '',
+        }));
+
+      const res = await fetch('/api/projects/batch', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookId: book.id,
+          chapters: selectedChapterData,
           voiceStyle,
-          title: `${book.title} - ${chapter.title}`,
-          // Include voice and aesthetic settings
           voiceConfig: selectedVoice ? {
             voiceName: selectedVoice,
             language: selectedLanguage,
@@ -294,7 +349,12 @@ export function BookDetailContent() {
       });
       if (res.ok) {
         const data = await res.json();
-        router.push(`/projects/${data?.project?.id}?auto=true`);
+        const projects = data?.projects || [];
+        if (projects.length === 1) {
+          router.push(`/projects/${projects[0].id}?auto=true`);
+        } else {
+          router.push('/dashboard?batch=created');
+        }
       }
     } catch (err) { console.error(err); }
     setCreating(false);
@@ -626,228 +686,394 @@ export function BookDetailContent() {
                   </div>
                 )}
 
-                {/* Voice & Language Selection */}
+                {/* Simple / Advanced Mode Toggle */}
                 <div className="bg-[#111111] border border-white/5 rounded-2xl p-6 mb-6">
-                  <h2 className="text-lg font-semibold mb-4 flex items-center gap-2 text-white">
-                    <Mic className="w-5 h-5 text-gold-400" /> Narration Voice
+                  <h2 className="text-lg font-semibold mb-2 text-white flex items-center gap-2">
+                    <Sparkles className="w-5 h-5 text-gold-400" /> Choose Your Experience
                   </h2>
-                  
-                  {/* Auto/Manual Toggle */}
-                  <div className="flex items-center gap-2 mb-4">
+                  <p className="text-sm text-platinum-500 mb-5">Select how you&apos;d like to create your cinematic videos.</p>
+
+                  <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    {/* Simple Mode Card */}
                     <button
-                      onClick={() => setVoiceMode('auto')}
-                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                        voiceMode === 'auto' 
-                          ? 'bg-gold-400 text-black' 
-                          : 'bg-white/5 text-platinum-400 hover:bg-white/10'
+                      onClick={() => setGeneratorMode('simple')}
+                      className={`p-5 rounded-xl text-left transition-all border-2 ${
+                        generatorMode === 'simple'
+                          ? 'border-gold-400 bg-gold-400/10'
+                          : 'border-white/10 bg-white/[0.02] hover:border-white/20'
                       }`}
                     >
-                      <Globe className="w-4 h-4 inline mr-1" /> Auto-Detect
-                    </button>
-                    <button
-                      onClick={() => setVoiceMode('manual')}
-                      className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
-                        voiceMode === 'manual' 
-                          ? 'bg-gold-400 text-black' 
-                          : 'bg-white/5 text-platinum-400 hover:bg-white/10'
-                      }`}
-                    >
-                      Manual Select
-                    </button>
-                    {detectingLanguage && (
-                      <span className="text-xs text-platinum-500 flex items-center gap-1 ml-2">
-                        <Loader2 className="w-3 h-3 animate-spin" /> Detecting...
-                      </span>
-                    )}
-                    {!detectingLanguage && detectedLanguage && voiceMode === 'auto' && (
-                      <span className="text-xs text-gold-400 ml-2">
-                        Detected: {detectedLanguage.languageName} ({Math.round(detectedLanguage.confidence * 100)}% confidence)
-                      </span>
-                    )}
-                  </div>
-
-                  {/* Voice Style */}
-                  <div className="mb-4">
-                    <label className="text-sm text-platinum-400 mb-2 block">Voice Style</label>
-                    <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
-                      {[
-                        { id: 'dramatic', label: 'Dramatic', desc: 'Cinematic, emotional' },
-                        { id: 'neutral', label: 'Neutral', desc: 'Clear, balanced' },
-                        { id: 'warm', label: 'Warm', desc: 'Friendly, inviting' },
-                      ].map(v => (
-                        <button key={v.id} onClick={() => setVoiceStyle(v.id)}
-                          className={`p-3 rounded-xl text-left transition-all border-2 ${
-                            voiceStyle === v.id
-                              ? 'border-gold-400 bg-gold-400/10'
-                              : 'border-white/5 hover:border-white/10 bg-white/[0.02]'
-                          }`}>
-                          <p className="font-medium text-sm text-white">{v.label}</p>
-                          <p className="text-xs text-platinum-500">{v.desc}</p>
-                        </button>
-                      ))}
-                    </div>
-                  </div>
-
-                  {/* Manual Language & Voice Selection */}
-                  <AnimatePresence>
-                    {voiceMode === 'manual' && (
-                      <motion.div 
-                        initial={{ opacity: 0, height: 0 }} 
-                        animate={{ opacity: 1, height: 'auto' }} 
-                        exit={{ opacity: 0, height: 0 }}
-                        className="space-y-4 overflow-hidden"
-                      >
-                        {/* Language Selection */}
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                          generatorMode === 'simple' ? 'bg-gold-400 text-black' : 'bg-white/5 text-platinum-400'
+                        }`}>
+                          <Zap className="w-5 h-5" />
+                        </div>
                         <div>
-                          <label className="text-sm text-platinum-400 mb-2 block">Language</label>
-                          <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
-                            {uniqueLanguages.slice(0, 12).map(lang => (
-                              <button
-                                key={lang}
-                                onClick={() => {
-                                  setSelectedLanguage(lang);
-                                  setSelectedVoice(null);
-                                }}
-                                className={`px-3 py-2 rounded-lg text-xs font-medium transition-all ${
-                                  selectedLanguage === lang
-                                    ? 'bg-gold-400 text-black'
-                                    : 'bg-white/5 text-platinum-400 hover:bg-white/10'
-                                }`}
-                              >
-                                {lang.split('-')[0].toUpperCase()}
-                              </button>
-                            ))}
+                          <p className="font-semibold text-white">Simple</p>
+                          <p className="text-xs text-platinum-500">One-click, all chapters</p>
+                        </div>
+                        {generatorMode === 'simple' && (
+                          <span className="ml-auto text-xs bg-gold-400/20 text-gold-400 px-2 py-0.5 rounded-full">Active</span>
+                        )}
+                      </div>
+                      <p className="text-sm text-platinum-400">
+                        Generates videos for <span className="text-gold-400 font-medium">all {chapters.length} chapters</span> automatically with optimal default settings. Just one click.
+                      </p>
+                    </button>
+
+                    {/* Advanced Mode Card */}
+                    <button
+                      onClick={() => setGeneratorMode('advanced')}
+                      className={`p-5 rounded-xl text-left transition-all border-2 ${
+                        generatorMode === 'advanced'
+                          ? 'border-gold-400 bg-gold-400/10'
+                          : 'border-white/10 bg-white/[0.02] hover:border-white/20'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                          generatorMode === 'advanced' ? 'bg-gold-400 text-black' : 'bg-white/5 text-platinum-400'
+                        }`}>
+                          <Wand2 className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <p className="font-semibold text-white">Advanced</p>
+                          <p className="text-xs text-platinum-500">Full customization</p>
+                        </div>
+                        {generatorMode === 'advanced' && (
+                          <span className="ml-auto text-xs bg-gold-400/20 text-gold-400 px-2 py-0.5 rounded-full">Active</span>
+                        )}
+                      </div>
+                      <p className="text-sm text-platinum-400">
+                        Choose specific chapters, voice, language, visual theme, and more. Full creative control.
+                      </p>
+                    </button>
+                  </div>
+                </div>
+
+                {/* ============ SIMPLE MODE ============ */}
+                <AnimatePresence mode="wait">
+                  {generatorMode === 'simple' && (
+                    <motion.div
+                      key="simple-mode"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                    >
+                      <div className="bg-[#111111] border border-gold-400/20 rounded-2xl p-6 mb-6">
+                        <div className="flex items-center gap-3 mb-4">
+                          <div className="w-12 h-12 rounded-xl bg-gold-400/10 flex items-center justify-center">
+                            <Zap className="w-6 h-6 text-gold-400" />
+                          </div>
+                          <div>
+                            <h2 className="text-lg font-semibold text-white">Ready to Generate</h2>
+                            <p className="text-sm text-platinum-500">All {chapters.length} chapters • Dramatic narration • Cinematic style</p>
                           </div>
                         </div>
 
-                        {/* Voice Selection */}
-                        <div>
-                          <label className="text-sm text-platinum-400 mb-2 block">Voice</label>
-                          <div className="grid grid-cols-2 md:grid-cols-4 gap-2 max-h-48 overflow-y-auto scrollbar-hide">
-                            {filteredVoices.map(voice => (
-                              <button
-                                key={voice.voiceId}
-                                onClick={() => setSelectedVoice(voice.voiceId)}
-                                className={`p-3 rounded-xl text-left transition-all border ${
-                                  selectedVoice === voice.voiceId
+                        <div className="bg-white/[0.03] rounded-xl p-4 mb-5">
+                          <div className="grid grid-cols-3 gap-4 text-center">
+                            <div>
+                              <p className="text-2xl font-bold text-gold-400">{chapters.length}</p>
+                              <p className="text-xs text-platinum-500">Chapters</p>
+                            </div>
+                            <div>
+                              <p className="text-2xl font-bold text-gold-400">{chapters.length}</p>
+                              <p className="text-xs text-platinum-500">Videos</p>
+                            </div>
+                            <div>
+                              <p className="text-2xl font-bold text-gold-400">Auto</p>
+                              <p className="text-xs text-platinum-500">Settings</p>
+                            </div>
+                          </div>
+                        </div>
+
+                        <div className="text-sm text-platinum-400 space-y-1.5 mb-6">
+                          <p className="flex items-center gap-2"><span className="text-green-400">✓</span> Dramatic voice narration</p>
+                          <p className="flex items-center gap-2"><span className="text-green-400">✓</span> Balanced pacing</p>
+                          <p className="flex items-center gap-2"><span className="text-green-400">✓</span> Cinematic visual style</p>
+                          <p className="flex items-center gap-2"><span className="text-green-400">✓</span> 6 scenes per chapter</p>
+                        </div>
+
+                        <button
+                          onClick={handleSimpleGenerate}
+                          disabled={creating || chapters.length === 0}
+                          className="w-full flex items-center justify-center gap-3 px-8 py-4 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 text-black font-semibold text-lg hover:from-gold-500 hover:to-gold-600 disabled:opacity-50 transition-all shadow-lg shadow-gold-400/20"
+                        >
+                          {creating ? (
+                            <><Loader2 className="w-5 h-5 animate-spin" /> Creating {chapters.length} Projects...</>
+                          ) : (
+                            <><Play className="w-5 h-5" /> Generate All {chapters.length} Chapters</>
+                          )}
+                        </button>
+                      </div>
+                    </motion.div>
+                  )}
+
+                  {/* ============ ADVANCED MODE ============ */}
+                  {generatorMode === 'advanced' && (
+                    <motion.div
+                      key="advanced-mode"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                    >
+                      {/* Voice & Language Selection */}
+                      <div className="bg-[#111111] border border-white/5 rounded-2xl p-6 mb-6">
+                        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2 text-white">
+                          <Mic className="w-5 h-5 text-gold-400" /> Narration Voice
+                        </h2>
+                        
+                        {/* Auto/Manual Toggle */}
+                        <div className="flex items-center gap-2 mb-4">
+                          <button
+                            onClick={() => setVoiceMode('auto')}
+                            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                              voiceMode === 'auto' 
+                                ? 'bg-gold-400 text-black' 
+                                : 'bg-white/5 text-platinum-400 hover:bg-white/10'
+                            }`}
+                          >
+                            <Globe className="w-4 h-4 inline mr-1" /> Auto-Detect
+                          </button>
+                          <button
+                            onClick={() => setVoiceMode('manual')}
+                            className={`px-4 py-2 rounded-lg text-sm font-medium transition-all ${
+                              voiceMode === 'manual' 
+                                ? 'bg-gold-400 text-black' 
+                                : 'bg-white/5 text-platinum-400 hover:bg-white/10'
+                            }`}
+                          >
+                            Manual Select
+                          </button>
+                          {detectingLanguage && (
+                            <span className="text-xs text-platinum-500 flex items-center gap-1 ml-2">
+                              <Loader2 className="w-3 h-3 animate-spin" /> Detecting...
+                            </span>
+                          )}
+                          {!detectingLanguage && detectedLanguage && voiceMode === 'auto' && (
+                            <span className="text-xs text-gold-400 ml-2">
+                              Detected: {detectedLanguage.languageName} ({Math.round(detectedLanguage.confidence * 100)}% confidence)
+                            </span>
+                          )}
+                        </div>
+
+                        {/* Voice Style */}
+                        <div className="mb-4">
+                          <label className="text-sm text-platinum-400 mb-2 block">Voice Style</label>
+                          <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+                            {[
+                              { id: 'dramatic', label: 'Dramatic', desc: 'Cinematic, emotional' },
+                              { id: 'neutral', label: 'Neutral', desc: 'Clear, balanced' },
+                              { id: 'warm', label: 'Warm', desc: 'Friendly, inviting' },
+                            ].map(v => (
+                              <button key={v.id} onClick={() => setVoiceStyle(v.id)}
+                                className={`p-3 rounded-xl text-left transition-all border-2 ${
+                                  voiceStyle === v.id
                                     ? 'border-gold-400 bg-gold-400/10'
                                     : 'border-white/5 hover:border-white/10 bg-white/[0.02]'
-                                }`}
-                              >
-                                <p className="font-medium text-sm text-white truncate">{voice.name}</p>
-                                <div className="flex items-center gap-1 mt-1">
-                                  <span className={`text-xs px-1.5 py-0.5 rounded ${
-                                    voice.gender === 'female' ? 'bg-pink-500/20 text-pink-400' : 'bg-blue-500/20 text-blue-400'
-                                  }`}>
-                                    {voice.gender}
-                                  </span>
-                                  {voice.style && (
-                                    <span className="text-xs text-platinum-600">{voice.style}</span>
-                                  )}
-                                </div>
+                                }`}>
+                                <p className="font-medium text-sm text-white">{v.label}</p>
+                                <p className="text-xs text-platinum-500">{v.desc}</p>
                               </button>
                             ))}
                           </div>
                         </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
-                </div>
 
-                {/* Aesthetic Engine / Visual Theme Selection */}
-                <div className="bg-[#111111] border border-white/5 rounded-2xl p-6 mb-6">
-                  <h2 className="text-lg font-semibold mb-4 flex items-center gap-2 text-white">
-                    <Palette className="w-5 h-5 text-gold-400" /> Visual Theme
-                  </h2>
-                  <p className="text-sm text-platinum-500 mb-4">Choose an artistic style for your video. Premium themes available with paid plans.</p>
-                  
-                  <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
-                    {/* Default option */}
-                    <button
-                      onClick={() => setSelectedAesthetic(null)}
-                      className={`p-3 rounded-xl text-left transition-all border-2 ${
-                        selectedAesthetic === null
-                          ? 'border-gold-400 bg-gold-400/10'
-                          : 'border-white/5 hover:border-white/10 bg-white/[0.02]'
-                      }`}
-                    >
-                      <div className="w-full aspect-video rounded-lg bg-gradient-to-br from-platinum-800 to-platinum-900 mb-2" />
-                      <p className="font-medium text-sm text-white">Default</p>
-                      <p className="text-xs text-platinum-500">Natural cinematic</p>
-                    </button>
-                    
-                    {aestheticEngines.map(engine => (
-                      <button
-                        key={engine.id}
-                        onClick={() => !engine.isLocked && setSelectedAesthetic(engine.name)}
-                        disabled={engine.isLocked}
-                        className={`p-3 rounded-xl text-left transition-all border-2 relative ${
-                          selectedAesthetic === engine.name
-                            ? 'border-gold-400 bg-gold-400/10'
-                            : engine.isLocked
-                              ? 'border-white/5 bg-white/[0.01] opacity-60 cursor-not-allowed'
-                              : 'border-white/5 hover:border-white/10 bg-white/[0.02]'
-                        }`}
-                      >
-                        {engine.isLocked && (
-                          <div className="absolute top-2 right-2 z-10">
-                            <Lock className="w-3 h-3 text-platinum-600" />
-                          </div>
-                        )}
-                        <div 
-                          className="w-full aspect-video rounded-lg mb-2"
-                          style={{
-                            background: `linear-gradient(135deg, ${engine.colorPalette.primary}, ${engine.colorPalette.secondary}, ${engine.colorPalette.accent})`,
-                          }}
-                        />
-                        <p className="font-medium text-sm text-white flex items-center gap-1">
-                          {engine.displayName}
-                          {engine.isPremium && (
-                            <span className="text-[10px] bg-gold-400/20 text-gold-400 px-1.5 py-0.5 rounded">PRO</span>
+                        {/* Manual Language & Voice Selection */}
+                        <AnimatePresence>
+                          {voiceMode === 'manual' && (
+                            <motion.div 
+                              initial={{ opacity: 0, height: 0 }} 
+                              animate={{ opacity: 1, height: 'auto' }} 
+                              exit={{ opacity: 0, height: 0 }}
+                              className="space-y-4 overflow-hidden"
+                            >
+                              {/* Language Selection */}
+                              <div>
+                                <label className="text-sm text-platinum-400 mb-2 block">Language</label>
+                                <div className="grid grid-cols-3 md:grid-cols-6 gap-2">
+                                  {uniqueLanguages.slice(0, 12).map(lang => (
+                                    <button
+                                      key={lang}
+                                      onClick={() => {
+                                        setSelectedLanguage(lang);
+                                        setSelectedVoice(null);
+                                      }}
+                                      className={`px-3 py-2 rounded-lg text-xs font-medium transition-all ${
+                                        selectedLanguage === lang
+                                          ? 'bg-gold-400 text-black'
+                                          : 'bg-white/5 text-platinum-400 hover:bg-white/10'
+                                      }`}
+                                    >
+                                      {lang.split('-')[0].toUpperCase()}
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+
+                              {/* Voice Selection */}
+                              <div>
+                                <label className="text-sm text-platinum-400 mb-2 block">Voice</label>
+                                <div className="grid grid-cols-2 md:grid-cols-4 gap-2 max-h-48 overflow-y-auto scrollbar-hide">
+                                  {filteredVoices.map(voice => (
+                                    <button
+                                      key={voice.voiceId}
+                                      onClick={() => setSelectedVoice(voice.voiceId)}
+                                      className={`p-3 rounded-xl text-left transition-all border ${
+                                        selectedVoice === voice.voiceId
+                                          ? 'border-gold-400 bg-gold-400/10'
+                                          : 'border-white/5 hover:border-white/10 bg-white/[0.02]'
+                                      }`}
+                                    >
+                                      <p className="font-medium text-sm text-white truncate">{voice.name}</p>
+                                      <div className="flex items-center gap-1 mt-1">
+                                        <span className={`text-xs px-1.5 py-0.5 rounded ${
+                                          voice.gender === 'female' ? 'bg-pink-500/20 text-pink-400' : 'bg-blue-500/20 text-blue-400'
+                                        }`}>
+                                          {voice.gender}
+                                        </span>
+                                        {voice.style && (
+                                          <span className="text-xs text-platinum-600">{voice.style}</span>
+                                        )}
+                                      </div>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+                            </motion.div>
                           )}
-                        </p>
-                        <p className="text-xs text-platinum-500 line-clamp-1">{engine.description}</p>
-                      </button>
-                    ))}
-                  </div>
-                </div>
+                        </AnimatePresence>
+                      </div>
 
-                {/* Chapter Selection */}
-                <div className="bg-[#111111] border border-white/5 rounded-2xl p-6 mb-6">
-                  <h2 className="text-lg font-semibold mb-4 text-white">Select a Chapter</h2>
-                  <div className="space-y-2 max-h-96 overflow-y-auto scrollbar-hide">
-                    {chapters?.map?.((ch, i) => (
-                      <motion.button key={i} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.03 }}
-                        onClick={() => setSelectedChapter(i)}
-                        className={`w-full p-4 rounded-xl text-left transition-all flex items-center gap-3 ${
-                          selectedChapter === i
-                            ? 'bg-gold-400/10 border-2 border-gold-400'
-                            : 'bg-white/[0.02] border-2 border-transparent hover:bg-white/[0.04]'
-                        }`}>
-                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
-                          selectedChapter === i ? 'bg-gold-500 text-black' : 'bg-white/5 text-platinum-500'
-                        }`}>
-                          <span className="text-sm font-bold">{i + 1}</span>
+                      {/* Aesthetic Engine / Visual Theme Selection */}
+                      <div className="bg-[#111111] border border-white/5 rounded-2xl p-6 mb-6">
+                        <h2 className="text-lg font-semibold mb-4 flex items-center gap-2 text-white">
+                          <Palette className="w-5 h-5 text-gold-400" /> Visual Theme
+                        </h2>
+                        <p className="text-sm text-platinum-500 mb-4">Choose an artistic style for your video. Premium themes available with paid plans.</p>
+                        
+                        <div className="grid grid-cols-2 md:grid-cols-5 gap-3">
+                          {/* Default option */}
+                          <button
+                            onClick={() => setSelectedAesthetic(null)}
+                            className={`p-3 rounded-xl text-left transition-all border-2 ${
+                              selectedAesthetic === null
+                                ? 'border-gold-400 bg-gold-400/10'
+                                : 'border-white/5 hover:border-white/10 bg-white/[0.02]'
+                            }`}
+                          >
+                            <div className="w-full aspect-video rounded-lg bg-gradient-to-br from-platinum-800 to-platinum-900 mb-2" />
+                            <p className="font-medium text-sm text-white">Default</p>
+                            <p className="text-xs text-platinum-500">Natural cinematic</p>
+                          </button>
+                          
+                          {aestheticEngines.map(engine => (
+                            <button
+                              key={engine.id}
+                              onClick={() => !engine.isLocked && setSelectedAesthetic(engine.name)}
+                              disabled={engine.isLocked}
+                              className={`p-3 rounded-xl text-left transition-all border-2 relative ${
+                                selectedAesthetic === engine.name
+                                  ? 'border-gold-400 bg-gold-400/10'
+                                  : engine.isLocked
+                                    ? 'border-white/5 bg-white/[0.01] opacity-60 cursor-not-allowed'
+                                    : 'border-white/5 hover:border-white/10 bg-white/[0.02]'
+                              }`}
+                            >
+                              {engine.isLocked && (
+                                <div className="absolute top-2 right-2 z-10">
+                                  <Lock className="w-3 h-3 text-platinum-600" />
+                                </div>
+                              )}
+                              <div 
+                                className="w-full aspect-video rounded-lg mb-2"
+                                style={{
+                                  background: `linear-gradient(135deg, ${engine.colorPalette.primary}, ${engine.colorPalette.secondary}, ${engine.colorPalette.accent})`,
+                                }}
+                              />
+                              <p className="font-medium text-sm text-white flex items-center gap-1">
+                                {engine.displayName}
+                                {engine.isPremium && (
+                                  <span className="text-[10px] bg-gold-400/20 text-gold-400 px-1.5 py-0.5 rounded">PRO</span>
+                                )}
+                              </p>
+                              <p className="text-xs text-platinum-500 line-clamp-1">{engine.description}</p>
+                            </button>
+                          ))}
                         </div>
-                        <div className="min-w-0 flex-1">
-                          <p className="font-medium truncate text-white">{ch?.title ?? `Chapter ${i + 1}`}</p>
-                          <p className="text-xs text-platinum-600 truncate">{(ch?.text ?? '').substring(0, 100)}...</p>
-                        </div>
-                        <ChevronRight className={`w-4 h-4 flex-shrink-0 ${selectedChapter === i ? 'text-gold-400' : 'text-platinum-700'}`} />
-                      </motion.button>
-                    )) ?? []}
-                  </div>
-                </div>
+                      </div>
 
-                {/* Create Button */}
-                {selectedChapter !== null && (
-                  <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
-                    <button onClick={handleCreateProject} disabled={creating}
-                      className="w-full md:w-auto flex items-center justify-center gap-2 px-8 py-4 rounded-xl bg-white text-black hover:bg-platinum-100 disabled:opacity-50 font-semibold text-lg transition-all">
-                      {creating ? <><Loader2 className="w-5 h-5 animate-spin" /> Creating Project...</> : <><Play className="w-5 h-5" /> Create My Version</>}
-                    </button>
-                  </motion.div>
-                )}
+                      {/* Chapter Selection - Multi-Select with Select All */}
+                      <div className="bg-[#111111] border border-white/5 rounded-2xl p-6 mb-6">
+                        <div className="flex items-center justify-between mb-4">
+                          <h2 className="text-lg font-semibold text-white">Select Chapters</h2>
+                          <div className="flex items-center gap-2">
+                            <button
+                              onClick={selectedChapters.length === chapters.length ? deselectAllChapters : selectAllChapters}
+                              className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 text-platinum-400 hover:bg-white/10 hover:text-gold-400 transition-all border border-white/10"
+                            >
+                              {selectedChapters.length === chapters.length ? 'Deselect All' : `Select All (${chapters.length})`}
+                            </button>
+                            {selectedChapters.length > 0 && (
+                              <span className="text-xs text-gold-400 bg-gold-400/10 px-2 py-1 rounded-full">
+                                {selectedChapters.length} selected
+                              </span>
+                            )}
+                          </div>
+                        </div>
+                        <div className="space-y-2 max-h-96 overflow-y-auto scrollbar-hide">
+                          {chapters?.map?.((ch, i) => {
+                            const isSelected = selectedChapters.includes(i);
+                            return (
+                              <motion.button key={i} initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: i * 0.03 }}
+                                onClick={() => toggleChapter(i)}
+                                className={`w-full p-4 rounded-xl text-left transition-all flex items-center gap-3 ${
+                                  isSelected
+                                    ? 'bg-gold-400/10 border-2 border-gold-400'
+                                    : 'bg-white/[0.02] border-2 border-transparent hover:bg-white/[0.04]'
+                                }`}>
+                                <div className={`w-6 h-6 rounded-md border-2 flex items-center justify-center flex-shrink-0 transition-all ${
+                                  isSelected ? 'bg-gold-500 border-gold-500' : 'border-white/20'
+                                }`}>
+                                  {isSelected && (
+                                    <svg className="w-3.5 h-3.5 text-black" viewBox="0 0 16 16" fill="currentColor">
+                                      <path d="M13.78 4.22a.75.75 0 010 1.06l-7.25 7.25a.75.75 0 01-1.06 0L2.22 9.28a.75.75 0 011.06-1.06L6 10.94l6.72-6.72a.75.75 0 011.06 0z" />
+                                    </svg>
+                                  )}
+                                </div>
+                                <div className={`w-8 h-8 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                                  isSelected ? 'bg-gold-500/20 text-gold-400' : 'bg-white/5 text-platinum-500'
+                                }`}>
+                                  <span className="text-xs font-bold">{i + 1}</span>
+                                </div>
+                                <div className="min-w-0 flex-1">
+                                  <p className="font-medium truncate text-white text-sm">{ch?.title ?? `Chapter ${i + 1}`}</p>
+                                  <p className="text-xs text-platinum-600 truncate">{(ch?.text ?? '').substring(0, 80)}...</p>
+                                </div>
+                              </motion.button>
+                            );
+                          }) ?? []}
+                        </div>
+                      </div>
+
+                      {/* Generate Button */}
+                      {selectedChapters.length > 0 && (
+                        <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }}>
+                          <button onClick={handleAdvancedGenerate} disabled={creating}
+                            className="w-full md:w-auto flex items-center justify-center gap-2 px-8 py-4 rounded-xl bg-white text-black hover:bg-platinum-100 disabled:opacity-50 font-semibold text-lg transition-all">
+                            {creating ? (
+                              <><Loader2 className="w-5 h-5 animate-spin" /> Creating {selectedChapters.length} Project{selectedChapters.length > 1 ? 's' : ''}...</>
+                            ) : (
+                              <><Play className="w-5 h-5" /> Generate {selectedChapters.length} Chapter{selectedChapters.length > 1 ? 's' : ''}</>
+                            )}
+                          </button>
+                        </motion.div>
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </motion.div>
             )}
           </>
