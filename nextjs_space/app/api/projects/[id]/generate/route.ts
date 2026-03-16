@@ -127,12 +127,38 @@ Respond ONLY with valid JSON array:
 
           if (imgRes.ok) {
             const imgData = await imgRes.json();
-            const imageUrl = imgData?.choices?.[0]?.message?.image_urls?.[0] ?? null;
+            // Handle multiple response formats from the API
+            let imageUrl = imgData?.choices?.[0]?.message?.image_urls?.[0] ?? null;
+            if (!imageUrl) {
+              // Try alternative response format: images[].image_url.url
+              imageUrl = imgData?.choices?.[0]?.message?.images?.[0]?.image_url?.url ?? null;
+            }
             if (imageUrl) {
+              // If it's a base64 data URL, upload to S3 to get a public URL for FFmpeg
+              if (imageUrl.startsWith('data:')) {
+                try {
+                  const base64Data = imageUrl.split(',')[1] ?? '';
+                  const buffer = Buffer.from(base64Data, 'base64');
+                  const { uploadUrl, cloud_storage_path } = await generatePresignedUploadUrl(
+                    `scene_${params.id}_${i}.png`, 'image/png', true
+                  );
+                  await fetch(uploadUrl, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'image/png', 'Content-Disposition': 'attachment' },
+                    body: buffer,
+                  });
+                  const publicUrl = await getFileUrl(cloud_storage_path, true);
+                  imageUrl = publicUrl;
+                } catch (uploadErr) {
+                  console.error(`Failed to upload scene ${i} image to S3:`, uploadErr);
+                }
+              }
               await prisma.scene.update({ where: { id: scene.id }, data: { imageUrl } });
             }
+          } else {
+            console.error(`Image generation failed for scene ${i}:`, await imgRes.text().catch(() => 'unknown'));
           }
-          await new Promise((r) => setTimeout(r, 500));
+          await new Promise((r) => setTimeout(r, 1000));
         }
 
         await sendEvent(controller, { step: 'images', message: 'All images generated', progress: 50 });
@@ -169,7 +195,7 @@ Respond ONLY with valid JSON array:
         await sendEvent(controller, { step: 'video', message: 'Assembling final video...', progress: 80 });
 
         const finalScenes = await prisma.scene.findMany({ where: { projectId: params.id }, orderBy: { orderIndex: 'asc' } });
-        const validScenes = finalScenes.filter((s) => s.imageUrl && !s.imageUrl.startsWith('data:'));
+        const validScenes = finalScenes.filter((s) => s.imageUrl);
 
         if (validScenes.length === 0) throw new Error('No valid scenes for video');
 
