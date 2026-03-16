@@ -89,7 +89,7 @@ export function DashboardContent() {
             <h1 className="text-3xl font-bold text-white">Dashboard</h1>
             <p className="text-platinum-500 mt-1">Manage your video projects and track progress</p>
           </div>
-          <Link href="/books" className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-white text-black font-medium text-sm hover:bg-platinum-100 transition-all">
+          <Link href="/books" className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-gradient-to-r from-gold-400 to-gold-500 text-black font-medium text-sm btn-primary-gold">
             <Plus className="w-4 h-4" /> New Project
           </Link>
         </div>
@@ -127,7 +127,7 @@ export function DashboardContent() {
             <BookOpen className="w-12 h-12 text-platinum-700 mx-auto mb-4" />
             <h3 className="text-lg font-medium mb-2 text-white">No projects yet</h3>
             <p className="text-platinum-500 mb-6">Upload a book and create your first animated video project.</p>
-            <Link href="/books" className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-white text-black font-medium text-sm hover:bg-platinum-100 transition-all">
+            <Link href="/books" className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-gradient-to-r from-gold-400 to-gold-500 text-black font-medium text-sm btn-primary-gold">
               <Plus className="w-4 h-4" /> Upload a Book
             </Link>
           </div>

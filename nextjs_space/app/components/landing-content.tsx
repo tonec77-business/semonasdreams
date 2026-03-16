@@ -134,7 +134,7 @@ export function LandingContent() {
               <p className="text-platinum-400 text-base md:text-lg leading-relaxed mb-8">
                 Semona&apos;s Dreams transforms your favorite books and thoughts into beautifully animated videos — with AI-generated illustrations, professional narration, and cinematic transitions.
               </p>
-              <Link href="/signup" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-white text-black font-medium text-sm hover:bg-platinum-100 transition-all">
+              <Link href="/signup" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-gradient-to-r from-gold-400 to-gold-500 text-black font-semibold text-sm btn-primary-gold">
                 Get Started <ArrowRight className="w-4 h-4" />
               </Link>
             </motion.div>
@@ -293,7 +293,7 @@ export function LandingContent() {
               Transform your favorite book chapters into cinematic animated videos. Sign up and start dreaming today.
             </p>
             <div className="flex flex-wrap gap-3">
-              <Link href="/signup" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-black text-white font-medium text-sm hover:bg-gray-900 transition-all">
+              <Link href="/signup" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-gradient-to-r from-gold-400 to-gold-500 text-black font-semibold text-sm btn-primary-gold">
                 Create Free Account <ArrowRight className="w-4 h-4" />
               </Link>
               <a href="#how-it-works" className="inline-flex items-center px-6 py-3 rounded-lg border border-black/20 text-black font-medium text-sm hover:bg-black/5 transition-all">
