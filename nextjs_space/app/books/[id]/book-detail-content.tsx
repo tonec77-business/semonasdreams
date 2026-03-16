@@ -131,7 +131,12 @@ export function BookDetailContent() {
         }
         try {
           const ch = JSON.parse(b?.chapterData ?? '[]');
-          setChapters(ch ?? []);
+          // Normalize: some books use 'content' instead of 'text'
+          const normalized = (ch ?? []).map((c: Record<string, unknown>) => ({
+            ...c,
+            text: c.text ?? c.content ?? '',
+          }));
+          setChapters(normalized);
         } catch { setChapters([]); }
       }
     } catch (err) { console.error(err); }

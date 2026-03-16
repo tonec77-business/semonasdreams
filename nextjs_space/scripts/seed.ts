@@ -48,9 +48,9 @@ async function main() {
           genre: 'Fantasy / Drama',
           totalChapters: 3,
           chapterData: JSON.stringify([
-            { index: 0, title: 'The Forgotten Key', content: 'Mary Lennox arrived at Misselthwaite Manor on a winter evening...' },
-            { index: 1, title: 'The Garden Awakens', content: 'Spring came slowly to the moors, but when it arrived, it transformed everything...' },
-            { index: 2, title: 'Dreams Take Flight', content: 'The garden revealed its true magic on the night of the first full moon of summer...' },
+            { index: 0, title: 'The Forgotten Key', text: 'Mary Lennox arrived at Misselthwaite Manor on a winter evening...' },
+            { index: 1, title: 'The Garden Awakens', text: 'Spring came slowly to the moors, but when it arrived, it transformed everything...' },
+            { index: 2, title: 'Dreams Take Flight', text: 'The garden revealed its true magic on the night of the first full moon of summer...' },
           ]),
           extractedText: 'The Secret Garden of Dreams - A cinematic adaptation...',
           userId: familyUser.id,
@@ -70,9 +70,9 @@ async function main() {
         genre: 'Gothic Horror',
         description: 'The classic vampire tale told through letters and diary entries as Count Dracula attempts to move from Transylvania to England to spread the undead curse.',
         chapters: [
-          { index: 0, title: 'Jonathan Harker\'s Journal', content: 'Left Munich at 8:35 P.M., on 1st May, arriving at Vienna early next morning. The impression I had was that we were leaving the West and entering the East...' },
-          { index: 1, title: 'Mina Murray\'s Journal', content: 'Lucy met me at the station, looking sweeter and lovelier than ever. We drove up to the house at the Crescent in which they had rooms...' },
-          { index: 2, title: 'The Demeter', content: 'The strange ship had arrived at Whitby during the great storm. When they boarded her they found not one living soul...' },
+          { index: 0, title: 'Jonathan Harker\'s Journal', text: 'Left Munich at 8:35 P.M., on 1st May, arriving at Vienna early next morning. The impression I had was that we were leaving the West and entering the East...' },
+          { index: 1, title: 'Mina Murray\'s Journal', text: 'Lucy met me at the station, looking sweeter and lovelier than ever. We drove up to the house at the Crescent in which they had rooms...' },
+          { index: 2, title: 'The Demeter', text: 'The strange ship had arrived at Whitby during the great storm. When they boarded her they found not one living soul...' },
         ],
       },
       {
@@ -81,9 +81,9 @@ async function main() {
         genre: 'Gothic Science Fiction',
         description: 'A young scientist creates a sapient creature in an unorthodox experiment, exploring themes of creation, responsibility, and what it means to be human.',
         chapters: [
-          { index: 0, title: 'The Letters', content: 'You will rejoice to hear that no disaster has accompanied the commencement of an enterprise which you have regarded with such evil forebodings...' },
-          { index: 1, title: 'The Creation', content: 'It was on a dreary night of November that I beheld the accomplishment of my toils. With an anxiety that almost amounted to agony...' },
-          { index: 2, title: 'The Creature Speaks', content: 'It is with considerable difficulty that I remember the original era of my being; all the events of that period appear confused and indistinct...' },
+          { index: 0, title: 'The Letters', text: 'You will rejoice to hear that no disaster has accompanied the commencement of an enterprise which you have regarded with such evil forebodings...' },
+          { index: 1, title: 'The Creation', text: 'It was on a dreary night of November that I beheld the accomplishment of my toils. With an anxiety that almost amounted to agony...' },
+          { index: 2, title: 'The Creature Speaks', text: 'It is with considerable difficulty that I remember the original era of my being; all the events of that period appear confused and indistinct...' },
         ],
       },
       {
@@ -92,9 +92,9 @@ async function main() {
         genre: 'Romance / Social Satire',
         description: 'The turbulent relationship between Elizabeth Bennet and Fitzwilliam Darcy as they overcome their pride and prejudice toward one another.',
         chapters: [
-          { index: 0, title: 'A Truth Universally Acknowledged', content: 'It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife...' },
-          { index: 1, title: 'The Meryton Ball', content: 'Mr. Bingley was good-looking and gentlemanlike; he had a pleasant countenance, and easy, unaffected manners...' },
-          { index: 2, title: 'Mr. Darcy\'s Letter', content: 'Be not alarmed, madam, on receiving this letter, by the apprehension of its containing any repetition of those sentiments...' },
+          { index: 0, title: 'A Truth Universally Acknowledged', text: 'It is a truth universally acknowledged, that a single man in possession of a good fortune, must be in want of a wife...' },
+          { index: 1, title: 'The Meryton Ball', text: 'Mr. Bingley was good-looking and gentlemanlike; he had a pleasant countenance, and easy, unaffected manners...' },
+          { index: 2, title: 'Mr. Darcy\'s Letter', text: 'Be not alarmed, madam, on receiving this letter, by the apprehension of its containing any repetition of those sentiments...' },
         ],
       },
       {
@@ -103,9 +103,9 @@ async function main() {
         genre: 'Literary Fiction / Tragedy',
         description: 'A mysterious millionaire\'s obsession with a beautiful former debutante, set against the backdrop of the Roaring Twenties, exploring the American Dream.',
         chapters: [
-          { index: 0, title: 'West Egg', content: 'In my younger and more vulnerable years my father gave me some advice that I\'ve been turning over in my mind ever since...' },
-          { index: 1, title: 'Gatsby\'s Party', content: 'There was music from my neighbor\'s house through the summer nights. In his blue gardens men and girls came and went like moths...' },
-          { index: 2, title: 'The Green Light', content: 'Gatsby believed in the green light, the orgastic future that year by year recedes before us. It eluded us then, but that\'s no matter...' },
+          { index: 0, title: 'West Egg', text: 'In my younger and more vulnerable years my father gave me some advice that I\'ve been turning over in my mind ever since...' },
+          { index: 1, title: 'Gatsby\'s Party', text: 'There was music from my neighbor\'s house through the summer nights. In his blue gardens men and girls came and went like moths...' },
+          { index: 2, title: 'The Green Light', text: 'Gatsby believed in the green light, the orgastic future that year by year recedes before us. It eluded us then, but that\'s no matter...' },
         ],
       },
       {
@@ -114,9 +114,9 @@ async function main() {
         genre: 'Gothic Romance',
         description: 'An orphaned girl grows into a strong, independent woman who becomes governess at the mysterious Thornfield Hall, falling in love with its brooding master.',
         chapters: [
-          { index: 0, title: 'Gateshead', content: 'There was no possibility of taking a walk that day. We had been wandering, indeed, in the leafless shrubbery an hour in the morning...' },
-          { index: 1, title: 'Thornfield Hall', content: 'A new chapter in a novel is something like a new scene in a play; and when I draw up the curtain this time, reader...' },
-          { index: 2, title: 'The Secret of Thornfield', content: 'In the deep shade, at the farther end of the room, a figure ran backwards and forwards. What it was, whether beast or human being...' },
+          { index: 0, title: 'Gateshead', text: 'There was no possibility of taking a walk that day. We had been wandering, indeed, in the leafless shrubbery an hour in the morning...' },
+          { index: 1, title: 'Thornfield Hall', text: 'A new chapter in a novel is something like a new scene in a play; and when I draw up the curtain this time, reader...' },
+          { index: 2, title: 'The Secret of Thornfield', text: 'In the deep shade, at the farther end of the room, a figure ran backwards and forwards. What it was, whether beast or human being...' },
         ],
       },
       {
@@ -125,9 +125,9 @@ async function main() {
         genre: 'Gothic / Philosophical Fiction',
         description: 'A young man sells his soul for eternal youth and beauty, while his portrait ages and records every sin, exploring vanity, corruption, and morality.',
         chapters: [
-          { index: 0, title: 'The Studio', content: 'The studio was filled with the rich odour of roses, and when the light summer wind stirred amidst the trees of the garden...' },
-          { index: 1, title: 'The Portrait', content: 'As he thought of it, a sharp pang of pain struck through him like a knife, and made each delicate fibre of his nature quiver...' },
-          { index: 2, title: 'The Final Act', content: 'It was a lovely night, so warm that he threw his coat over his arm and did not even put his silk scarf round his throat...' },
+          { index: 0, title: 'The Studio', text: 'The studio was filled with the rich odour of roses, and when the light summer wind stirred amidst the trees of the garden...' },
+          { index: 1, title: 'The Portrait', text: 'As he thought of it, a sharp pang of pain struck through him like a knife, and made each delicate fibre of his nature quiver...' },
+          { index: 2, title: 'The Final Act', text: 'It was a lovely night, so warm that he threw his coat over his arm and did not even put his silk scarf round his throat...' },
         ],
       },
       {
@@ -136,9 +136,9 @@ async function main() {
         genre: 'Gothic Romance / Tragedy',
         description: 'The intense, almost demonic love story between Catherine Earnshaw and Heathcliff on the wild Yorkshire moors — passion that transcends even death.',
         chapters: [
-          { index: 0, title: 'Lockwood\'s Visit', content: '1801 — I have just returned from a visit to my landlord — the solitary neighbour that I shall be troubled with...' },
-          { index: 1, title: 'Nelly\'s Tale', content: 'Before I came to live here, she commenced — waiting no further invitation to her story — I was almost always at Wuthering Heights...' },
-          { index: 2, title: 'Catherine\'s Ghost', content: 'About twelve o\'clock that night was born the Catherine you saw at Wuthering Heights: a puny, seven-months\' child...' },
+          { index: 0, title: 'Lockwood\'s Visit', text: '1801 — I have just returned from a visit to my landlord — the solitary neighbour that I shall be troubled with...' },
+          { index: 1, title: 'Nelly\'s Tale', text: 'Before I came to live here, she commenced — waiting no further invitation to her story — I was almost always at Wuthering Heights...' },
+          { index: 2, title: 'Catherine\'s Ghost', text: 'About twelve o\'clock that night was born the Catherine you saw at Wuthering Heights: a puny, seven-months\' child...' },
         ],
       },
       {
@@ -147,9 +147,9 @@ async function main() {
         genre: 'Gothic Horror / Mystery',
         description: 'A London lawyer investigates strange occurrences between his old friend Dr. Jekyll and the sinister Mr. Hyde — a chilling exploration of dual human nature.',
         chapters: [
-          { index: 0, title: 'Story of the Door', content: 'Mr. Utterson the lawyer was a man of a rugged countenance that was never lighted by a smile; cold, scanty and embarrassed in discourse...' },
-          { index: 1, title: 'Dr. Jekyll Was Quite at Ease', content: 'A fortnight later, by excellent good fortune, the doctor gave one of his pleasant dinners to some five or six old cronies...' },
-          { index: 2, title: 'Henry Jekyll\'s Full Statement', content: 'I was born in the year 18— to a large fortune, endowed besides with excellent parts, inclined by nature to industry...' },
+          { index: 0, title: 'Story of the Door', text: 'Mr. Utterson the lawyer was a man of a rugged countenance that was never lighted by a smile; cold, scanty and embarrassed in discourse...' },
+          { index: 1, title: 'Dr. Jekyll Was Quite at Ease', text: 'A fortnight later, by excellent good fortune, the doctor gave one of his pleasant dinners to some five or six old cronies...' },
+          { index: 2, title: 'Henry Jekyll\'s Full Statement', text: 'I was born in the year 18— to a large fortune, endowed besides with excellent parts, inclined by nature to industry...' },
         ],
       },
     ];
