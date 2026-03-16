@@ -2,6 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
+import { sendNotificationEmail, newSignupEmail } from '@/lib/notifications';
 
 export async function POST(request: Request) {
   try {
@@ -18,6 +19,18 @@ export async function POST(request: Request) {
     const user = await prisma.user.create({
       data: { email, password: hashed, name: name ?? email?.split?.('@')?.[0] ?? 'User' },
     });
+
+    // Notify admin of new signup (non-blocking)
+    if (process.env.NOTIF_ID_NEW_USER_SIGNUP) {
+      const displayName = user.name || email.split('@')[0];
+      const tpl = newSignupEmail(displayName, email);
+      sendNotificationEmail({
+        notificationId: process.env.NOTIF_ID_NEW_USER_SIGNUP,
+        recipientEmail: 'aclement@dochomeimprovements.com',
+        ...tpl,
+      }).catch(() => {});
+    }
+
     return NextResponse.json({ id: user.id, email: user.email, name: user.name }, { status: 201 });
   } catch (err: unknown) {
     console.error('Signup error:', err);

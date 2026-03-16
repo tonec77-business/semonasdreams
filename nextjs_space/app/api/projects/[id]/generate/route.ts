@@ -2,6 +2,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
 import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
+import { sendNotificationEmail, videoCompleteEmail, videoFailedEmail } from '@/lib/notifications';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -253,10 +254,24 @@ Respond ONLY with valid JSON array:
         });
 
         await sendEvent(controller, { step: 'complete', message: 'Video generated successfully!', progress: 100, status: 'completed', videoUrl });
+
+        // Send email notification (non-blocking)
+        const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+        if (user?.email && process.env.NOTIF_ID_VIDEO_GENERATION_COMPLETE) {
+          const tpl = videoCompleteEmail(project.title, videoUrl);
+          sendNotificationEmail({ notificationId: process.env.NOTIF_ID_VIDEO_GENERATION_COMPLETE, recipientEmail: user.email, ...tpl }).catch(() => {});
+        }
       } catch (err: unknown) {
         const errorMsg = err instanceof Error ? err.message : 'An error occurred';
         await prisma.project.update({ where: { id: params.id }, data: { status: 'failed', errorMessage: errorMsg } });
         await sendEvent(controller, { step: 'error', message: errorMsg, status: 'error' });
+
+        // Send failure notification (non-blocking)
+        const user = await prisma.user.findUnique({ where: { id: userId }, select: { email: true } });
+        if (user?.email && process.env.NOTIF_ID_VIDEO_GENERATION_FAILED) {
+          const tpl = videoFailedEmail(project.title, errorMsg);
+          sendNotificationEmail({ notificationId: process.env.NOTIF_ID_VIDEO_GENERATION_FAILED, recipientEmail: user.email, ...tpl }).catch(() => {});
+        }
       } finally {
         safeClose(controller);
       }
