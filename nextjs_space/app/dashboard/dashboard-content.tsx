@@ -91,6 +91,7 @@ export function DashboardContent() {
           </div>
           <Link href="/books" className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-gradient-to-r from-gold-400 to-gold-500 text-black font-medium text-sm btn-primary-gold">
             <Plus className="w-4 h-4" /> New Project
+            <img src="/hummingbird-logo.png" alt="" className="hummingbird-icon" />
           </Link>
         </div>
 
@@ -129,6 +130,7 @@ export function DashboardContent() {
             <p className="text-platinum-500 mb-6">Upload a book and create your first animated video project.</p>
             <Link href="/books" className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-gradient-to-r from-gold-400 to-gold-500 text-black font-medium text-sm btn-primary-gold">
               <Plus className="w-4 h-4" /> Upload a Book
+              <img src="/hummingbird-logo.png" alt="" className="hummingbird-icon" />
             </Link>
           </div>
         ) : (

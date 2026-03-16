@@ -136,6 +136,7 @@ export function LandingContent() {
               </p>
               <Link href="/signup" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-gradient-to-r from-gold-400 to-gold-500 text-black font-semibold text-sm btn-primary-gold">
                 Get Started <ArrowRight className="w-4 h-4" />
+                <img src="/hummingbird-logo.png" alt="" className="hummingbird-icon" />
               </Link>
             </motion.div>
           </div>
@@ -295,6 +296,7 @@ export function LandingContent() {
             <div className="flex flex-wrap gap-3">
               <Link href="/signup" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-gradient-to-r from-gold-400 to-gold-500 text-black font-semibold text-sm btn-primary-gold">
                 Create Free Account <ArrowRight className="w-4 h-4" />
+                <img src="/hummingbird-logo.png" alt="" className="hummingbird-icon" />
               </Link>
               <a href="#how-it-works" className="inline-flex items-center px-6 py-3 rounded-lg border border-black/20 text-black font-medium text-sm hover:bg-black/5 transition-all">
                 View How It Works

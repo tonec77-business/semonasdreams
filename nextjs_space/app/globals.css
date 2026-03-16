@@ -347,6 +347,22 @@ body {
   color: #D4AF37;
 }
 
+/* Hummingbird float animation */
+@keyframes hummingbirdFloat {
+  0%, 100% { 
+    transform: translateY(0) scale(1) rotate(0deg);
+  }
+  25% { 
+    transform: translateY(-3px) scale(1.05) rotate(-5deg);
+  }
+  50% { 
+    transform: translateY(2px) scale(1) rotate(0deg);
+  }
+  75% { 
+    transform: translateY(-3px) scale(1.05) rotate(5deg);
+  }
+}
+
 /* Button with hummingbird hover effect */
 .btn-hummingbird {
   position: relative;
@@ -354,72 +370,27 @@ body {
   transition: all 0.3s ease;
 }
 
-.btn-hummingbird::before {
-  content: '';
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: 0;
-  height: 0;
-  background: radial-gradient(circle, rgba(212, 175, 55, 0.4) 0%, transparent 60%);
-  transition: all 0.4s ease;
-  transform: translate(-50%, -50%);
-  border-radius: 50%;
-  pointer-events: none;
-}
-
-.btn-hummingbird:hover::before {
-  width: 250%;
-  height: 250%;
-}
-
-.btn-hummingbird::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  right: -35px;
-  width: 40px;
-  height: 40px;
-  background-image: url('/hummingbird-logo.png');
-  background-size: contain;
-  background-repeat: no-repeat;
-  background-position: center;
-  opacity: 0;
-  transform: translateY(-50%) scale(0.3) translateX(-20px);
-  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-  pointer-events: none;
-  filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.8));
-}
-
-.btn-hummingbird:hover::after {
-  opacity: 1;
-  transform: translateY(-50%) scale(1) translateX(0);
-  animation: hummingbirdFloat 1.5s ease-in-out infinite;
-}
-
-@keyframes hummingbirdFloat {
-  0%, 100% { 
-    transform: translateY(-50%) scale(1) translateX(0) rotate(0deg);
-    filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.8));
-  }
-  25% { 
-    transform: translateY(-55%) scale(1.05) translateX(2px) rotate(-5deg);
-    filter: drop-shadow(0 0 12px rgba(212, 175, 55, 1));
-  }
-  50% { 
-    transform: translateY(-45%) scale(1) translateX(0) rotate(0deg);
-    filter: drop-shadow(0 0 15px rgba(212, 175, 55, 1));
-  }
-  75% { 
-    transform: translateY(-55%) scale(1.05) translateX(-2px) rotate(5deg);
-    filter: drop-shadow(0 0 12px rgba(212, 175, 55, 1));
-  }
-}
-
 .btn-hummingbird:hover {
   transform: translateY(-2px);
   box-shadow: 0 4px 25px rgba(212, 175, 55, 0.5), 0 0 50px rgba(212, 175, 55, 0.2);
-  padding-right: 45px;
+}
+
+.btn-hummingbird .hummingbird-icon {
+  display: inline-block;
+  width: 0;
+  height: 24px;
+  opacity: 0;
+  margin-left: 0;
+  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  vertical-align: middle;
+}
+
+.btn-hummingbird:hover .hummingbird-icon {
+  width: 28px;
+  opacity: 1;
+  margin-left: 8px;
+  animation: hummingbirdFloat 1.5s ease-in-out infinite;
+  filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.9));
 }
 
 /* Gold gradient button */
@@ -446,54 +417,27 @@ body {
   transition: all 0.3s ease;
 }
 
-.btn-primary-gold::before {
-  content: '';
-  position: absolute;
-  top: 0;
-  left: -100%;
-  width: 100%;
-  height: 100%;
-  background: linear-gradient(
-    90deg,
-    transparent 0%,
-    rgba(255, 255, 255, 0.4) 50%,
-    transparent 100%
-  );
-  transition: left 0.5s ease;
-}
-
-.btn-primary-gold:hover::before {
-  left: 100%;
-}
-
-.btn-primary-gold::after {
-  content: '';
-  position: absolute;
-  top: 50%;
-  right: -40px;
-  width: 36px;
-  height: 36px;
-  background-image: url('/hummingbird-logo.png');
-  background-size: contain;
-  background-repeat: no-repeat;
-  background-position: center;
-  opacity: 0;
-  transform: translateY(-50%) scale(0.3) translateX(-15px);
-  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
-  pointer-events: none;
-  filter: drop-shadow(0 0 6px rgba(0, 0, 0, 0.3)) brightness(1.1);
-}
-
-.btn-primary-gold:hover::after {
-  opacity: 1;
-  transform: translateY(-50%) scale(1) translateX(0);
-  animation: hummingbirdFloat 1.5s ease-in-out infinite;
-}
-
 .btn-primary-gold:hover {
   transform: translateY(-2px);
   box-shadow: 0 8px 30px rgba(212, 175, 55, 0.6), 0 0 60px rgba(212, 175, 55, 0.25);
-  padding-right: 40px;
+}
+
+.btn-primary-gold .hummingbird-icon {
+  display: inline-block;
+  width: 0;
+  height: 24px;
+  opacity: 0;
+  margin-left: 0;
+  transition: all 0.4s cubic-bezier(0.34, 1.56, 0.64, 1);
+  vertical-align: middle;
+}
+
+.btn-primary-gold:hover .hummingbird-icon {
+  width: 28px;
+  opacity: 1;
+  margin-left: 8px;
+  animation: hummingbirdFloat 1.5s ease-in-out infinite;
+  filter: drop-shadow(0 0 8px rgba(212, 175, 55, 0.9));
 }
 
 /* Outline button with gold shimmer */
