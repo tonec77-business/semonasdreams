@@ -186,6 +186,10 @@ model Project {
   updatedAt    DateTime @updatedAt
   // Video quality tier - "cinematic" (paid) or "slideshow" (free)
   videoQuality String   @default("slideshow")
+  // Customization options
+  sceneCount     Int      @default(6)   // Number of scenes to generate (3-10)
+  pacing         String   @default("balanced") // "slow", "balanced", "fast"
+  aestheticEngine String?  // visual style override (from aesthetic-engines.ts)
   // Time Capsule - locked projects with reveal date
   isTimeCapsule Boolean  @default(false)
   revealDate    DateTime?

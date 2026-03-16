@@ -77,8 +77,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     ? `\n\nIMPORTANT CHARACTER CONSISTENCY: The following characters must appear exactly as described whenever they are in a scene:\n${lockedCharacters.map(c => `- ${c.visualPrompt}`).join('\n')}`
     : '';
 
-  // Get aesthetic engine style prompt if book has one configured
-  const bookAestheticEngine = project.book?.aestheticEngine;
+  // Get aesthetic engine - project override takes precedence over book default
+  const bookAestheticEngine = project.aestheticEngine || project.book?.aestheticEngine;
   const aestheticEngine = bookAestheticEngine ? getAestheticEngine(bookAestheticEngine) : null;
   const aestheticStylePrompt = aestheticEngine?.stylePrompt || '';
   const aestheticNegativePrompt = aestheticEngine?.negativePrompt || '';
@@ -107,11 +107,20 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         };
         const styleInstruction = voiceStylePrompts[project.voiceStyle] || voiceStylePrompts.dramatic;
 
-        const analyzePrompt = `Analyze this book chapter and identify exactly 6 key visual scenes for a video adaptation.
+        // Pacing affects narration length
+        const pacingGuide: Record<string, string> = {
+          slow: 'Write longer, more detailed narration (4-6 sentences per scene). Take time to build atmosphere and emotion.',
+          balanced: 'Write moderate narration (2-3 sentences per scene). Balance description with forward momentum.',
+          fast: 'Write concise, punchy narration (1-2 sentences per scene). Keep the pace energetic and dynamic.',
+        };
+        const pacingInstruction = pacingGuide[project.pacing] || pacingGuide.balanced;
+        const targetScenes = project.sceneCount || 6;
+
+        const analyzePrompt = `Analyze this book chapter and identify exactly ${targetScenes} key visual scenes for a video adaptation.
 For each scene, provide:
 1. A short title (3-5 words)
 2. A detailed visual description for image generation (50-80 words, cinematic, specific visual elements)
-3. Narration text to be spoken (2-3 sentences, ${styleInstruction})
+3. Narration text to be spoken (${pacingInstruction} ${styleInstruction})
 
 Chapter Text:
 ${project.chapterText}
@@ -329,7 +338,8 @@ Respond ONLY with valid JSON array:
 
         // Build FFmpeg command - CINEMATIC (Ken Burns) for paid, SLIDESHOW for free
         const inputFiles: Record<string, string> = {};
-        const duration = 8; // seconds per scene
+        const pacingDuration: Record<string, number> = { slow: 12, balanced: 8, fast: 5 };
+        const duration = pacingDuration[project.pacing] || 8; // seconds per scene
         const fps = 24;
         const frames = duration * fps; // 192 frames per scene
         const inputParts: string[] = [];

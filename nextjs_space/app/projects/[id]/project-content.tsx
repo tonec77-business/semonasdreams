@@ -3,11 +3,12 @@ import { useSession } from 'next-auth/react';
 import { useRouter, useParams } from 'next/navigation';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { Header } from '../../components/header';
-import { Loader2, Sparkles, Play, X, Download, ArrowLeft, CheckCircle, XCircle, RefreshCw, Film, Eye, Lock, Crown, Clock, Gift } from 'lucide-react';
+import { Loader2, Sparkles, Play, X, Download, ArrowLeft, CheckCircle, XCircle, RefreshCw, Film, Eye, Lock, Crown, Clock, Gift, Mic, Palette, Gauge, Layers, ChevronDown, ChevronUp, Settings2, Pencil, RotateCcw, ImageIcon } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { CloudBackground } from '../../components/cloud-background';
 import { HummingbirdBackground } from '../../components/hummingbird-bg';
+import { AESTHETIC_ENGINES } from '@/lib/aesthetic-engines';
 
 interface SceneItem {
   id: string;
@@ -25,17 +26,41 @@ interface ProjectData {
   status: string;
   chapterTitle: string;
   voiceStyle: string;
+  sceneCount: number;
+  pacing: string;
+  aestheticEngine?: string | null;
   videoUrl?: string;
   thumbnailUrl?: string;
   errorMessage?: string;
   isTimeCapsule?: boolean;
   revealDate?: string | null;
   capsuleMessage?: string | null;
-  book?: { title: string; author: string };
+  book?: { title: string; author: string; aestheticEngine?: string | null };
   scenes: SceneItem[];
+  voiceConfig?: { voiceName: string; language: string } | null;
 }
 
 const DOWNLOAD_ALLOWED_PLANS = ['visionary', 'studio'];
+
+const VOICE_OPTIONS = [
+  { value: 'dramatic', label: 'Dramatic', icon: '🎭', desc: 'Cinematic depth & emotion' },
+  { value: 'neutral', label: 'Neutral', icon: '📖', desc: 'Clear & balanced delivery' },
+  { value: 'warm', label: 'Warm', icon: '☀️', desc: 'Friendly & inviting tone' },
+];
+
+const PACING_OPTIONS = [
+  { value: 'slow', label: 'Cinematic Slow', icon: '🎬', desc: '12s per scene · Rich detail', duration: '~2 min' },
+  { value: 'balanced', label: 'Balanced', icon: '⚖️', desc: '8s per scene · Natural flow', duration: '~1 min' },
+  { value: 'fast', label: 'Quick Cut', icon: '⚡', desc: '5s per scene · High energy', duration: '~30s' },
+];
+
+const SCENE_COUNT_OPTIONS = [
+  { value: 3, label: '3 Scenes', desc: 'Brief highlight reel' },
+  { value: 4, label: '4 Scenes', desc: 'Compact story' },
+  { value: 6, label: '6 Scenes', desc: 'Recommended' },
+  { value: 8, label: '8 Scenes', desc: 'Detailed adaptation' },
+  { value: 10, label: '10 Scenes', desc: 'Full cinematic' },
+];
 
 export function ProjectContent() {
   const { data: session, status: authStatus } = useSession() || {};
@@ -59,6 +84,19 @@ export function ProjectContent() {
   const [capsuleDate, setCapsuleDate] = useState('');
   const [capsuleMsg, setCapsuleMsg] = useState('');
   const [capsuleLoading, setCapsuleLoading] = useState(false);
+  // Customization
+  const [showCustomize, setShowCustomize] = useState(true);
+  const [customVoice, setCustomVoice] = useState('dramatic');
+  const [customPacing, setCustomPacing] = useState('balanced');
+  const [customSceneCount, setCustomSceneCount] = useState(6);
+  const [customAesthetic, setCustomAesthetic] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+  const [hasChanges, setHasChanges] = useState(false);
+  // Scene editing
+  const [editingSceneId, setEditingSceneId] = useState<string | null>(null);
+  const [editNarration, setEditNarration] = useState('');
+  const [savingScene, setSavingScene] = useState(false);
+  const [regeneratingImage, setRegeneratingImage] = useState<string | null>(null);
 
   const canDownload = DOWNLOAD_ALLOWED_PLANS.includes(userPlan.toLowerCase());
 
@@ -84,7 +122,15 @@ export function ProjectContent() {
       const res = await fetch(`/api/projects/${projectId}`);
       if (res.ok) {
         const data = await res.json();
-        setProject(data?.project ?? null);
+        const p = data?.project ?? null;
+        setProject(p);
+        if (p) {
+          setCustomVoice(p.voiceStyle || 'dramatic');
+          setCustomPacing(p.pacing || 'balanced');
+          setCustomSceneCount(p.sceneCount || 6);
+          setCustomAesthetic(p.aestheticEngine || p.book?.aestheticEngine || null);
+          setHasChanges(false);
+        }
       }
     } catch (err) { console.error(err); }
     setLoading(false);
@@ -94,7 +140,39 @@ export function ProjectContent() {
     if (authStatus === 'authenticated' && projectId) fetchProject();
   }, [authStatus, projectId, fetchProject]);
 
+  // Track changes
+  useEffect(() => {
+    if (!project) return;
+    const changed = customVoice !== (project.voiceStyle || 'dramatic') ||
+      customPacing !== (project.pacing || 'balanced') ||
+      customSceneCount !== (project.sceneCount || 6) ||
+      (customAesthetic || null) !== (project.aestheticEngine || project.book?.aestheticEngine || null);
+    setHasChanges(changed);
+  }, [customVoice, customPacing, customSceneCount, customAesthetic, project]);
+
+  const handleSaveCustomization = async () => {
+    setSaving(true);
+    try {
+      const res = await fetch(`/api/projects/${projectId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          voiceStyle: customVoice,
+          pacing: customPacing,
+          sceneCount: customSceneCount,
+          aestheticEngine: customAesthetic,
+        }),
+      });
+      if (res.ok) {
+        await fetchProject();
+      }
+    } catch (err) { console.error(err); }
+    setSaving(false);
+  };
+
   const handleGenerate = async () => {
+    // Save any customization changes first
+    if (hasChanges) await handleSaveCustomization();
     setGenerating(true);
     setProgress(0);
     setProgressMessage('Starting generation...');
@@ -168,6 +246,48 @@ export function ProjectContent() {
     setPlayingSceneIndex(index);
   };
 
+  // Scene editing handlers
+  const handleEditScene = (scene: SceneItem) => {
+    setEditingSceneId(scene.id);
+    setEditNarration(scene.narrationText);
+  };
+
+  const handleSaveSceneNarration = async (sceneId: string) => {
+    setSavingScene(true);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/scenes/${sceneId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ narrationText: editNarration }),
+      });
+      if (res.ok) {
+        setProject(p => p ? {
+          ...p,
+          scenes: p.scenes.map(s => s.id === sceneId ? { ...s, narrationText: editNarration } : s),
+        } : p);
+        setEditingSceneId(null);
+      }
+    } catch (err) { console.error(err); }
+    setSavingScene(false);
+  };
+
+  const handleRegenerateImage = async (sceneId: string) => {
+    setRegeneratingImage(sceneId);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/scenes/${sceneId}/regenerate-image`, {
+        method: 'POST',
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setProject(p => p ? {
+          ...p,
+          scenes: p.scenes.map(s => s.id === sceneId ? { ...s, imageUrl: data.imageUrl } : s),
+        } : p);
+      }
+    } catch (err) { console.error(err); }
+    setRegeneratingImage(null);
+  };
+
   const getStepLabel = (step: string) => {
     switch (step) {
       case 'analyze': return 'Analyzing Chapter';
@@ -180,6 +300,7 @@ export function ProjectContent() {
 
   const isReadyToGenerate = project?.status === 'draft' || project?.status === 'failed';
   const isCompleted = project?.status === 'completed';
+  const activeAesthetic = AESTHETIC_ENGINES.find(e => e.id === customAesthetic);
 
   if (authStatus === 'loading' || authStatus === 'unauthenticated') {
     return <div className="flex items-center justify-center min-h-screen bg-[#0a0a0a]"><Loader2 className="w-8 h-8 animate-spin text-gold-400" /></div>;
@@ -274,7 +395,7 @@ export function ProjectContent() {
                       <h3 className="text-lg font-semibold text-white mb-3 flex items-center gap-2">
                         <Clock className="w-5 h-5 text-purple-400" /> Create Time Capsule
                       </h3>
-                      <p className="text-sm text-platinum-500 mb-4">Lock this video project until a future date. Perfect for birthdays, anniversaries, or surprise reveals!</p>
+                      <p className="text-sm text-platinum-500 mb-4">Lock this video until a future date. Perfect for birthdays, anniversaries, or surprise reveals!</p>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 mb-4">
                         <div>
                           <label className="block text-xs text-platinum-400 mb-1">Reveal Date *</label>
@@ -327,6 +448,181 @@ export function ProjectContent() {
                     <p className="text-sm text-platinum-500">{project?.errorMessage ?? 'An error occurred during processing.'}</p>
                   </div>
                 </div>
+              )}
+
+              {/* ========== CUSTOMIZATION PANEL (before generation) ========== */}
+              {isReadyToGenerate && !generating && (
+                <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-6">
+                  <div className="bg-[#111111] border border-white/5 rounded-2xl overflow-hidden">
+                    {/* Collapsible Header */}
+                    <button
+                      onClick={() => setShowCustomize(!showCustomize)}
+                      className="w-full flex items-center justify-between p-6 hover:bg-white/[0.02] transition-colors"
+                    >
+                      <div className="flex items-center gap-3">
+                        <div className="w-10 h-10 rounded-xl bg-gold-500/20 flex items-center justify-center">
+                          <Settings2 className="w-5 h-5 text-gold-400" />
+                        </div>
+                        <div className="text-left">
+                          <h3 className="text-lg font-semibold text-white">Customize Your Video</h3>
+                          <p className="text-sm text-platinum-500">Adjust voice, pacing, scenes, and visual style before generating</p>
+                        </div>
+                      </div>
+                      {showCustomize ? <ChevronUp className="w-5 h-5 text-platinum-500" /> : <ChevronDown className="w-5 h-5 text-platinum-500" />}
+                    </button>
+
+                    <AnimatePresence>
+                      {showCustomize && (
+                        <motion.div
+                          initial={{ height: 0, opacity: 0 }}
+                          animate={{ height: 'auto', opacity: 1 }}
+                          exit={{ height: 0, opacity: 0 }}
+                          transition={{ duration: 0.3 }}
+                          className="overflow-hidden"
+                        >
+                          <div className="px-6 pb-6 space-y-6">
+                            {/* Divider */}
+                            <div className="border-t border-white/5" />
+
+                            {/* Voice Style */}
+                            <div>
+                              <label className="flex items-center gap-2 text-sm font-medium text-platinum-300 mb-3">
+                                <Mic className="w-4 h-4 text-gold-400" /> Voice Style
+                              </label>
+                              <div className="grid grid-cols-3 gap-3">
+                                {VOICE_OPTIONS.map(opt => (
+                                  <button
+                                    key={opt.value}
+                                    onClick={() => setCustomVoice(opt.value)}
+                                    className={`p-3 rounded-xl border transition-all text-left ${
+                                      customVoice === opt.value
+                                        ? 'border-gold-400/50 bg-gold-400/10'
+                                        : 'border-white/10 bg-white/[0.02] hover:border-white/20'
+                                    }`}
+                                  >
+                                    <span className="text-lg">{opt.icon}</span>
+                                    <p className="text-sm font-medium text-white mt-1">{opt.label}</p>
+                                    <p className="text-xs text-platinum-500 mt-0.5">{opt.desc}</p>
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Pacing */}
+                            <div>
+                              <label className="flex items-center gap-2 text-sm font-medium text-platinum-300 mb-3">
+                                <Gauge className="w-4 h-4 text-gold-400" /> Pacing
+                              </label>
+                              <div className="grid grid-cols-3 gap-3">
+                                {PACING_OPTIONS.map(opt => (
+                                  <button
+                                    key={opt.value}
+                                    onClick={() => setCustomPacing(opt.value)}
+                                    className={`p-3 rounded-xl border transition-all text-left ${
+                                      customPacing === opt.value
+                                        ? 'border-gold-400/50 bg-gold-400/10'
+                                        : 'border-white/10 bg-white/[0.02] hover:border-white/20'
+                                    }`}
+                                  >
+                                    <span className="text-lg">{opt.icon}</span>
+                                    <p className="text-sm font-medium text-white mt-1">{opt.label}</p>
+                                    <p className="text-xs text-platinum-500 mt-0.5">{opt.desc}</p>
+                                    <p className="text-xs text-gold-400/70 mt-1">{opt.duration}</p>
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Scene Count */}
+                            <div>
+                              <label className="flex items-center gap-2 text-sm font-medium text-platinum-300 mb-3">
+                                <Layers className="w-4 h-4 text-gold-400" /> Number of Scenes
+                              </label>
+                              <div className="flex flex-wrap gap-2">
+                                {SCENE_COUNT_OPTIONS.map(opt => (
+                                  <button
+                                    key={opt.value}
+                                    onClick={() => setCustomSceneCount(opt.value)}
+                                    className={`px-4 py-2.5 rounded-xl border transition-all ${
+                                      customSceneCount === opt.value
+                                        ? 'border-gold-400/50 bg-gold-400/10 text-gold-400'
+                                        : 'border-white/10 bg-white/[0.02] text-platinum-400 hover:border-white/20'
+                                    }`}
+                                  >
+                                    <span className="text-sm font-medium">{opt.label}</span>
+                                    <span className="text-xs block text-platinum-500 mt-0.5">{opt.desc}</span>
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Visual Style */}
+                            <div>
+                              <label className="flex items-center gap-2 text-sm font-medium text-platinum-300 mb-3">
+                                <Palette className="w-4 h-4 text-gold-400" /> Visual Style
+                              </label>
+                              <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-4 gap-3">
+                                {/* Default option */}
+                                <button
+                                  onClick={() => setCustomAesthetic(null)}
+                                  className={`p-3 rounded-xl border transition-all text-left ${
+                                    !customAesthetic
+                                      ? 'border-gold-400/50 bg-gold-400/10'
+                                      : 'border-white/10 bg-white/[0.02] hover:border-white/20'
+                                  }`}
+                                >
+                                  <div className="flex gap-1 mb-2">
+                                    <div className="w-4 h-4 rounded-full bg-amber-500" />
+                                    <div className="w-4 h-4 rounded-full bg-orange-600" />
+                                    <div className="w-4 h-4 rounded-full bg-yellow-400" />
+                                  </div>
+                                  <p className="text-sm font-medium text-white">Cinematic Default</p>
+                                  <p className="text-xs text-platinum-500 mt-0.5">Rich, dramatic lighting</p>
+                                </button>
+                                {AESTHETIC_ENGINES.filter(e => !e.isPremium).map(engine => (
+                                  <button
+                                    key={engine.id}
+                                    onClick={() => setCustomAesthetic(engine.id)}
+                                    className={`p-3 rounded-xl border transition-all text-left ${
+                                      customAesthetic === engine.id
+                                        ? 'border-gold-400/50 bg-gold-400/10'
+                                        : 'border-white/10 bg-white/[0.02] hover:border-white/20'
+                                    }`}
+                                  >
+                                    <div className="flex gap-1 mb-2">
+                                      <div className="w-4 h-4 rounded-full" style={{ backgroundColor: engine.colorPalette.primary }} />
+                                      <div className="w-4 h-4 rounded-full" style={{ backgroundColor: engine.colorPalette.secondary }} />
+                                      <div className="w-4 h-4 rounded-full" style={{ backgroundColor: engine.colorPalette.accent }} />
+                                    </div>
+                                    <p className="text-sm font-medium text-white">{engine.displayName}</p>
+                                    <p className="text-xs text-platinum-500 mt-0.5 line-clamp-2">{engine.description.split('.')[0]}</p>
+                                  </button>
+                                ))}
+                              </div>
+                            </div>
+
+                            {/* Summary & Save */}
+                            <div className="bg-white/[0.03] rounded-xl p-4 border border-white/5">
+                              <div className="flex flex-wrap items-center gap-3 text-sm">
+                                <span className="text-platinum-500">Your video:</span>
+                                <span className="px-2 py-1 rounded-lg bg-gold-400/10 text-gold-400 text-xs font-medium">{customSceneCount} scenes</span>
+                                <span className="px-2 py-1 rounded-lg bg-gold-400/10 text-gold-400 text-xs font-medium">{PACING_OPTIONS.find(p => p.value === customPacing)?.label}</span>
+                                <span className="px-2 py-1 rounded-lg bg-gold-400/10 text-gold-400 text-xs font-medium">{VOICE_OPTIONS.find(v => v.value === customVoice)?.label} voice</span>
+                                <span className="px-2 py-1 rounded-lg bg-gold-400/10 text-gold-400 text-xs font-medium">{activeAesthetic?.displayName || 'Cinematic Default'}</span>
+                              </div>
+                              {hasChanges && (
+                                <button onClick={handleSaveCustomization} disabled={saving}
+                                  className="mt-3 text-xs text-gold-400 hover:text-gold-300 underline transition-colors">
+                                  {saving ? 'Saving...' : 'Save settings'}
+                                </button>
+                              )}
+                            </div>
+                          </div>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
+                  </div>
+                </motion.div>
               )}
 
               {/* Main Action Card */}
@@ -467,16 +763,23 @@ export function ProjectContent() {
                       <Film className="w-10 h-10 text-gold-400" />
                     </div>
                     <h2 className="text-2xl font-bold text-white mb-2">Ready to Create Your Video</h2>
-                    <p className="text-platinum-500 mb-8 max-w-md mx-auto">
+                    <p className="text-platinum-500 mb-3 max-w-md mx-auto">
                       AI will analyze the chapter, generate cinematic images, create narration, and assemble everything into a video.
                     </p>
+                    {/* Quick summary of settings */}
+                    <div className="flex flex-wrap justify-center gap-2 mb-6">
+                      <span className="px-3 py-1 rounded-full bg-white/5 text-xs text-platinum-400">{VOICE_OPTIONS.find(v => v.value === customVoice)?.icon} {VOICE_OPTIONS.find(v => v.value === customVoice)?.label}</span>
+                      <span className="px-3 py-1 rounded-full bg-white/5 text-xs text-platinum-400">{PACING_OPTIONS.find(p => p.value === customPacing)?.icon} {PACING_OPTIONS.find(p => p.value === customPacing)?.label}</span>
+                      <span className="px-3 py-1 rounded-full bg-white/5 text-xs text-platinum-400">🎞️ {customSceneCount} scenes</span>
+                      <span className="px-3 py-1 rounded-full bg-white/5 text-xs text-platinum-400">🎨 {activeAesthetic?.displayName || 'Cinematic Default'}</span>
+                    </div>
                     <button
                       onClick={handleGenerate}
                       className="inline-flex items-center gap-3 px-8 py-4 rounded-xl bg-white text-black font-semibold text-lg hover:bg-platinum-100 transition-all shadow-lg shadow-white/10"
                     >
                       <Sparkles className="w-6 h-6" /> Generate Video
                     </button>
-                    <p className="text-xs text-platinum-600 mt-4">This may take 2-5 minutes</p>
+                    <p className="text-xs text-platinum-600 mt-4">This may take 2-5 minutes • Customize options above ↑</p>
                   </div>
                 )}
               </div>
@@ -512,17 +815,29 @@ export function ProjectContent() {
                                 alt={scene?.title ?? `Scene ${i + 1}`}
                                 className="w-full h-full object-cover"
                               />
-                              {/* Play overlay for scene */}
-                              {scene?.audioUrl && (
-                                <button
-                                  onClick={() => handleWatchScene(i)}
-                                  className="absolute inset-0 bg-black/0 hover:bg-black/40 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-all"
-                                >
-                                  <div className="w-12 h-12 rounded-full bg-white/90 flex items-center justify-center">
-                                    <Play className="w-5 h-5 text-black ml-0.5" />
-                                  </div>
-                                </button>
-                              )}
+                              {/* Overlay controls */}
+                              <div className="absolute inset-0 bg-black/0 group-hover:bg-black/40 flex items-center justify-center gap-2 opacity-0 group-hover:opacity-100 transition-all">
+                                {scene?.audioUrl && (
+                                  <button
+                                    onClick={() => handleWatchScene(i)}
+                                    className="w-10 h-10 rounded-full bg-white/90 flex items-center justify-center hover:scale-110 transition-transform"
+                                  >
+                                    <Play className="w-4 h-4 text-black ml-0.5" />
+                                  </button>
+                                )}
+                                {isCompleted && (
+                                  <button
+                                    onClick={() => handleRegenerateImage(scene.id)}
+                                    disabled={regeneratingImage === scene.id}
+                                    className="w-10 h-10 rounded-full bg-gold-500/90 flex items-center justify-center hover:scale-110 transition-transform disabled:opacity-50"
+                                    title="Regenerate image"
+                                  >
+                                    {regeneratingImage === scene.id 
+                                      ? <Loader2 className="w-4 h-4 text-black animate-spin" />
+                                      : <ImageIcon className="w-4 h-4 text-black" />}
+                                  </button>
+                                )}
+                              </div>
                             </>
                           ) : (
                             <div className="w-full h-full flex items-center justify-center">
@@ -534,8 +849,47 @@ export function ProjectContent() {
                           </div>
                         </div>
                         <div className="p-4">
-                          <h4 className="font-medium text-sm text-white truncate">{scene?.title ?? `Scene ${i + 1}`}</h4>
-                          <p className="text-xs text-platinum-600 mt-1 line-clamp-2">{scene?.narrationText ?? scene?.description ?? ''}</p>
+                          <div className="flex items-start justify-between gap-2">
+                            <h4 className="font-medium text-sm text-white truncate">{scene?.title ?? `Scene ${i + 1}`}</h4>
+                            {isCompleted && editingSceneId !== scene.id && (
+                              <button
+                                onClick={() => handleEditScene(scene)}
+                                className="flex-shrink-0 p-1 rounded-lg hover:bg-white/10 text-platinum-500 hover:text-gold-400 transition-all"
+                                title="Edit narration"
+                              >
+                                <Pencil className="w-3.5 h-3.5" />
+                              </button>
+                            )}
+                          </div>
+
+                          {/* Narration editing */}
+                          {editingSceneId === scene.id ? (
+                            <div className="mt-2 space-y-2">
+                              <textarea
+                                value={editNarration}
+                                onChange={e => setEditNarration(e.target.value)}
+                                rows={3}
+                                className="w-full bg-black/50 border border-white/20 rounded-lg px-3 py-2 text-xs text-white resize-none focus:border-gold-400 focus:outline-none"
+                              />
+                              <div className="flex gap-2">
+                                <button
+                                  onClick={() => handleSaveSceneNarration(scene.id)}
+                                  disabled={savingScene}
+                                  className="px-3 py-1 rounded-lg bg-gold-400/20 text-gold-400 text-xs hover:bg-gold-400/30 transition-all disabled:opacity-50"
+                                >
+                                  {savingScene ? 'Saving...' : 'Save'}
+                                </button>
+                                <button
+                                  onClick={() => setEditingSceneId(null)}
+                                  className="px-3 py-1 rounded-lg bg-white/5 text-platinum-400 text-xs hover:bg-white/10 transition-all"
+                                >
+                                  Cancel
+                                </button>
+                              </div>
+                            </div>
+                          ) : (
+                            <p className="text-xs text-platinum-600 mt-1 line-clamp-2">{scene?.narrationText ?? scene?.description ?? ''}</p>
+                          )}
                           
                           {/* Scene Player */}
                           <AnimatePresence>
@@ -557,7 +911,7 @@ export function ProjectContent() {
                             )}
                           </AnimatePresence>
 
-                          {scene?.audioUrl && playingSceneIndex !== i && (
+                          {scene?.audioUrl && playingSceneIndex !== i && !editingSceneId && (
                             <button
                               onClick={() => handleWatchScene(i)}
                               className="mt-3 w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-sm text-platinum-400 transition-all"
