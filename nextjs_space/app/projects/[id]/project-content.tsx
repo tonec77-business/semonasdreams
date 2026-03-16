@@ -70,6 +70,7 @@ export function ProjectContent() {
   const projectId = params?.id as string;
   const autoGenerate = searchParams?.get('auto') === 'true';
   const autoGenerateTriggered = useRef(false);
+  const resumeTriggered = useRef(false);
   const [project, setProject] = useState<ProjectData | null>(null);
   const [loading, setLoading] = useState(true);
   const [generating, setGenerating] = useState(false);
@@ -164,6 +165,21 @@ export function ProjectContent() {
       }, 300);
     }
   }, [autoGenerate, project, loading, generating, projectId]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Auto-resume: if project is stuck in 'generating' status (e.g. page was closed mid-generation), restart automatically
+  useEffect(() => {
+    if (
+      !resumeTriggered.current &&
+      !autoGenerate &&
+      project &&
+      !loading &&
+      !generating &&
+      project.status === 'generating'
+    ) {
+      resumeTriggered.current = true;
+      handleGenerate();
+    }
+  }, [project, loading, generating, autoGenerate]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Track changes
   useEffect(() => {
@@ -323,7 +339,7 @@ export function ProjectContent() {
     }
   };
 
-  const isReadyToGenerate = project?.status === 'draft' || project?.status === 'failed';
+  const isReadyToGenerate = project?.status === 'draft' || project?.status === 'failed' || project?.status === 'generating';
   const isCompleted = project?.status === 'completed';
   const activeAesthetic = AESTHETIC_ENGINES.find(e => e.id === customAesthetic);
 
