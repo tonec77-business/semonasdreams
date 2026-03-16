@@ -248,10 +248,22 @@ Respond ONLY with valid JSON array:
         if (!videoUrl) throw new Error('Video assembly timed out');
 
         // Update project
+        const thumbUrl = validScenes[0]?.imageUrl || '';
         await prisma.project.update({
           where: { id: params.id },
-          data: { status: 'completed', videoUrl, thumbnailUrl: validScenes[0]?.imageUrl },
+          data: { status: 'completed', videoUrl, thumbnailUrl: thumbUrl },
         });
+
+        // If the book doesn't have a master video yet, set this as the master
+        if (project.bookId) {
+          const book = await prisma.book.findUnique({ where: { id: project.bookId }, select: { masterVideoUrl: true } });
+          if (book && !book.masterVideoUrl) {
+            await prisma.book.update({
+              where: { id: project.bookId },
+              data: { masterVideoUrl: videoUrl, masterThumbnailUrl: thumbUrl },
+            });
+          }
+        }
 
         await sendEvent(controller, { step: 'complete', message: 'Video generated successfully!', progress: 100, status: 'completed', videoUrl });
 

@@ -13,7 +13,7 @@ export async function GET() {
     const books = await prisma.book.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
-      select: { id: true, title: true, author: true, fileName: true, fileType: true, totalChapters: true, createdAt: true },
+      select: { id: true, title: true, author: true, fileName: true, fileType: true, totalChapters: true, createdAt: true, masterVideoUrl: true, masterThumbnailUrl: true },
     });
     return NextResponse.json({ books });
   } catch (err: unknown) {

@@ -3,7 +3,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import { Header } from '../components/header';
-import { BookOpen, Upload, Trash2, Loader2, FileText, ChevronRight, AlertTriangle, CheckSquare } from 'lucide-react';
+import { BookOpen, Upload, Trash2, Loader2, FileText, ChevronRight, AlertTriangle, CheckSquare, Film, Play } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { CloudBackground } from '../components/cloud-background';
 import { HummingbirdBackground } from '../components/hummingbird-bg';
@@ -16,6 +16,8 @@ interface BookItem {
   fileType: string;
   totalChapters: number;
   createdAt: string;
+  masterVideoUrl?: string | null;
+  masterThumbnailUrl?: string | null;
 }
 
 export function BooksContent() {
@@ -171,9 +173,15 @@ export function BooksContent() {
                   <h3 className="font-semibold truncate text-white">{b?.title ?? 'Untitled'}</h3>
                   <p className="text-sm text-platinum-500">{b?.author ?? 'Unknown'} • {b?.totalChapters ?? 1} chapter{(b?.totalChapters ?? 1) !== 1 ? 's' : ''} • {b?.fileType?.toUpperCase?.() ?? ''}</p>
                 </div>
+                {b?.masterVideoUrl && (
+                  <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-gold-400/10 border border-gold-400/20 flex-shrink-0">
+                    <Film className="w-3 h-3 text-gold-400" />
+                    <span className="text-xs text-gold-400 font-medium">Video Ready</span>
+                  </div>
+                )}
                 <div className="flex items-center gap-2">
                   <button onClick={() => router.push(`/books/${b?.id}`)} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-gold-400/10 text-gold-400 hover:bg-gold-400/20 text-sm font-medium transition-all">
-                    Create Video <ChevronRight className="w-4 h-4" />
+                    {b?.masterVideoUrl ? <><Play className="w-4 h-4" /> Watch</> : <>Create Video <ChevronRight className="w-4 h-4" /></>}
                   </button>
                   <button onClick={() => handleDelete(b?.id ?? '')} className="p-2 rounded-lg hover:bg-red-500/10 text-platinum-600 hover:text-red-400 transition-all">
                     <Trash2 className="w-4 h-4" />

@@ -112,6 +112,8 @@ model Book {
   illustrationStyle String?
   isAIGenerated     Boolean   @default(false)
   targetAudience    String?
+  masterVideoUrl    String?
+  masterThumbnailUrl String?
   user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   projects          Project[]
 }
