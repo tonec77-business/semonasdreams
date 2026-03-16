@@ -33,6 +33,9 @@ export function ProfileContent() {
   const [copied, setCopied] = useState(false);
   const [referralStats, setReferralStats] = useState<any>(null);
   const [regenerating, setRegenerating] = useState(false);
+  const [payoutEmail, setPayoutEmail] = useState('');
+  const [requestingPayout, setRequestingPayout] = useState(false);
+  const [showPayoutForm, setShowPayoutForm] = useState(false);
 
   useEffect(() => {
     if (authStatus === 'unauthenticated') router.replace('/login');
@@ -175,6 +178,33 @@ export function ProfileContent() {
     if (!dateStr) return '';
     const date = new Date(dateStr);
     return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  };
+
+  const requestPayout = async () => {
+    if (!payoutEmail || !payoutEmail.includes('@')) {
+      alert('Please enter a valid PayPal email.');
+      return;
+    }
+    setRequestingPayout(true);
+    try {
+      const res = await fetch('/api/referral/payout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ paypalEmail: payoutEmail }),
+      });
+      const data = await res.json();
+      if (res.ok) {
+        alert(data.message);
+        setShowPayoutForm(false);
+        fetchReferralStats();
+      } else {
+        alert(data.error || 'Failed to request payout.');
+      }
+    } catch {
+      alert('Failed to request payout.');
+    } finally {
+      setRequestingPayout(false);
+    }
   };
 
   if (authStatus === 'loading' || loading) {
@@ -326,14 +356,87 @@ export function ProfileContent() {
                     <div className="flex items-start gap-3">
                       <Sparkles className="w-5 h-5 text-gold-400 mt-0.5 flex-shrink-0" />
                       <div>
-                        <p className="text-sm font-semibold text-gold-400 mb-1">You Both Get Rewarded!</p>
+                        <p className="text-sm font-semibold text-gold-400 mb-1">Earn Real Cash + Free Months!</p>
                         <p className="text-xs text-platinum-400">
                           Share your code → Your friend gets <span className="text-gold-400 font-medium">1 free month</span>. 
-                          When they subscribe, you also get <span className="text-gold-400 font-medium">1 free month</span>!
+                          When they subscribe, you earn <span className="text-green-400 font-medium">$10 cash</span> + <span className="text-gold-400 font-medium">1 free month</span>!
                         </p>
                       </div>
                     </div>
                   </div>
+
+                  {/* 💰 Cash Earnings Card */}
+                  {referralStats && (
+                    <div className="bg-gradient-to-r from-green-900/30 to-emerald-900/20 border border-green-500/30 rounded-xl p-5 mb-4">
+                      <div className="flex items-center justify-between mb-3">
+                        <h4 className="text-sm font-semibold text-green-400 flex items-center gap-2">
+                          💰 Your Earnings
+                        </h4>
+                        {referralStats.payoutRequested && (
+                          <span className="px-2 py-0.5 bg-yellow-500/20 border border-yellow-500/30 rounded-full text-xs text-yellow-400">
+                            Payout Pending
+                          </span>
+                        )}
+                      </div>
+                      <div className="grid grid-cols-3 gap-3 mb-3">
+                        <div className="text-center p-3 rounded-lg bg-black/30">
+                          <p className="text-2xl font-bold text-green-400">${((referralStats.cashEarned || 0) / 100).toFixed(2)}</p>
+                          <p className="text-xs text-platinum-500">Total Earned</p>
+                        </div>
+                        <div className="text-center p-3 rounded-lg bg-black/30">
+                          <p className="text-2xl font-bold text-white">${((referralStats.cashBalance || 0) / 100).toFixed(2)}</p>
+                          <p className="text-xs text-platinum-500">Available</p>
+                        </div>
+                        <div className="text-center p-3 rounded-lg bg-black/30">
+                          <p className="text-2xl font-bold text-platinum-400">${((referralStats.cashPaidOut || 0) / 100).toFixed(2)}</p>
+                          <p className="text-xs text-platinum-500">Paid Out</p>
+                        </div>
+                      </div>
+                      {!showPayoutForm ? (
+                        <button
+                          onClick={() => {
+                            setPayoutEmail(referralStats.paypalEmail || session?.user?.email || '');
+                            setShowPayoutForm(true);
+                          }}
+                          disabled={referralStats.payoutRequested || (referralStats.cashBalance || 0) < 2000}
+                          className="w-full py-2.5 rounded-lg bg-green-600 text-white font-medium hover:bg-green-500 transition-all disabled:opacity-40 disabled:cursor-not-allowed text-sm"
+                        >
+                          {referralStats.payoutRequested
+                            ? '⏳ Payout Request Pending'
+                            : (referralStats.cashBalance || 0) < 2000
+                              ? `$${(((2000 - (referralStats.cashBalance || 0)) / 100)).toFixed(2)} more to reach $20 minimum`
+                              : `💸 Request Payout ($${((referralStats.cashBalance || 0) / 100).toFixed(2)})`}
+                        </button>
+                      ) : (
+                        <div className="space-y-2">
+                          <label className="text-xs text-platinum-500 block">PayPal Email for Payout</label>
+                          <input
+                            type="email"
+                            value={payoutEmail}
+                            onChange={(e) => setPayoutEmail(e.target.value)}
+                            className="w-full px-3 py-2 rounded-lg bg-black/40 border border-green-500/30 text-white text-sm focus:outline-none focus:border-green-400"
+                            placeholder="your-paypal@email.com"
+                          />
+                          <div className="flex gap-2">
+                            <button
+                              onClick={requestPayout}
+                              disabled={requestingPayout}
+                              className="flex-1 py-2 rounded-lg bg-green-600 text-white font-medium hover:bg-green-500 transition-all disabled:opacity-60 text-sm"
+                            >
+                              {requestingPayout ? 'Submitting...' : 'Confirm Payout Request'}
+                            </button>
+                            <button
+                              onClick={() => setShowPayoutForm(false)}
+                              className="px-4 py-2 rounded-lg bg-white/5 text-platinum-400 hover:bg-white/10 text-sm"
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                          <p className="text-xs text-platinum-500">Payouts are processed within 3-5 business days via PayPal.</p>
+                        </div>
+                      )}
+                    </div>
+                  )}
 
                   {/* Referral Code */}
                   <div className="mb-4">
@@ -419,7 +522,7 @@ export function ProfileContent() {
                           <span className="text-orange-400">Bronze</span>
                           <span className="text-platinum-500">· 3 referrals</span>
                         </span>
-                        <span className="text-xs text-platinum-400">+1 free month</span>
+                        <span className="text-xs text-platinum-400">+$5 + 1 month</span>
                       </div>
                       <div className={`flex items-center justify-between p-2 rounded-lg ${referralStats?.currentTier === 'silver' || referralStats?.currentTier === 'gold' ? 'bg-gray-400/10 border border-gray-400/30' : 'bg-black/10'}`}>
                         <span className="text-sm flex items-center gap-2">
@@ -427,7 +530,7 @@ export function ProfileContent() {
                           <span className="text-gray-300">Silver</span>
                           <span className="text-platinum-500">· 10 referrals</span>
                         </span>
-                        <span className="text-xs text-platinum-400">+3 months + AI Book</span>
+                        <span className="text-xs text-platinum-400">+$25 + 3 months</span>
                       </div>
                       <div className={`flex items-center justify-between p-2 rounded-lg ${referralStats?.currentTier === 'gold' ? 'bg-yellow-500/10 border border-yellow-500/30' : 'bg-black/10'}`}>
                         <span className="text-sm flex items-center gap-2">
@@ -435,7 +538,7 @@ export function ProfileContent() {
                           <span className="text-yellow-400">Gold</span>
                           <span className="text-platinum-500">· 25 referrals</span>
                         </span>
-                        <span className="text-xs text-gold-400 font-medium">12 months + Studio forever</span>
+                        <span className="text-xs text-gold-400 font-medium">+$100 + 12 months + Studio</span>
                       </div>
                     </div>
                   </div>

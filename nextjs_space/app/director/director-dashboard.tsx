@@ -541,6 +541,44 @@ export default function DirectorDashboard() {
                         </button>
                       </div>
 
+                      {/* Saved Avatars Quick-Apply */}
+                      {savedAvatars.length > 0 && !editingCharacter && (
+                        <div className="mb-4">
+                          <button
+                            type="button"
+                            onClick={() => setShowSavedAvatars(!showSavedAvatars)}
+                            className="flex items-center gap-2 text-sm text-purple-400 hover:text-purple-300 transition-colors mb-2"
+                          >
+                            <BookmarkCheck className="w-4 h-4" />
+                            {showSavedAvatars ? 'Hide' : 'Use'} Saved Avatars ({savedAvatars.length})
+                          </button>
+                          {showSavedAvatars && (
+                            <div className="grid grid-cols-3 sm:grid-cols-4 gap-2 p-3 bg-purple-500/5 border border-purple-500/20 rounded-xl">
+                              {savedAvatars.map((av) => (
+                                <button
+                                  key={av.id}
+                                  type="button"
+                                  onClick={() => handleApplySavedAvatar(av)}
+                                  className="flex flex-col items-center gap-1 p-2 rounded-lg hover:bg-purple-500/10 transition-colors group relative"
+                                >
+                                  <div className="relative w-12 h-12 rounded-full overflow-hidden border-2 border-purple-400/30 group-hover:border-purple-400">
+                                    <Image src={av.imageUrl} alt={av.name} fill className="object-cover" />
+                                  </div>
+                                  <span className="text-xs text-platinum-400 truncate w-full text-center">{av.name}</span>
+                                  <button
+                                    type="button"
+                                    onClick={(e) => { e.stopPropagation(); handleDeleteSavedAvatar(av.id); }}
+                                    className="absolute -top-1 -right-1 w-4 h-4 bg-red-500 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity"
+                                  >
+                                    <X className="w-3 h-3 text-white" />
+                                  </button>
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                        </div>
+                      )}
+
                       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <div className="md:col-span-2">
                           <label className="block text-sm text-platinum-400 mb-1">Character Name *</label>

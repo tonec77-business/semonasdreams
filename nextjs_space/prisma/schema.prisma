@@ -35,6 +35,12 @@ model User {
   freeMonthsUsed       Int             @default(0)
   referralBonusApplied Boolean         @default(false)
   ambassadorBadge      String?         // 'bronze', 'silver', 'gold'
+  // Cash referral rewards (in cents)
+  cashEarned           Int             @default(0) // Total cash earned from referrals
+  cashPaidOut          Int             @default(0) // Total cash paid out
+  payoutRequested      Boolean         @default(false) // Has pending payout request
+  payoutRequestedAt    DateTime?
+  paypalEmail          String?         // For receiving payouts
   // VIP Access System (admin-controlled)
   isVIP                Boolean         @default(false)
   vipType              String?         // 'limited' | 'forever'

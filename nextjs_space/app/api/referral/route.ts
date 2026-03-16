@@ -8,10 +8,11 @@ export const dynamic = 'force-dynamic';
 
 // Referral system constants
 const FREE_MONTHS_PER_REFERRAL = 1;
+const CASH_PER_REFERRAL = 1000; // $10.00 in cents
 const AMBASSADOR_TIERS = {
-  bronze: { threshold: 3, badge: 'bronze', freeMonths: 1 },
-  silver: { threshold: 10, badge: 'silver', freeMonths: 3 },
-  gold: { threshold: 25, badge: 'gold', freeMonths: 12 },
+  bronze: { threshold: 3, badge: 'bronze', freeMonths: 1, cashBonus: 500 },
+  silver: { threshold: 10, badge: 'silver', freeMonths: 3, cashBonus: 2500 },
+  gold: { threshold: 25, badge: 'gold', freeMonths: 12, cashBonus: 10000 },
 };
 const CODE_EXPIRY_DAYS = 30;
 
@@ -100,6 +101,10 @@ export async function GET() {
         freeMonthsEarned: true,
         freeMonthsUsed: true,
         ambassadorBadge: true,
+        cashEarned: true,
+        cashPaidOut: true,
+        payoutRequested: true,
+        paypalEmail: true,
         referrals: {
           select: {
             id: true,
@@ -152,6 +157,9 @@ export async function GET() {
       nextTier = AMBASSADOR_TIERS.silver;
     }
 
+    // Cash balance
+    const cashBalance = (user.cashEarned || 0) - (user.cashPaidOut || 0);
+
     return NextResponse.json({
       referralCode: user.referralCode,
       codeExpiresAt: user.referralCodeExpiresAt,
@@ -160,12 +168,18 @@ export async function GET() {
       ambassadorBadge: user.ambassadorBadge,
       totalReferrals: user.referrals.length,
       paidReferrals: paidReferrals.length,
+      // Cash reward stats
+      cashEarned: user.cashEarned || 0,
+      cashPaidOut: user.cashPaidOut || 0,
+      cashBalance,
+      payoutRequested: user.payoutRequested || false,
+      paypalEmail: user.paypalEmail || null,
       currentTier: currentTier?.badge || null,
       nextTier: nextTier ? {
         badge: nextTier.badge,
         threshold: nextTier.threshold,
         remaining: nextTier.threshold - paidCount,
-        reward: `${nextTier.freeMonths} free months`,
+        reward: `$${((nextTier as any).cashBonus / 100).toFixed(0)} bonus + ${nextTier.freeMonths} free months`,
       } : null,
       referrals: user.referrals.map(r => ({
         id: r.id,
@@ -174,12 +188,12 @@ export async function GET() {
         isPaid: !['dreamer', 'free'].includes(r.subscriptionPlan.toLowerCase()),
       })),
       howItWorks: {
-        forYou: `Get ${FREE_MONTHS_PER_REFERRAL} free month for each friend who subscribes`,
+        forYou: `Get $${(CASH_PER_REFERRAL / 100).toFixed(0)} + ${FREE_MONTHS_PER_REFERRAL} free month for each friend who subscribes`,
         forFriend: '1 free month when they sign up with your code',
         ambassadorTiers: [
-          { badge: '🥉 Bronze', threshold: 3, reward: '1 extra free month' },
-          { badge: '🥈 Silver', threshold: 10, reward: '3 extra free months + AI Book feature' },
-          { badge: '🥇 Gold', threshold: 25, reward: '12 free months + Studio tier forever' },
+          { badge: '🥉 Bronze', threshold: 3, reward: '+$5 bonus + 1 free month' },
+          { badge: '🥈 Silver', threshold: 10, reward: '+$25 bonus + 3 free months' },
+          { badge: '🥇 Gold', threshold: 25, reward: '+$100 bonus + 12 months + Studio forever' },
         ],
       },
     }, { headers: getSecurityHeaders() });

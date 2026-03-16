@@ -5,10 +5,11 @@ import { getSecurityHeaders } from '@/lib/security';
 export const dynamic = 'force-dynamic';
 
 const FREE_MONTHS_PER_REFERRAL = 1;
+const CASH_PER_REFERRAL = 1000; // $10.00 in cents
 const AMBASSADOR_TIERS = {
-  bronze: { threshold: 3, badge: 'bronze', freeMonths: 1 },
-  silver: { threshold: 10, badge: 'silver', freeMonths: 3 },
-  gold: { threshold: 25, badge: 'gold', freeMonths: 12 },
+  bronze: { threshold: 3, badge: 'bronze', freeMonths: 1, cashBonus: 500 },   // +$5
+  silver: { threshold: 10, badge: 'silver', freeMonths: 3, cashBonus: 2500 }, // +$25
+  gold: { threshold: 25, badge: 'gold', freeMonths: 12, cashBonus: 10000 },   // +$100
 };
 
 // POST - Called when a referred user becomes a paid member (from Stripe webhook)
@@ -42,6 +43,7 @@ export async function POST(req: Request) {
       select: { 
         freeMonthsEarned: true, 
         ambassadorBadge: true,
+        referralCode: true,
         referrals: {
           select: { subscriptionPlan: true },
         },
@@ -63,26 +65,46 @@ export async function POST(req: Request) {
     // Check for ambassador tier upgrades
     let newBadge = referrer.ambassadorBadge;
     let bonusMonths = 0;
+    let cashBonus = 0;
     
     if (paidReferrals >= AMBASSADOR_TIERS.gold.threshold && referrer.ambassadorBadge !== 'gold') {
       newBadge = 'gold';
       bonusMonths = AMBASSADOR_TIERS.gold.freeMonths;
+      cashBonus = AMBASSADOR_TIERS.gold.cashBonus;
     } else if (paidReferrals >= AMBASSADOR_TIERS.silver.threshold && !['silver', 'gold'].includes(referrer.ambassadorBadge || '')) {
       newBadge = 'silver';
       bonusMonths = AMBASSADOR_TIERS.silver.freeMonths;
+      cashBonus = AMBASSADOR_TIERS.silver.cashBonus;
     } else if (paidReferrals >= AMBASSADOR_TIERS.bronze.threshold && !referrer.ambassadorBadge) {
       newBadge = 'bronze';
       bonusMonths = AMBASSADOR_TIERS.bronze.freeMonths;
+      cashBonus = AMBASSADOR_TIERS.bronze.cashBonus;
     }
 
-    // Update referrer's rewards
+    // Calculate total new cash earned
+    const totalNewCash = CASH_PER_REFERRAL + cashBonus;
+
+    // Update referrer's rewards (free months + cash)
     await prisma.user.update({
       where: { id: user.referredById },
       data: { 
         freeMonthsEarned: newFreeMonths + bonusMonths,
         ambassadorBadge: newBadge,
+        cashEarned: { increment: totalNewCash },
       },
     });
+
+    // Also create a Referral record for tracking
+    await prisma.referral.create({
+      data: {
+        referrerId: user.referredById,
+        referredId: userId,
+        referredEmail: '',
+        code: referrer.referralCode || 'DIRECT',
+        status: 'qualified',
+        rewardAmount: totalNewCash,
+      },
+    }).catch(() => { /* ignore if duplicate */ });
 
     // Create friendship between referrer and new user (auto-accept)
     await prisma.friendship.upsert({
@@ -126,11 +148,12 @@ export async function POST(req: Request) {
       rewards: {
         freeMonthsAdded: FREE_MONTHS_PER_REFERRAL + bonusMonths,
         totalFreeMonths: newFreeMonths + bonusMonths,
+        cashEarned: totalNewCash,
         badgeEarned: bonusMonths > 0 ? newBadge : null,
       },
       message: bonusMonths > 0 
-        ? `🎉 Referrer earned ${FREE_MONTHS_PER_REFERRAL + bonusMonths} free months and ${newBadge} Ambassador badge!`
-        : `Referrer earned ${FREE_MONTHS_PER_REFERRAL} free month!`,
+        ? `🎉 Referrer earned $${(totalNewCash / 100).toFixed(2)} + ${FREE_MONTHS_PER_REFERRAL + bonusMonths} free months and ${newBadge} Ambassador badge!`
+        : `Referrer earned $${(CASH_PER_REFERRAL / 100).toFixed(2)} + ${FREE_MONTHS_PER_REFERRAL} free month!`,
     }, { headers: getSecurityHeaders() });
   } catch (error) {
     console.error('Referral reward error:', error);
