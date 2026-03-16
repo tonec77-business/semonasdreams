@@ -143,7 +143,7 @@ export function ProjectContent() {
     if (authStatus === 'authenticated' && projectId) fetchProject();
   }, [authStatus, projectId, fetchProject]);
 
-  // Auto-generate when arriving from "Create My Version" (one-click flow)
+  // When arriving from "Create My Version", show customization panel so user can pick options before generating
   useEffect(() => {
     if (
       autoGenerate &&
@@ -156,9 +156,12 @@ export function ProjectContent() {
       autoGenerateTriggered.current = true;
       // Remove ?auto=true from URL without reload
       window.history.replaceState({}, '', `/projects/${projectId}`);
-      // Collapse customization panel and start immediately
-      setShowCustomize(false);
-      handleGenerate();
+      // Open customization panel so user can review/adjust settings before generating
+      setShowCustomize(true);
+      // Scroll to customization panel after a brief delay
+      setTimeout(() => {
+        document.getElementById('customization-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }, 300);
     }
   }, [autoGenerate, project, loading, generating, projectId]); // eslint-disable-line react-hooks/exhaustive-deps
 
@@ -496,6 +499,7 @@ export function ProjectContent() {
                     <AnimatePresence>
                       {showCustomize && (
                         <motion.div
+                          id="customization-panel"
                           initial={{ height: 0, opacity: 0 }}
                           animate={{ height: 'auto', opacity: 1 }}
                           exit={{ height: 0, opacity: 0 }}

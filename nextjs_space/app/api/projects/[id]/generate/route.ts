@@ -45,13 +45,15 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 });
   }
 
-  // Get user subscription info
+  // Get user subscription info (include VIP status)
   const user = await prisma.user.findUnique({
     where: { id: userId },
-    select: { subscriptionPlan: true, subscriptionStatus: true },
+    select: { subscriptionPlan: true, subscriptionStatus: true, isVIP: true, vipType: true },
   });
 
-  const isPaidUser = user && PAID_PLANS.includes(user.subscriptionPlan?.toLowerCase() || '');
+  const isVIP = user?.isVIP === true;
+  const hasPaidPlan = user && PAID_PLANS.includes(user.subscriptionPlan?.toLowerCase() || '');
+  const isPaidUser = hasPaidPlan || isVIP;
   const videoQuality = isPaidUser ? 'cinematic' : 'slideshow';
 
   const project = await prisma.project.findFirst({
@@ -322,6 +324,7 @@ Respond ONLY with valid JSON array:
             }
           } catch (ttsErr) {
             console.error(`TTS generation failed for scene ${i}:`, ttsErr);
+            await sendEvent(controller, { step: 'audio', message: `Warning: Audio for scene ${i + 1} could not be generated, will use silence`, progress: 50 + Math.round((i / updatedScenes.length) * 25) });
           }
           await new Promise((r) => setTimeout(r, 300));
         }
@@ -364,7 +367,10 @@ Respond ONLY with valid JSON array:
 
         // Collect scenes that have audio (public URLs, not data: URIs)
         const scenesWithAudio = validScenes.filter(s => s.audioUrl && !s.audioUrl.startsWith('data:'));
+        const hasAnyAudio = scenesWithAudio.length > 0;
         const allHaveAudio = scenesWithAudio.length === n;
+        
+        console.log(`[Video Assembly] ${scenesWithAudio.length}/${n} scenes have audio. isPaidUser=${isPaidUser}, isVIP=${isVIP}, videoQuality=${videoQuality}`);
 
         // Images first (in_1 .. in_N)
         for (let i = 0; i < n; i++) {
@@ -388,11 +394,19 @@ Respond ONLY with valid JSON array:
         }
 
         // Audio inputs (in_a1 .. in_aN) appended after images
-        if (allHaveAudio) {
+        // Include audio if ANY scene has audio; generate silence for scenes missing audio
+        if (hasAnyAudio) {
           for (let i = 0; i < n; i++) {
-            const audKey = `in_a${i + 1}`;
-            inputFiles[audKey] = validScenes[i].audioUrl!;
-            inputParts.push(`-i {{${audKey}}}`);
+            const scene = validScenes[i];
+            const hasAudio = scene.audioUrl && !scene.audioUrl.startsWith('data:');
+            if (hasAudio) {
+              const audKey = `in_a${i + 1}`;
+              inputFiles[audKey] = scene.audioUrl!;
+              inputParts.push(`-i {{${audKey}}}`);
+            } else {
+              // Generate silence via lavfi for scenes without audio
+              inputParts.push(`-f lavfi -t ${duration} -i anullsrc=channel_layout=mono:sample_rate=24000`);
+            }
           }
         }
 
@@ -400,7 +414,7 @@ Respond ONLY with valid JSON array:
 
         let filterComplex: string;
         let mapArgs: string;
-        if (allHaveAudio) {
+        if (hasAnyAudio) {
           const audioFilters = Array.from({ length: n }, (_, i) => `[${n + i}:a]apad=whole_dur=${duration},atrim=0:${duration},afade=t=in:st=0:d=0.3,afade=t=out:st=${duration - 0.3}:d=0.3[a${i}]`).join('; ');
           const audioConcatInputs = Array.from({ length: n }, (_, i) => `[a${i}]`).join('');
           filterComplex = filterParts.join('; ') + '; ' + audioFilters +
