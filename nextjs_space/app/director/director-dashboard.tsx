@@ -28,6 +28,8 @@ import {
   X,
   Save,
   RefreshCw,
+  Bookmark,
+  BookmarkCheck,
 } from 'lucide-react';
 import { Header } from '../components/header';
 import { CloudBackground } from '../components/cloud-background';
@@ -102,6 +104,78 @@ export default function DirectorDashboard() {
     defaultOutfit: '',
     styleNotes: '',
   });
+
+  // Saved avatars
+  interface SavedAvatarItem {
+    id: string;
+    name: string;
+    imageUrl: string;
+    faceDescription?: string;
+    hairDescription?: string;
+    bodyType?: string;
+    age?: string;
+    skinTone?: string;
+    usageCount: number;
+  }
+  const [savedAvatars, setSavedAvatars] = useState<SavedAvatarItem[]>([]);
+  const [showSavedAvatars, setShowSavedAvatars] = useState(false);
+
+  // Fetch saved avatars
+  useEffect(() => {
+    if (status === 'authenticated') {
+      fetch('/api/saved-avatars')
+        .then(res => res.json())
+        .then(data => setSavedAvatars(data.avatars || []))
+        .catch(console.error);
+    }
+  }, [status]);
+
+  const handleSaveAsAvatar = async (character: Character) => {
+    const imgUrl = character.baseImageUrl || character.referenceImageUrl;
+    if (!imgUrl) return;
+    try {
+      const res = await fetch('/api/saved-avatars', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: character.name,
+          imageUrl: imgUrl,
+          faceDescription: character.faceDescription,
+          hairDescription: character.hairDescription,
+          bodyType: character.bodyType,
+          age: character.age,
+          skinTone: character.skinTone,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setSavedAvatars(prev => [data.avatar, ...prev]);
+        alert(`"${character.name}" saved to your avatar library!`);
+      }
+    } catch (error) {
+      console.error('Failed to save avatar:', error);
+    }
+  };
+
+  const handleApplySavedAvatar = (avatar: SavedAvatarItem) => {
+    setCharForm(prev => ({
+      ...prev,
+      faceDescription: avatar.faceDescription || prev.faceDescription,
+      hairDescription: avatar.hairDescription || prev.hairDescription,
+      bodyType: avatar.bodyType || prev.bodyType,
+      age: avatar.age || prev.age,
+      skinTone: avatar.skinTone || prev.skinTone,
+    }));
+    setShowSavedAvatars(false);
+    // Increment usage count
+    fetch(`/api/saved-avatars/${avatar.id}`, { method: 'PATCH' }).catch(console.error);
+  };
+
+  const handleDeleteSavedAvatar = async (id: string) => {
+    if (!confirm('Remove this saved avatar?')) return;
+    await fetch(`/api/saved-avatars/${id}`, { method: 'DELETE' });
+    setSavedAvatars(prev => prev.filter(a => a.id !== id));
+  };
 
   useEffect(() => {
     if (status === 'unauthenticated') {
@@ -400,6 +474,15 @@ export default function DirectorDashboard() {
                             Lock In
                           </button>
                         </>
+                      )}
+                      {(character.baseImageUrl || character.referenceImageUrl) && (
+                        <button
+                          onClick={() => handleSaveAsAvatar(character)}
+                          className="px-3 py-2 bg-purple-500/10 text-purple-400 rounded-lg text-sm hover:bg-purple-500/20 transition-colors"
+                          title="Save as reusable avatar"
+                        >
+                          <Bookmark className="w-4 h-4" />
+                        </button>
                       )}
                       <button
                         onClick={() => handleDeleteCharacter(character.id)}

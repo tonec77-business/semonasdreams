@@ -17,7 +17,7 @@ export const authOptions: NextAuthOptions = {
         if (!user) return null;
         const valid = await bcrypt.compare(credentials.password, user.password);
         if (!valid) return null;
-        return { id: user.id, email: user.email, name: user.name, role: user.role };
+        return { id: user.id, email: user.email, name: user.name, role: user.role, isVIP: user.isVIP, vipType: user.vipType };
       },
     }),
   ],
@@ -27,6 +27,8 @@ export const authOptions: NextAuthOptions = {
       if (user) {
         token.id = user.id;
         token.role = (user as { role?: string })?.role ?? 'user';
+        token.isVIP = (user as { isVIP?: boolean })?.isVIP ?? false;
+        token.vipType = (user as { vipType?: string | null })?.vipType ?? null;
       }
       return token;
     },
@@ -34,6 +36,8 @@ export const authOptions: NextAuthOptions = {
       if (session?.user) {
         (session.user as { id?: string }).id = token.id as string;
         (session.user as { role?: string }).role = token.role as string;
+        (session.user as { isVIP?: boolean }).isVIP = token.isVIP as boolean;
+        (session.user as { vipType?: string | null }).vipType = token.vipType as string | null;
       }
       return session;
     },

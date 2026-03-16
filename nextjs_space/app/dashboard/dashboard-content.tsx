@@ -3,7 +3,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import { Header } from '../components/header';
-import { Film, BookOpen, Plus, Clock, CheckCircle, XCircle, Loader2, Play, Download, Trash2 } from 'lucide-react';
+import { Film, BookOpen, Plus, Clock, CheckCircle, XCircle, Loader2, Play, Download, Trash2, Crown, Star } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { CloudBackground } from '../components/cloud-background';
@@ -86,8 +86,27 @@ export function DashboardContent() {
       <main className="max-w-6xl mx-auto px-4 py-8">
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 gap-4">
           <div>
-            <h1 className="text-3xl font-bold text-white">Dashboard</h1>
-            <p className="text-platinum-500 mt-1">Manage your video projects and track progress</p>
+            <div className="flex items-center gap-3 flex-wrap">
+              <h1 className="text-3xl font-bold text-white">Dashboard</h1>
+              {(session?.user as { isVIP?: boolean })?.isVIP && (
+                <motion.div
+                  initial={{ opacity: 0, scale: 0.8 }}
+                  animate={{ opacity: 1, scale: 1 }}
+                  className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-gold-400/20 to-amber-500/20 border border-gold-400/40"
+                >
+                  <Crown className="w-4 h-4 text-gold-400" />
+                  <span className="text-xs font-bold uppercase tracking-wider text-gold-400">
+                    VIP {(session?.user as { vipType?: string | null })?.vipType === 'forever' ? '∞' : ''}
+                  </span>
+                  <Star className="w-3 h-3 text-gold-400 fill-gold-400" />
+                </motion.div>
+              )}
+            </div>
+            <p className="text-platinum-500 mt-1">
+              {(session?.user as { isVIP?: boolean })?.isVIP
+                ? `Welcome back, ${session?.user?.name ?? 'VIP'}! Enjoy your exclusive access.`
+                : 'Manage your video projects and track progress'}
+            </p>
           </div>
           <Link href="/books" className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-gradient-to-r from-gold-400 to-gold-500 text-black font-medium text-sm btn-primary-gold">
             <Plus className="w-4 h-4" /> New Project

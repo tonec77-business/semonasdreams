@@ -66,6 +66,10 @@ model User {
   // Author subscriptions
   authorSubscriptions  AuthorSubscription[] @relation("Subscriber")
   subscribers          AuthorSubscription[] @relation("Author")
+  // Saved avatars & referrals
+  savedAvatars         SavedAvatar[]
+  referralsSent        Referral[]           @relation("Referrer")
+  referralsReceived    Referral[]           @relation("Referred")
 }
 
 model Friendship {
@@ -598,4 +602,49 @@ model AuthorSubscription {
   @@unique([subscriberId, authorId])
   @@index([authorId])
   @@index([subscriberId])
+}
+
+// Saved character avatars for reuse across projects
+model SavedAvatar {
+  id                String   @id @default(cuid())
+  userId            String
+  name              String   // Friendly name e.g. "My Hero Look" or actor name
+  imageUrl          String   // The face-cast / reference image URL
+  imagePath         String?  // S3 cloud storage path
+  faceDescription   String?  // AI-analyzed face description
+  hairDescription   String?  // Hair details
+  bodyType          String?
+  age               String?
+  skinTone          String?
+  notes             String?  // User notes about this avatar
+  usageCount        Int      @default(0)
+  createdAt         DateTime @default(now())
+  updatedAt         DateTime @updatedAt
+  
+  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId])
+}
+
+// Referral system for paid rewards
+model Referral {
+  id              String    @id @default(cuid())
+  referrerId      String    // User who referred
+  referredId      String?   // User who signed up (null until they sign up)
+  referredEmail   String    // Email of person referred
+  code            String    @unique // Unique referral code
+  status          String    @default("pending") // pending, signed_up, qualified, paid
+  rewardAmount    Int       @default(0) // Reward in cents
+  rewardPaidAt    DateTime?
+  stripePayoutId  String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  
+  referrer        User      @relation("Referrer", fields: [referrerId], references: [id], onDelete: Cascade)
+  referred        User?     @relation("Referred", fields: [referredId], references: [id], onDelete: SetNull)
+  
+  @@index([referrerId])
+  @@index([referredId])
+  @@index([code])
+  @@index([referredEmail])
 }

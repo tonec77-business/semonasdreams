@@ -100,6 +100,10 @@ export function LandingContent() {
             initial={{ opacity: 0, scale: 0.9 }}
             animate={{ opacity: 1, scale: 1 }}
             transition={{ duration: 1, ease: 'easeOut' }}
+            style={{
+              maskImage: 'radial-gradient(ellipse 70% 65% at center, black 40%, transparent 100%)',
+              WebkitMaskImage: 'radial-gradient(ellipse 70% 65% at center, black 40%, transparent 100%)',
+            }}
           >
             <Image
               src="/hero-hummingbird.png"
