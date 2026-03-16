@@ -63,9 +63,9 @@ export async function POST(request: Request, { params }: { params: { id: string 
         } catch (err) {
           console.error('Image gen stream error:', err);
           await prisma.project.update({ where: { id: params.id }, data: { status: 'failed', errorMessage: 'Image generation failed' } });
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'error', message: 'Image generation failed' })}\n\n`));
+          try { controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'error', message: 'Image generation failed' })}\n\n`)); } catch { /* closed */ }
         } finally {
-          controller.close();
+          try { controller.close(); } catch { /* already closed */ }
         }
       },
     });

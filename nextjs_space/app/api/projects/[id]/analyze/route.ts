@@ -118,9 +118,9 @@ Respond with raw JSON only. No code blocks, no markdown.
           }
         } catch (err) {
           console.error('Stream error:', err);
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'error', message: 'Stream failed' })}\n\n`));
+          try { controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'error', message: 'Stream failed' })}\n\n`)); } catch { /* closed */ }
         } finally {
-          controller.close();
+          try { controller.close(); } catch { /* already closed */ }
         }
       },
     });

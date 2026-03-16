@@ -68,9 +68,9 @@ export async function POST(request: Request, { params }: { params: { id: string 
         } catch (err) {
           console.error('Audio gen stream error:', err);
           await prisma.project.update({ where: { id: params.id }, data: { status: 'failed', errorMessage: 'Audio generation failed' } });
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'error', message: 'Audio generation failed' })}\n\n`));
+          try { controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'error', message: 'Audio generation failed' })}\n\n`)); } catch { /* closed */ }
         } finally {
-          controller.close();
+          try { controller.close(); } catch { /* already closed */ }
         }
       },
     });

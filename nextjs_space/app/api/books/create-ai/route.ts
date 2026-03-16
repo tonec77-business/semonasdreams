@@ -17,9 +17,11 @@ interface ChapterData {
   illustrationPrompt?: string;
 }
 
-async function sendEvent(controller: ReadableStreamDefaultController, data: Record<string, unknown>) {
-  const encoder = new TextEncoder();
-  controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`));
+function sendEvent(controller: ReadableStreamDefaultController, data: Record<string, unknown>) {
+  try {
+    const encoder = new TextEncoder();
+    controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`));
+  } catch { /* controller closed */ }
 }
 
 export async function POST(req: Request) {
@@ -244,7 +246,7 @@ Start directly with the chapter content, no headers or metadata.`;
         const errorMsg = err instanceof Error ? err.message : 'An error occurred';
         await sendEvent(controller, { step: 'error', message: errorMsg, status: 'error' });
       } finally {
-        controller.close();
+        try { controller.close(); } catch { /* already closed */ }
       }
     },
   });

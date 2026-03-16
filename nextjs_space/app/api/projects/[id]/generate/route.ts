@@ -10,9 +10,21 @@ const LLM_API_URL = 'https://routellm.abacus.ai/v1/chat/completions';
 const TTS_API_URL = 'https://routellm.abacus.ai/v1/audio/speech';
 const FFMPEG_API_URL = process.env.FFMPEG_API_URL ?? '';
 
-async function sendEvent(controller: ReadableStreamDefaultController, data: Record<string, unknown>) {
-  const encoder = new TextEncoder();
-  controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`));
+function sendEvent(controller: ReadableStreamDefaultController, data: Record<string, unknown>) {
+  try {
+    const encoder = new TextEncoder();
+    controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`));
+  } catch {
+    // Controller already closed (client disconnected) – ignore
+  }
+}
+
+function safeClose(controller: ReadableStreamDefaultController) {
+  try {
+    controller.close();
+  } catch {
+    // Already closed – ignore
+  }
 }
 
 export async function POST(req: Request, { params }: { params: { id: string } }) {
@@ -38,7 +50,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     async start(controller) {
       try {
         // Update status
-        await prisma.project.update({ where: { id: params.id }, data: { status: 'generating' } });
+        await prisma.project.update({ where: { id: params.id }, data: { status: 'generating', errorMessage: null } });
 
         // ========== STEP 1: ANALYZE SCENES ==========
         await sendEvent(controller, { step: 'analyze', message: 'Analyzing chapter into scenes...', progress: 5 });
@@ -220,7 +232,7 @@ Respond ONLY with valid JSON array:
         await prisma.project.update({ where: { id: params.id }, data: { status: 'failed', errorMessage: errorMsg } });
         await sendEvent(controller, { step: 'error', message: errorMsg, status: 'error' });
       } finally {
-        controller.close();
+        safeClose(controller);
       }
     },
   });

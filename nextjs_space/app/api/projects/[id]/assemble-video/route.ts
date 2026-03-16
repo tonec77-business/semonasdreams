@@ -5,6 +5,13 @@ import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
 import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
 
+function safeSend(controller: ReadableStreamDefaultController, encoder: TextEncoder, data: Record<string, unknown>) {
+  try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`)); } catch { /* closed */ }
+}
+function safeClose(controller: ReadableStreamDefaultController) {
+  try { controller.close(); } catch { /* already closed */ }
+}
+
 export async function POST(request: Request, { params }: { params: { id: string } }) {
   try {
     const session = await getServerSession(authOptions);
@@ -24,24 +31,20 @@ export async function POST(request: Request, { params }: { params: { id: string 
     const stream = new ReadableStream({
       async start(controller) {
         try {
-          // Collect image URLs that are publicly accessible for FFmpeg
           const validScenes = scenes.filter((s: any) => s?.imageUrl);
           if (validScenes.length === 0) {
             await prisma.project.update({ where: { id: params.id }, data: { status: 'failed', errorMessage: 'No images to assemble' } });
-            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'error', message: 'No images available' })}\n\n`));
-            controller.close();
+            safeSend(controller, encoder, { status: 'error', message: 'No images available' });
+            safeClose(controller);
             return;
           }
 
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'processing', message: 'Preparing video assembly...' })}\n\n`));
+          safeSend(controller, encoder, { status: 'processing', message: 'Preparing video assembly...' });
 
-          // Upload images to S3 as public files for FFmpeg to access
           const imageInputs: Record<string, string> = {};
           for (let i = 0; i < validScenes.length; i++) {
             const scene = validScenes[i];
             if (!scene?.imageUrl) continue;
-            
-            // If the imageUrl is a data URL (base64), upload to S3 first
             if (scene.imageUrl.startsWith('data:')) {
               const base64Data = scene.imageUrl.split(',')[1] ?? '';
               const buffer = Buffer.from(base64Data, 'base64');
@@ -58,28 +61,22 @@ export async function POST(request: Request, { params }: { params: { id: string 
             }
           }
 
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'processing', message: 'Creating slideshow video...' })}\n\n`));
+          safeSend(controller, encoder, { status: 'processing', message: 'Creating slideshow video...' });
 
-          // Build FFmpeg command for slideshow
-          // Each image shows for 10 seconds with fade transitions
           const numImages = Object.keys(imageInputs).length;
-          const duration = 10; // seconds per image
-          
-          // Create concat filter with crossfade
+          const duration = 10;
           let filterParts: string[] = [];
           let inputParts: string[] = [];
-          
+
           for (let i = 0; i < numImages; i++) {
             inputParts.push(`-loop 1 -t ${duration} -i {{in_${i + 1}}}`);
             filterParts.push(`[${i}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fade=t=in:st=0:d=1,fade=t=out:st=${duration - 1}:d=1[v${i}]`);
           }
-          
+
           const concatInputs = Array.from({ length: numImages }, (_, i) => `[v${i}]`).join('');
           const filterComplex = filterParts.join('; ') + `; ${concatInputs}concat=n=${numImages}:v=1:a=0[outv]`;
-
           const ffmpegCommand = `${inputParts.join(' ')} -filter_complex "${filterComplex}" -map "[outv]" -c:v libx264 -pix_fmt yuv420p -r 24 -preset fast -crf 23 -movflags +faststart {{out_1}}`;
 
-          // Call FFmpeg API
           const createResponse = await fetch('https://apps.abacus.ai/api/createRunFfmpegCommandRequest', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -92,21 +89,17 @@ export async function POST(request: Request, { params }: { params: { id: string 
             }),
           });
 
-          if (!createResponse.ok) {
-            throw new Error('Failed to create FFmpeg request');
-          }
-
+          if (!createResponse.ok) throw new Error('Failed to create FFmpeg request');
           const { request_id } = await createResponse.json();
           if (!request_id) throw new Error('No request ID');
 
-          // Poll for completion
           let attempts = 0;
           const maxAttempts = 300;
           while (attempts < maxAttempts) {
             await new Promise(r => setTimeout(r, 2000));
             attempts++;
 
-            controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'processing', message: `Assembling video... (${Math.min(Math.round((attempts / 60) * 100), 95)}%)` })}\n\n`));
+            safeSend(controller, encoder, { status: 'processing', message: `Assembling video... (${Math.min(Math.round((attempts / 60) * 100), 95)}%)` });
 
             const statusRes = await fetch('https://apps.abacus.ai/api/getRunFfmpegCommandStatus', {
               method: 'POST',
@@ -123,11 +116,11 @@ export async function POST(request: Request, { params }: { params: { id: string 
                   where: { id: params.id },
                   data: { status: 'completed', videoUrl, thumbnailUrl: validScenes?.[0]?.imageUrl ?? null },
                 });
-                controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'completed', videoUrl, message: 'Video ready!' })}\n\n`));
+                safeSend(controller, encoder, { status: 'completed', videoUrl, message: 'Video ready!' });
               } else {
                 throw new Error('No video URL in output');
               }
-              controller.close();
+              safeClose(controller);
               return;
             } else if (status === 'FAILED') {
               throw new Error(statusResult?.result?.error ?? 'FFmpeg processing failed');
@@ -139,8 +132,8 @@ export async function POST(request: Request, { params }: { params: { id: string 
           console.error('Assembly error:', err);
           const msg = err instanceof Error ? err.message : 'Video assembly failed';
           await prisma.project.update({ where: { id: params.id }, data: { status: 'failed', errorMessage: msg } });
-          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'error', message: msg })}\n\n`));
-          controller.close();
+          safeSend(controller, encoder, { status: 'error', message: msg });
+          safeClose(controller);
         }
       },
     });
