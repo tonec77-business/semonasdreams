@@ -3,12 +3,12 @@ import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
 import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
 import { sendNotificationEmail, videoCompleteEmail, videoFailedEmail } from '@/lib/notifications';
+import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
 const LLM_API_URL = 'https://routellm.abacus.ai/v1/chat/completions';
-const TTS_API_URL = 'https://routellm.abacus.ai/v1/audio/speech';
 const FFMPEG_CREATE_URL = 'https://apps.abacus.ai/api/createRunFfmpegCommandRequest';
 const FFMPEG_STATUS_URL = 'https://apps.abacus.ai/api/getRunFfmpegCommandStatus';
 
@@ -165,9 +165,14 @@ Respond ONLY with valid JSON array:
 
         await sendEvent(controller, { step: 'images', message: 'All images generated', progress: 50 });
 
-        // ========== STEP 3: GENERATE AUDIO ==========
-        const voiceMap: Record<string, string> = { dramatic: 'onyx', neutral: 'alloy', warm: 'nova' };
-        const voice = voiceMap[project.voiceStyle] || 'onyx';
+        // ========== STEP 3: GENERATE AUDIO (Edge TTS) ==========
+        const voiceMap: Record<string, string> = {
+          dramatic: 'en-US-GuyNeural',
+          neutral: 'en-US-AriaNeural',
+          warm: 'en-US-JennyNeural',
+          narrator: 'en-US-GuyNeural',
+        };
+        const edgeVoice = voiceMap[project.voiceStyle] || 'en-US-GuyNeural';
         const updatedScenes = await prisma.scene.findMany({ where: { projectId: params.id }, orderBy: { orderIndex: 'asc' } });
 
         for (let i = 0; i < updatedScenes.length; i++) {
@@ -176,30 +181,33 @@ Respond ONLY with valid JSON array:
           await sendEvent(controller, { step: 'audio', message: `Generating narration ${i + 1}/${updatedScenes.length}...`, progress: progressPct });
 
           if (!scene.narrationText) continue;
-          const ttsRes = await fetch(TTS_API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
-            body: JSON.stringify({ model: 'tts-1', input: scene.narrationText, voice }),
-          });
+          try {
+            const tts = new MsEdgeTTS();
+            await tts.setMetadata(edgeVoice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+            const result = tts.toStream(scene.narrationText);
+            const audioStream = result.audioStream;
+            const chunks: Buffer[] = [];
+            for await (const chunk of audioStream) {
+              chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+            }
+            const buffer = Buffer.concat(chunks);
 
-          if (ttsRes.ok) {
-            const audioBuffer = await ttsRes.arrayBuffer();
-            const buffer = Buffer.from(audioBuffer);
-            // Upload audio to S3 for a public URL (FFmpeg needs accessible URLs)
-            try {
+            if (buffer.length > 0) {
               const { uploadUrl, cloud_storage_path } = await generatePresignedUploadUrl(
                 `audio_${params.id}_${i}.mp3`, 'audio/mpeg', true
               );
-              await fetch(uploadUrl, {
-                method: 'PUT',
-                headers: { 'Content-Type': 'audio/mpeg', 'Content-Disposition': 'attachment' },
-                body: buffer,
-              });
+              const uploadHeaders: Record<string, string> = { 'Content-Type': 'audio/mpeg' };
+              const presignedUrl = new URL(uploadUrl);
+              const signedHeaders = presignedUrl.searchParams.get('X-Amz-SignedHeaders') || '';
+              if (signedHeaders.includes('content-disposition')) {
+                uploadHeaders['Content-Disposition'] = 'attachment';
+              }
+              await fetch(uploadUrl, { method: 'PUT', headers: uploadHeaders, body: buffer });
               const audioUrl = await getFileUrl(cloud_storage_path, true);
               await prisma.scene.update({ where: { id: scene.id }, data: { audioUrl } });
-            } catch (uploadErr) {
-              console.error(`Failed to upload audio for scene ${i}:`, uploadErr);
             }
+          } catch (ttsErr) {
+            console.error(`TTS generation failed for scene ${i}:`, ttsErr);
           }
           await new Promise((r) => setTimeout(r, 300));
         }
@@ -219,45 +227,46 @@ Respond ONLY with valid JSON array:
         const duration = 8; // seconds per scene
         const inputParts: string[] = [];
         const filterParts: string[] = [];
+        const n = validScenes.length;
 
         // Collect scenes that have audio (public URLs, not data: URIs)
         const scenesWithAudio = validScenes.filter(s => s.audioUrl && !s.audioUrl.startsWith('data:'));
-        const allHaveAudio = scenesWithAudio.length === validScenes.length;
+        const allHaveAudio = scenesWithAudio.length === n;
 
-        let streamIdx = 0;
-        for (let i = 0; i < validScenes.length; i++) {
-          const scene = validScenes[i];
-          inputFiles[`in_img${i}`] = scene.imageUrl!;
-          inputParts.push(`-loop 1 -t ${duration} -i {{in_img${i}}}`);
-          filterParts.push(`[${streamIdx}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fade=t=in:st=0:d=1,fade=t=out:st=${duration - 1}:d=1[v${i}]`);
-          streamIdx++;
+        // Images first (in_1 .. in_N)
+        for (let i = 0; i < n; i++) {
+          const imgKey = `in_${i + 1}`;
+          inputFiles[imgKey] = validScenes[i].imageUrl!;
+          inputParts.push(`-loop 1 -t ${duration} -i {{${imgKey}}}`);
+          filterParts.push(`[${i}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fade=t=in:st=0:d=1,fade=t=out:st=${duration - 1}:d=1[v${i}]`);
         }
 
-        // If all scenes have audio, add audio tracks
+        // Audio inputs (in_a1 .. in_aN) appended after images
         if (allHaveAudio) {
-          for (let i = 0; i < validScenes.length; i++) {
-            inputFiles[`in_aud${i}`] = validScenes[i].audioUrl!;
-            inputParts.push(`-i {{in_aud${i}}}`);
+          for (let i = 0; i < n; i++) {
+            const audKey = `in_a${i + 1}`;
+            inputFiles[audKey] = validScenes[i].audioUrl!;
+            inputParts.push(`-i {{${audKey}}}`);
           }
         }
 
-        const videoConcatInputs = validScenes.map((_, i) => `[v${i}]`).join('');
+        const videoConcatInputs = Array.from({ length: n }, (_, i) => `[v${i}]`).join('');
 
         let filterComplex: string;
         let mapArgs: string;
         if (allHaveAudio) {
-          const audioFilters = validScenes.map((_, i) => `[${validScenes.length + i}:a]apad=whole_dur=${duration},atrim=0:${duration}[a${i}]`).join('; ');
-          const audioConcatInputs = validScenes.map((_, i) => `[a${i}]`).join('');
+          const audioFilters = Array.from({ length: n }, (_, i) => `[${n + i}:a]apad=whole_dur=${duration},atrim=0:${duration}[a${i}]`).join('; ');
+          const audioConcatInputs = Array.from({ length: n }, (_, i) => `[a${i}]`).join('');
           filterComplex = filterParts.join('; ') + '; ' + audioFilters +
-            `; ${videoConcatInputs}concat=n=${validScenes.length}:v=1:a=0[outv]; ${audioConcatInputs}concat=n=${validScenes.length}:v=0:a=1[outa]`;
+            `; ${videoConcatInputs}concat=n=${n}:v=1:a=0[outv]; ${audioConcatInputs}concat=n=${n}:v=0:a=1[outa]`;
           mapArgs = '-map "[outv]" -map "[outa]" -c:v libx264 -c:a aac -b:a 192k';
         } else {
           filterComplex = filterParts.join('; ') +
-            `; ${videoConcatInputs}concat=n=${validScenes.length}:v=1:a=0[outv]`;
+            `; ${videoConcatInputs}concat=n=${n}:v=1:a=0[outv]`;
           mapArgs = '-map "[outv]" -c:v libx264';
         }
 
-        const ffmpegCommand = `${inputParts.join(' ')} -filter_complex "${filterComplex}" ${mapArgs} -pix_fmt yuv420p -r 24 -preset fast -crf 23 -movflags +faststart {{out_video}}`;
+        const ffmpegCommand = `${inputParts.join(' ')} -filter_complex "${filterComplex}" ${mapArgs} -pix_fmt yuv420p -r 24 -preset fast -crf 23 -movflags +faststart {{out_1}}`;
 
         const ffmpegRes = await fetch(FFMPEG_CREATE_URL, {
           method: 'POST',
@@ -265,7 +274,7 @@ Respond ONLY with valid JSON array:
           body: JSON.stringify({
             deployment_token: process.env.ABACUSAI_API_KEY,
             input_files: inputFiles,
-            output_files: { out_video: 'video.mp4' },
+            output_files: { out_1: 'video.mp4' },
             ffmpeg_command: ffmpegCommand,
             max_command_run_seconds: 600,
           }),
@@ -291,7 +300,7 @@ Respond ONLY with valid JSON array:
           const status = statusData?.status ?? 'FAILED';
 
           if (status === 'SUCCESS') {
-            videoUrl = statusData?.result?.result?.out_video ?? '';
+            videoUrl = statusData?.result?.result?.out_1 ?? '';
             break;
           } else if (status === 'FAILED') {
             throw new Error(statusData?.result?.error ?? 'Video assembly failed');

@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
 import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
+import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
 
 export async function POST(request: Request, { params }: { params: { id: string } }) {
   try {
@@ -20,13 +21,13 @@ export async function POST(request: Request, { params }: { params: { id: string 
 
     const scenes = project?.scenes ?? [];
     const voiceStyle = project?.voiceStyle ?? 'dramatic';
-    // Map voice style to TTS voice
     const voiceMap: Record<string, string> = {
-      dramatic: 'onyx',
-      neutral: 'alloy',
-      warm: 'nova',
+      dramatic: 'en-US-GuyNeural',
+      neutral: 'en-US-AriaNeural',
+      warm: 'en-US-JennyNeural',
+      narrator: 'en-US-GuyNeural',
     };
-    const voice = voiceMap[voiceStyle] ?? 'onyx';
+    const edgeVoice = voiceMap[voiceStyle] ?? 'en-US-GuyNeural';
     const encoder = new TextEncoder();
 
     const stream = new ReadableStream({
@@ -38,28 +39,28 @@ export async function POST(request: Request, { params }: { params: { id: string 
             controller.enqueue(encoder.encode(`data: ${JSON.stringify({ status: 'processing', current: i + 1, total: scenes.length, message: `Generating narration ${i + 1}/${scenes.length}` })}\n\n`));
 
             try {
-              const ttsRes = await fetch('https://routellm.abacus.ai/v1/audio/speech', {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
-                body: JSON.stringify({
-                  model: 'tts-1',
-                  input: scene?.narrationText ?? scene?.description ?? 'A scene from the story.',
-                  voice,
-                }),
-              });
+              const text = scene?.narrationText ?? scene?.description ?? 'A scene from the story.';
+              const tts = new MsEdgeTTS();
+              await tts.setMetadata(edgeVoice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+              const result = tts.toStream(text);
+              const audioStream = result.audioStream;
+              const chunks: Buffer[] = [];
+              for await (const chunk of audioStream) {
+                chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
+              }
+              const buffer = Buffer.concat(chunks);
 
-              if (ttsRes.ok) {
-                const audioBuffer = await ttsRes.arrayBuffer();
-                const buffer = Buffer.from(audioBuffer);
-                // Upload to S3 for a public URL
+              if (buffer.length > 0) {
                 const { uploadUrl, cloud_storage_path } = await generatePresignedUploadUrl(
                   `audio_${params.id}_${i}.mp3`, 'audio/mpeg', true
                 );
-                await fetch(uploadUrl, {
-                  method: 'PUT',
-                  headers: { 'Content-Type': 'audio/mpeg', 'Content-Disposition': 'attachment' },
-                  body: buffer,
-                });
+                const uploadHeaders: Record<string, string> = { 'Content-Type': 'audio/mpeg' };
+                const presignedUrl = new URL(uploadUrl);
+                const signedHeaders = presignedUrl.searchParams.get('X-Amz-SignedHeaders') || '';
+                if (signedHeaders.includes('content-disposition')) {
+                  uploadHeaders['Content-Disposition'] = 'attachment';
+                }
+                await fetch(uploadUrl, { method: 'PUT', headers: uploadHeaders, body: buffer });
                 const audioUrl = await getFileUrl(cloud_storage_path, true);
                 await prisma.scene.update({ where: { id: scene.id }, data: { audioUrl } });
               }
