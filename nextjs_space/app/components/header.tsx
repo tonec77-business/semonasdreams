@@ -98,9 +98,12 @@ export function Header() {
             <div className="w-10 h-10 sm:w-8 sm:h-8 rounded-full bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center avatar-gold-hover ring-2 ring-gold-400/30">
               <User className="w-5 h-5 sm:w-4 sm:h-4 text-black" />
             </div>
-            <span className="text-sm text-platinum-300 hidden md:block font-formal font-medium group-hover:text-gold-400 transition-colors">
-              {session?.user?.name ?? session?.user?.email ?? 'Account'}
-            </span>
+            <div className="hidden md:flex flex-col items-start">
+              <span className="text-sm text-platinum-300 font-formal font-medium group-hover:text-gold-400 transition-colors leading-tight">
+                {session?.user?.name ?? session?.user?.email ?? 'Account'}
+              </span>
+              <span className="text-[10px] text-gold-400/60 font-formal tracking-wider uppercase leading-tight">Profile</span>
+            </div>
           </button>
 
           {menuOpen && (

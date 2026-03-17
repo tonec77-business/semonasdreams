@@ -262,10 +262,10 @@ export function BookClubContent() {
 
                           {/* Info */}
                           <div className="p-4">
-                            <h3 className="font-semibold text-white mb-1 line-clamp-1 group-hover:text-gold-400 transition-colors">
+                            <h3 className="font-semibold text-platinum-200 mb-1 line-clamp-1 group-hover:text-gold-400 transition-colors">
                               {book.title}
                             </h3>
-                            <p className="text-sm text-platinum-500 line-clamp-2 mb-3">
+                            <p className="text-sm text-platinum-400 line-clamp-2 mb-3">
                               {book.synopsis}
                             </p>
                             <div className="flex items-center justify-between text-xs text-platinum-500">

@@ -1,20 +1,31 @@
 "use client";
-import { useState, useEffect } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 
 export function SplashIntro({ onComplete }: { onComplete: () => void }) {
-  const [phase, setPhase] = useState<'bird' | 'brand' | 'done'>('bird');
+  const [phase, setPhase] = useState<'video' | 'brand' | 'done'>('video');
+  const videoRef = useRef<HTMLVideoElement>(null);
 
   useEffect(() => {
-    // Bird flies up for ~3s, then brand reveal for ~2s
-    const birdTimer = setTimeout(() => setPhase('brand'), 3200);
-    const brandTimer = setTimeout(() => {
+    // Fallback timer — if video doesn't load or play, auto-advance after 7s
+    const fallback = setTimeout(() => {
+      if (phase !== 'done') {
+        setPhase('done');
+        onComplete();
+      }
+    }, 8000);
+    return () => clearTimeout(fallback);
+  }, [onComplete, phase]);
+
+  const handleVideoEnd = () => {
+    setPhase('brand');
+    // Show brand text briefly, then complete
+    setTimeout(() => {
       setPhase('done');
       onComplete();
-    }, 5500);
-    return () => { clearTimeout(birdTimer); clearTimeout(brandTimer); };
-  }, [onComplete]);
+    }, 2000);
+  };
 
   const handleSkip = () => {
     setPhase('done');
@@ -29,62 +40,59 @@ export function SplashIntro({ onComplete }: { onComplete: () => void }) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.8 }}
         >
-          {/* Bird flight phase — rainbow hummingbird rises from bottom */}
-          {phase === 'bird' && (
-            <>
-              {/* Radial glow that follows the bird upward */}
-              <motion.div
-                className="absolute w-[600px] h-[600px] rounded-full pointer-events-none"
-                style={{ background: 'radial-gradient(circle, rgba(212,175,55,0.15) 0%, rgba(100,200,150,0.05) 40%, transparent 70%)' }}
-                initial={{ y: 200, opacity: 0 }}
-                animate={{ y: -50, opacity: 1 }}
-                transition={{ duration: 3, ease: 'easeOut' }}
+          {/* Video phase */}
+          {phase === 'video' && (
+            <motion.div
+              className="absolute inset-0 flex items-center justify-center"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ duration: 0.5 }}
+            >
+              <video
+                ref={videoRef}
+                className="w-full h-full object-cover"
+                autoPlay
+                muted
+                playsInline
+                onEnded={handleVideoEnd}
+                onError={() => handleVideoEnd()}
+                style={{ maxWidth: '100vw', maxHeight: '100vh' }}
+              >
+                <source src="/intro-video.mp4" type="video/mp4" />
+              </video>
+
+              {/* Vignette overlay for cinematic feel */}
+              <div
+                className="absolute inset-0 pointer-events-none"
+                style={{
+                  background: 'radial-gradient(ellipse at center, transparent 50%, rgba(10,10,10,0.6) 100%)',
+                }}
               />
 
-              {/* The hero hummingbird — same rainbow bird from landing page */}
+              {/* Rainbow hummingbird overlay — rises gently during video */}
               <motion.div
-                className="relative w-[280px] h-[280px] sm:w-[360px] sm:h-[360px]"
-                initial={{ y: 300, opacity: 0, scale: 0.6, rotate: 10 }}
-                animate={{ y: -20, opacity: 1, scale: 1, rotate: 0 }}
-                transition={{ duration: 2.8, ease: [0.22, 1, 0.36, 1] }}
+                className="absolute w-[160px] h-[160px] sm:w-[220px] sm:h-[220px] pointer-events-none"
+                style={{ right: '10%', bottom: '15%' }}
+                initial={{ opacity: 0, y: 40, scale: 0.8 }}
+                animate={{ opacity: 0.9, y: -20, scale: 1 }}
+                transition={{ duration: 3, delay: 1, ease: 'easeOut' }}
               >
                 <Image
                   src="/hero-hummingbird.png"
-                  alt="Rainbow hummingbird ascending from a glowing book"
+                  alt="Rainbow hummingbird"
                   fill
                   className="object-contain"
                   style={{
-                    filter: 'drop-shadow(0 0 40px rgba(212,175,55,0.5)) drop-shadow(0 0 80px rgba(100,200,150,0.3))',
+                    filter: 'drop-shadow(0 0 30px rgba(212,175,55,0.4)) drop-shadow(0 0 60px rgba(100,200,150,0.2))',
                   }}
                   priority
-                  sizes="360px"
+                  sizes="220px"
                 />
               </motion.div>
-
-              {/* Rising gold sparkle trails */}
-              {Array.from({ length: 30 }).map((_, i) => (
-                <motion.div
-                  key={i}
-                  className="absolute rounded-full"
-                  style={{
-                    width: 2 + (i % 4),
-                    height: 2 + (i % 4),
-                    left: `${30 + (i * 37) % 40}%`,
-                    background: i % 3 === 0 ? '#D4AF37' : i % 3 === 1 ? '#7dd3fc' : '#86efac',
-                  }}
-                  initial={{ y: 400, opacity: 0 }}
-                  animate={{ y: -200, opacity: [0, 0.8, 0] }}
-                  transition={{
-                    duration: 2 + (i % 3) * 0.5,
-                    delay: 0.2 + (i * 0.08),
-                    ease: 'easeOut',
-                  }}
-                />
-              ))}
-            </>
+            </motion.div>
           )}
 
-          {/* Brand reveal phase */}
+          {/* Brand reveal phase — after video */}
           {phase === 'brand' && (
             <motion.div
               className="flex flex-col items-center gap-5"
