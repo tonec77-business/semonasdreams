@@ -2,7 +2,7 @@
 import { signOut, useSession } from 'next-auth/react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { LogOut, BookOpen, LayoutDashboard, User, Sparkles, Users, MessageCircle, Gift, Film, Layers, GitBranch, Menu, X, DollarSign, Library, Trophy, ChevronDown, Wand2 } from 'lucide-react';
+import { LogOut, BookOpen, LayoutDashboard, User, Sparkles, Users, MessageCircle, Gift, Film, Layers, GitBranch, Menu, X, DollarSign, Library, Trophy, ChevronDown, Wand2, Shield } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
 const primaryLinks = [
@@ -161,6 +161,17 @@ export function Header() {
                 <Gift className="w-5 h-5 transition-all" /> Referrals & Rewards
               </Link>
 
+              {/* Admin link — only for admin role */}
+              {(session?.user as { role?: string })?.role === 'admin' && (
+                <Link 
+                  href="/admin/users" 
+                  onClick={() => setMenuOpen(false)} 
+                  className="flex items-center gap-3 px-4 py-3.5 text-base font-formal font-medium text-red-400 dropdown-gold-item"
+                >
+                  <Shield className="w-5 h-5 transition-all" /> Admin Panel
+                </Link>
+              )}
+
               {/* Sign out */}
               <div className="border-t border-white/5 mt-1 pt-1">
                 <button 
@@ -219,6 +230,16 @@ export function Header() {
                 <Gift className="w-6 h-6 text-gold-400/70 flex-shrink-0" />
                 <span>Referrals & Rewards</span>
               </Link>
+              {(session?.user as { role?: string })?.role === 'admin' && (
+                <Link
+                  href="/admin/users"
+                  onClick={() => setMobileNavOpen(false)}
+                  className="flex items-center gap-4 py-4 text-[17px] font-formal font-medium text-red-400 hover:text-gold-400 transition-all"
+                >
+                  <Shield className="w-6 h-6 text-red-400/70 flex-shrink-0" />
+                  <span>Admin Panel</span>
+                </Link>
+              )}
               <button
                 onClick={() => { setMobileNavOpen(false); signOut({ callbackUrl: '/' }); }}
                 className="flex items-center gap-4 py-4 text-[17px] font-formal font-medium text-red-400 hover:text-red-300 transition-all w-full"
