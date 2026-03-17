@@ -275,10 +275,16 @@ export function ProjectContent() {
     await fetchProject();
   };
 
-  const handleCancel = () => {
+  const handleCancel = async () => {
     if (abortControllerRef.current) {
       abortControllerRef.current.abort();
     }
+    // Reset project status in DB so it doesn't auto-resume
+    try {
+      await fetch(`/api/projects/${projectId}/cancel`, { method: 'POST' });
+    } catch { /* ignore */ }
+    setGenerating(false);
+    await fetchProject();
   };
 
   const handleWatchAll = () => {
