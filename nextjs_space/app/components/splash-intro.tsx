@@ -85,20 +85,24 @@ export function SplashIntro({ onComplete }: { onComplete: () => void }) {
                 className="absolute w-[500px] h-[500px] rounded-full"
                 style={{ background: 'radial-gradient(circle, rgba(212,175,55,0.12) 0%, transparent 70%)' }}
               />
-              <div className="flex items-center gap-3 relative z-10">
-                <div className="w-12 h-12 relative">
-                  <Image
-                    src="/hummingbird-logo.png"
-                    alt="Semona's Dreams logo"
-                    fill
-                    className="object-contain drop-shadow-[0_0_12px_rgba(212,175,55,0.6)]"
-                    sizes="48px"
-                  />
-                </div>
-                <span className="text-3xl md:text-4xl font-formal font-semibold text-white tracking-wide">
-                  Semona&apos;s Dreams
-                </span>
+              <div className="relative w-[280px] h-[280px] sm:w-[360px] sm:h-[360px] z-10 mb-2">
+                <Image
+                  src="/hero-hummingbird.png"
+                  alt="Golden hummingbird descending into a glowing open book"
+                  fill
+                  className="object-contain"
+                  style={{
+                    filter: 'drop-shadow(0 0 30px rgba(212,175,55,0.4)) drop-shadow(0 0 60px rgba(100,200,150,0.2))',
+                    maskImage: 'radial-gradient(ellipse 80% 80% at center, black 50%, transparent 100%)',
+                    WebkitMaskImage: 'radial-gradient(ellipse 80% 80% at center, black 50%, transparent 100%)',
+                  }}
+                  priority
+                  sizes="360px"
+                />
               </div>
+              <span className="text-3xl md:text-4xl font-formal font-semibold text-white tracking-wide relative z-10">
+                Semona&apos;s Dreams
+              </span>
               <motion.p
                 className="text-platinum-400 text-sm tracking-[0.2em] uppercase font-formal relative z-10"
                 initial={{ opacity: 0, y: 10 }}
