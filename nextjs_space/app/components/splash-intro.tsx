@@ -1,31 +1,20 @@
 "use client";
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 
 export function SplashIntro({ onComplete }: { onComplete: () => void }) {
-  const [phase, setPhase] = useState<'video' | 'brand' | 'done'>('video');
-  const videoRef = useRef<HTMLVideoElement>(null);
+  const [phase, setPhase] = useState<'bird' | 'brand' | 'done'>('bird');
 
   useEffect(() => {
-    // Fallback timer — if video doesn't load or play, auto-advance after 7s
-    const fallback = setTimeout(() => {
-      if (phase !== 'done') {
-        setPhase('done');
-        onComplete();
-      }
-    }, 8000);
-    return () => clearTimeout(fallback);
-  }, [onComplete, phase]);
-
-  const handleVideoEnd = () => {
-    setPhase('brand');
-    // Show brand text briefly, then complete
-    setTimeout(() => {
+    // Bird flies up for ~3s, then brand reveal for ~2s
+    const birdTimer = setTimeout(() => setPhase('brand'), 3200);
+    const brandTimer = setTimeout(() => {
       setPhase('done');
       onComplete();
-    }, 2000);
-  };
+    }, 5500);
+    return () => { clearTimeout(birdTimer); clearTimeout(brandTimer); };
+  }, [onComplete]);
 
   const handleSkip = () => {
     setPhase('done');
@@ -40,38 +29,62 @@ export function SplashIntro({ onComplete }: { onComplete: () => void }) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.8 }}
         >
-          {/* Video phase */}
-          {phase === 'video' && (
-            <motion.div
-              className="absolute inset-0 flex items-center justify-center"
-              initial={{ opacity: 0 }}
-              animate={{ opacity: 1 }}
-              transition={{ duration: 0.5 }}
-            >
-              <video
-                ref={videoRef}
-                className="w-full h-full object-cover"
-                autoPlay
-                muted
-                playsInline
-                onEnded={handleVideoEnd}
-                onError={() => handleVideoEnd()}
-                style={{ maxWidth: '100vw', maxHeight: '100vh' }}
-              >
-                <source src="/intro-video.mp4" type="video/mp4" />
-              </video>
-
-              {/* Vignette overlay for cinematic feel */}
-              <div
-                className="absolute inset-0 pointer-events-none"
-                style={{
-                  background: 'radial-gradient(ellipse at center, transparent 50%, rgba(10,10,10,0.6) 100%)',
-                }}
+          {/* Bird flight phase — rainbow hummingbird rises from bottom */}
+          {phase === 'bird' && (
+            <>
+              {/* Radial glow that follows the bird upward */}
+              <motion.div
+                className="absolute w-[600px] h-[600px] rounded-full pointer-events-none"
+                style={{ background: 'radial-gradient(circle, rgba(212,175,55,0.15) 0%, rgba(100,200,150,0.05) 40%, transparent 70%)' }}
+                initial={{ y: 200, opacity: 0 }}
+                animate={{ y: -50, opacity: 1 }}
+                transition={{ duration: 3, ease: 'easeOut' }}
               />
-            </motion.div>
+
+              {/* The hero hummingbird — same rainbow bird from landing page */}
+              <motion.div
+                className="relative w-[280px] h-[280px] sm:w-[360px] sm:h-[360px]"
+                initial={{ y: 300, opacity: 0, scale: 0.6, rotate: 10 }}
+                animate={{ y: -20, opacity: 1, scale: 1, rotate: 0 }}
+                transition={{ duration: 2.8, ease: [0.22, 1, 0.36, 1] }}
+              >
+                <Image
+                  src="/hero-hummingbird.png"
+                  alt="Rainbow hummingbird ascending from a glowing book"
+                  fill
+                  className="object-contain"
+                  style={{
+                    filter: 'drop-shadow(0 0 40px rgba(212,175,55,0.5)) drop-shadow(0 0 80px rgba(100,200,150,0.3))',
+                  }}
+                  priority
+                  sizes="360px"
+                />
+              </motion.div>
+
+              {/* Rising gold sparkle trails */}
+              {Array.from({ length: 30 }).map((_, i) => (
+                <motion.div
+                  key={i}
+                  className="absolute rounded-full"
+                  style={{
+                    width: 2 + (i % 4),
+                    height: 2 + (i % 4),
+                    left: `${30 + (i * 37) % 40}%`,
+                    background: i % 3 === 0 ? '#D4AF37' : i % 3 === 1 ? '#7dd3fc' : '#86efac',
+                  }}
+                  initial={{ y: 400, opacity: 0 }}
+                  animate={{ y: -200, opacity: [0, 0.8, 0] }}
+                  transition={{
+                    duration: 2 + (i % 3) * 0.5,
+                    delay: 0.2 + (i * 0.08),
+                    ease: 'easeOut',
+                  }}
+                />
+              ))}
+            </>
           )}
 
-          {/* Brand reveal phase — after video */}
+          {/* Brand reveal phase */}
           {phase === 'brand' && (
             <motion.div
               className="flex flex-col items-center gap-5"
@@ -79,14 +92,10 @@ export function SplashIntro({ onComplete }: { onComplete: () => void }) {
               animate={{ opacity: 1, scale: 1 }}
               transition={{ duration: 0.8, ease: 'easeOut' }}
             >
-              {/* Radial glow */}
               <div
                 className="absolute w-[500px] h-[500px] rounded-full"
-                style={{
-                  background: 'radial-gradient(circle, rgba(212,175,55,0.12) 0%, transparent 70%)',
-                }}
+                style={{ background: 'radial-gradient(circle, rgba(212,175,55,0.12) 0%, transparent 70%)' }}
               />
-
               <div className="flex items-center gap-3 relative z-10">
                 <div className="w-12 h-12 relative">
                   <Image
@@ -101,7 +110,6 @@ export function SplashIntro({ onComplete }: { onComplete: () => void }) {
                   Semona&apos;s Dreams
                 </span>
               </div>
-
               <motion.p
                 className="text-platinum-400 text-sm tracking-[0.2em] uppercase font-formal relative z-10"
                 initial={{ opacity: 0, y: 10 }}
@@ -112,30 +120,6 @@ export function SplashIntro({ onComplete }: { onComplete: () => void }) {
               </motion.p>
             </motion.div>
           )}
-
-          {/* Ambient gold particles throughout */}
-          <div className="absolute inset-0 overflow-hidden pointer-events-none">
-            {Array.from({ length: 20 }).map((_, i) => (
-              <motion.div
-                key={i}
-                className="absolute w-1 h-1 rounded-full bg-[#D4AF37]"
-                style={{
-                  left: `${10 + (i * 41) % 80}%`,
-                  top: `${5 + (i * 53) % 90}%`,
-                }}
-                initial={{ opacity: 0, scale: 0 }}
-                animate={{
-                  opacity: [0, 0.4, 0],
-                  scale: [0, 1.2, 0],
-                }}
-                transition={{
-                  duration: 3 + (i % 3),
-                  delay: 1 + (i * 0.15),
-                  repeat: 0,
-                }}
-              />
-            ))}
-          </div>
 
           {/* Skip button */}
           <motion.button

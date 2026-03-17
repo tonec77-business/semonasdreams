@@ -134,9 +134,21 @@ export function ProfileContent() {
         body: file,
       });
 
-      const bucketName = process.env.NEXT_PUBLIC_AWS_BUCKET_NAME || 'abacus-app-uploads';
-      const region = 'us-east-1';
-      const publicUrl = `https://${bucketName}.s3.${region}.amazonaws.com/${cloud_storage_path}`;
+      // Get the proper public URL from the server instead of constructing client-side
+      const urlRes = await fetch('/api/upload/get-url', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cloud_storage_path, isPublic: true }),
+      });
+
+      let publicUrl: string;
+      if (urlRes.ok) {
+        const urlData = await urlRes.json();
+        publicUrl = urlData.url;
+      } else {
+        // Fallback — should not happen but just in case
+        throw new Error('Failed to get file URL');
+      }
 
       await fetch('/api/profile', {
         method: 'PATCH',
@@ -229,7 +241,13 @@ export function ProfileContent() {
                   <div className="relative w-32 h-32 mx-auto mb-4">
                     <div className="w-full h-full rounded-full bg-gradient-to-br from-gold-500/20 to-gold-600/10 overflow-hidden">
                       {imageUrl ? (
-                        <Image src={imageUrl} alt="Profile" fill className="object-cover rounded-full" />
+                        <Image
+                          src={imageUrl}
+                          alt="Profile"
+                          fill
+                          className="object-cover rounded-full"
+                          onError={() => setImageUrl('')}
+                        />
                       ) : (
                         <div className="w-full h-full flex items-center justify-center">
                           <User className="w-12 h-12 text-gold-400" />
