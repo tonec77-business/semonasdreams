@@ -82,6 +82,9 @@ model User {
   // Scene Remix & Challenges
   sceneRemixes         SceneRemix[]
   challengeSubmissions ChallengeSubmission[]
+  // Animated Projects
+  animatedProjects     AnimatedProject[]
+  animatedCharacters   AnimatedCharacter[]
   // Notification preferences
   phoneNumber          String?
   notifyEmail          Boolean         @default(true)
@@ -782,4 +785,72 @@ model Referral {
   @@index([referredId])
   @@index([code])
   @@index([referredEmail])
+}
+
+// ==========================================
+// ANIMATED PROJECT SYSTEM ("Book to Animated")
+// ==========================================
+
+model AnimatedProject {
+  id              String   @id @default(cuid())
+  userId          String
+  title           String
+  genre           String   // fantasy, sci-fi, romance, mystery, horror, comedy, adventure, drama
+  status          String   @default("draft") // draft, generating, completed
+  mode            String   @default("custom") // custom | quick
+
+  // Story details
+  plotSummary     String?  // User-written or AI-generated plot
+  setting         String?  // World/location description
+  timePeriod      String?  // "Medieval", "Modern day", "Futuristic 2200", etc.
+  mood            String?  // "dark", "whimsical", "epic", "cozy"
+  targetAudience  String?  // "children", "young-adult", "adult"
+
+  // Visual style
+  artStyle        String   @default("anime") // anime, pixar, watercolor, comic, ghibli, dark-fantasy
+  colorPalette    String?  // "warm", "cool", "pastel", "vibrant", "muted"
+
+  // AI-generated outputs
+  coverImageUrl   String?
+  storyText       String?  // Full generated story text
+  sceneData       String?  // JSON array of scenes [{title, description, imageUrl, narration}]
+  videoUrl        String?
+  thumbnailUrl    String?
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  characters      AnimatedCharacter[]
+
+  @@index([userId])
+  @@index([status])
+}
+
+model AnimatedCharacter {
+  id              String   @id @default(cuid())
+  projectId       String
+  userId          String
+  name            String
+  role            String   @default("main") // main, supporting, antagonist, narrator
+
+  // Visual description
+  appearance      String?  // "tall elf with silver hair and violet eyes"
+  outfit          String?  // "flowing blue robes with gold trim"
+  age             String?  // "young adult", "elderly", "child"
+  personality     String?  // "brave and impulsive", "wise and calm"
+  backstory       String?  // Short character background
+
+  // AI-generated
+  portraitUrl     String?  // AI-generated character portrait
+  visualPrompt    String?  // Composite prompt for consistent generation
+
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+
+  project         AnimatedProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([projectId])
+  @@index([userId])
 }

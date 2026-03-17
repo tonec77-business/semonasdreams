@@ -10,8 +10,9 @@ import { motion } from 'framer-motion';
 import {
   Loader2, User, Camera, Save, Users, BookOpen, Video,
   Gift, Copy, Check, Crown, Shield, Eye, EyeOff, Star, RefreshCw, Clock,
-  Award, Zap, Sparkles, Bell, Phone, Mail
+  Award, Zap, Sparkles, Bell, Phone, Mail, Wand2
 } from 'lucide-react';
+import Link from 'next/link';
 
 const BADGE_ICONS: Record<string, { icon: React.ReactNode; color: string; label: string }> = {
   bronze: { icon: <Award className="w-5 h-5" />, color: 'text-orange-400', label: 'Bronze Ambassador' },
@@ -36,6 +37,8 @@ export function ProfileContent() {
   const [payoutEmail, setPayoutEmail] = useState('');
   const [requestingPayout, setRequestingPayout] = useState(false);
   const [showPayoutForm, setShowPayoutForm] = useState(false);
+  // Animated projects
+  const [animatedProjects, setAnimatedProjects] = useState<any[]>([]);
   // Notification preferences
   const [notifyEmail, setNotifyEmail] = useState(true);
   const [notifySms, setNotifySms] = useState(false);
@@ -79,12 +82,23 @@ export function ProfileContent() {
     }
   }, []);
 
+  const fetchAnimatedProjects = useCallback(async () => {
+    try {
+      const res = await fetch('/api/animated');
+      if (res.ok) {
+        const data = await res.json();
+        setAnimatedProjects(data.slice(0, 6));
+      }
+    } catch (err) { console.error(err); }
+  }, []);
+
   useEffect(() => {
     if (authStatus === 'authenticated') {
       fetchProfile();
       fetchReferralStats();
+      fetchAnimatedProjects();
     }
-  }, [authStatus, fetchProfile, fetchReferralStats]);
+  }, [authStatus, fetchProfile, fetchReferralStats, fetchAnimatedProjects]);
 
   const handleSave = async () => {
     setSaving(true);
@@ -313,6 +327,10 @@ export function ProfileContent() {
                     <div className="flex justify-between text-sm">
                       <span className="text-platinum-500 flex items-center gap-2"><Video className="w-4 h-4" /> Projects</span>
                       <span className="text-white">{profile?._count?.projects || 0}</span>
+                    </div>
+                    <div className="flex justify-between text-sm">
+                      <span className="text-platinum-500 flex items-center gap-2"><Wand2 className="w-4 h-4" /> Animated</span>
+                      <span className="text-white">{animatedProjects.length}</span>
                     </div>
                     <div className="flex justify-between text-sm">
                       <span className="text-platinum-500 flex items-center gap-2"><Users className="w-4 h-4" /> Friends</span>
@@ -655,6 +673,39 @@ export function ProfileContent() {
                     </div>
                   </div>
                 </div>
+
+                {/* Animated Projects */}
+                {animatedProjects.length > 0 && (
+                  <div className="bg-[#111111] border border-white/5 rounded-xl p-6">
+                    <div className="flex items-center justify-between mb-4">
+                      <h3 className="text-lg font-semibold text-white flex items-center gap-2">
+                        <Wand2 className="w-5 h-5 text-pink-400" /> Animated Projects
+                      </h3>
+                      <Link href="/animated" className="text-xs text-gold-400 hover:text-gold-300 transition-colors">
+                        View All →
+                      </Link>
+                    </div>
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-3">
+                      {animatedProjects.map((proj: any) => (
+                        <Link key={proj.id} href={`/animated/${proj.id}`} className="group">
+                          <div className="relative aspect-[3/4] rounded-lg overflow-hidden bg-white/5 border border-white/10 group-hover:border-gold-400/30 transition-all">
+                            {proj.coverImageUrl ? (
+                              <Image src={proj.coverImageUrl} alt={proj.title} fill className="object-cover group-hover:scale-105 transition-transform duration-300" />
+                            ) : (
+                              <div className="w-full h-full flex items-center justify-center">
+                                <Wand2 className="w-8 h-8 text-platinum-600" />
+                              </div>
+                            )}
+                            <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 to-transparent p-2">
+                              <p className="text-xs font-medium text-white truncate">{proj.title}</p>
+                              <p className="text-[10px] text-platinum-400 capitalize">{proj.genre}</p>
+                            </div>
+                          </div>
+                        </Link>
+                      ))}
+                    </div>
+                  </div>
+                )}
 
                 {/* Security Info */}
                 <div className="bg-[#111111] border border-white/5 rounded-xl p-6">
