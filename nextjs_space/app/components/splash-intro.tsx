@@ -69,26 +69,7 @@ export function SplashIntro({ onComplete }: { onComplete: () => void }) {
                 }}
               />
 
-              {/* Rainbow hummingbird overlay — rises gently during video */}
-              <motion.div
-                className="absolute w-[160px] h-[160px] sm:w-[220px] sm:h-[220px] pointer-events-none"
-                style={{ right: '10%', bottom: '15%' }}
-                initial={{ opacity: 0, y: 40, scale: 0.8 }}
-                animate={{ opacity: 0.9, y: -20, scale: 1 }}
-                transition={{ duration: 3, delay: 1, ease: 'easeOut' }}
-              >
-                <Image
-                  src="/hero-hummingbird.png"
-                  alt="Rainbow hummingbird"
-                  fill
-                  className="object-contain"
-                  style={{
-                    filter: 'drop-shadow(0 0 30px rgba(212,175,55,0.4)) drop-shadow(0 0 60px rgba(100,200,150,0.2))',
-                  }}
-                  priority
-                  sizes="220px"
-                />
-              </motion.div>
+
             </motion.div>
           )}
 
