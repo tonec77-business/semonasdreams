@@ -10,7 +10,7 @@ import { motion } from 'framer-motion';
 import {
   Loader2, User, Camera, Save, Users, BookOpen, Video,
   Gift, Copy, Check, Crown, Shield, Eye, EyeOff, Star, RefreshCw, Clock,
-  Award, Zap, Sparkles
+  Award, Zap, Sparkles, Bell, Phone, Mail
 } from 'lucide-react';
 
 const BADGE_ICONS: Record<string, { icon: React.ReactNode; color: string; label: string }> = {
@@ -36,6 +36,12 @@ export function ProfileContent() {
   const [payoutEmail, setPayoutEmail] = useState('');
   const [requestingPayout, setRequestingPayout] = useState(false);
   const [showPayoutForm, setShowPayoutForm] = useState(false);
+  // Notification preferences
+  const [notifyEmail, setNotifyEmail] = useState(true);
+  const [notifySms, setNotifySms] = useState(false);
+  const [phoneNumber, setPhoneNumber] = useState('');
+  const [savingNotif, setSavingNotif] = useState(false);
+  const [notifSaved, setNotifSaved] = useState(false);
 
   useEffect(() => {
     if (authStatus === 'unauthenticated') router.replace('/login');
@@ -51,6 +57,9 @@ export function ProfileContent() {
         setBio(data.bio || '');
         setIsPublic(data.isPublicProfile);
         setImageUrl(data.profileImageUrl || '');
+        setNotifyEmail(data.notifyEmail ?? true);
+        setNotifySms(data.notifySms ?? false);
+        setPhoneNumber(data.phoneNumber || '');
       }
     } catch (err) {
       console.error(err);
@@ -92,6 +101,25 @@ export function ProfileContent() {
       console.error(err);
     }
     setSaving(false);
+  };
+
+  const handleSaveNotifications = async () => {
+    setSavingNotif(true);
+    setNotifSaved(false);
+    try {
+      const res = await fetch('/api/profile', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ notifyEmail, notifySms, phoneNumber: phoneNumber.trim() || null }),
+      });
+      if (res.ok) {
+        setNotifSaved(true);
+        setTimeout(() => setNotifSaved(false), 3000);
+      }
+    } catch (err) {
+      console.error(err);
+    }
+    setSavingNotif(false);
   };
 
   const handleImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -353,6 +381,72 @@ export function ProfileContent() {
                       Save Changes
                     </button>
                   </div>
+                </div>
+
+                {/* Notification Preferences */}
+                <div className="bg-[#111111] border border-white/10 rounded-xl p-6">
+                  <h3 className="text-lg font-semibold text-white flex items-center gap-2 mb-4">
+                    <Bell className="w-5 h-5 text-gold-400" /> Notification Preferences
+                  </h3>
+                  <p className="text-sm text-platinum-500 mb-5">Get notified when your movie projects finish rendering.</p>
+
+                  {/* Email toggle */}
+                  <div className="flex items-center justify-between py-3 border-b border-white/5">
+                    <div className="flex items-center gap-3">
+                      <Mail className="w-5 h-5 text-blue-400" />
+                      <div>
+                        <p className="text-sm font-medium text-white">Email Notifications</p>
+                        <p className="text-xs text-platinum-500">Receive an email when your movie is ready</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setNotifyEmail(!notifyEmail)}
+                      className={`w-12 h-6 rounded-full transition-all ${notifyEmail ? 'bg-gold-500' : 'bg-white/10'}`}
+                    >
+                      <div className={`w-5 h-5 rounded-full bg-white transition-all ${notifyEmail ? 'ml-6' : 'ml-0.5'}`} />
+                    </button>
+                  </div>
+
+                  {/* SMS toggle */}
+                  <div className="flex items-center justify-between py-3 border-b border-white/5">
+                    <div className="flex items-center gap-3">
+                      <Phone className="w-5 h-5 text-green-400" />
+                      <div>
+                        <p className="text-sm font-medium text-white">Text Message (SMS)</p>
+                        <p className="text-xs text-platinum-500">Get a text when your movie is ready</p>
+                      </div>
+                    </div>
+                    <button
+                      onClick={() => setNotifySms(!notifySms)}
+                      className={`w-12 h-6 rounded-full transition-all ${notifySms ? 'bg-gold-500' : 'bg-white/10'}`}
+                    >
+                      <div className={`w-5 h-5 rounded-full bg-white transition-all ${notifySms ? 'ml-6' : 'ml-0.5'}`} />
+                    </button>
+                  </div>
+
+                  {/* Phone number input (shown when SMS enabled) */}
+                  {notifySms && (
+                    <div className="mt-4">
+                      <label className="block text-sm font-medium text-platinum-400 mb-2">Phone Number</label>
+                      <input
+                        type="tel"
+                        value={phoneNumber}
+                        onChange={(e) => setPhoneNumber(e.target.value)}
+                        placeholder="+1 (555) 123-4567"
+                        className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-platinum-600 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 outline-none transition-all"
+                      />
+                      <p className="text-xs text-platinum-600 mt-1">US numbers only. Include area code.</p>
+                    </div>
+                  )}
+
+                  <button
+                    onClick={handleSaveNotifications}
+                    disabled={savingNotif}
+                    className="mt-4 w-full flex items-center justify-center gap-2 px-4 py-3 rounded-xl bg-gold-500 text-black font-semibold hover:bg-gold-400 disabled:opacity-50 transition-all btn-primary-gold"
+                  >
+                    {savingNotif ? <Loader2 className="w-5 h-5 animate-spin" /> : notifSaved ? <Check className="w-5 h-5" /> : <Save className="w-5 h-5" />}
+                    {notifSaved ? 'Saved!' : 'Save Notification Preferences'}
+                  </button>
                 </div>
 
                 {/* Enhanced Referral Section */}

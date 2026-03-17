@@ -100,6 +100,81 @@ export function videoFailedEmail(projectTitle: string, errorMessage: string) {
   };
 }
 
+// ── SMS via Twilio ──────────────────────────────
+
+function getTwilioCredentials() {
+  return {
+    accountSid: process.env.TWILIO_ACCOUNT_SID || '',
+    authToken: process.env.TWILIO_AUTH_TOKEN || '',
+    fromPhone: process.env.TWILIO_PHONE_NUMBER || '',
+  };
+}
+
+export async function sendSms(toPhone: string, message: string) {
+  try {
+    const { accountSid, authToken, fromPhone } = getTwilioCredentials();
+    if (!accountSid || !authToken || !fromPhone) {
+      console.error('[SMS] Twilio credentials not configured');
+      return;
+    }
+    // Format phone numbers
+    const from = fromPhone.startsWith('+') ? fromPhone : `+1${fromPhone}`;
+    const to = toPhone.startsWith('+') ? toPhone : `+1${toPhone.replace(/\D/g, '')}`;
+
+    const url = `https://api.twilio.com/2010-04-01/Accounts/${accountSid}/Messages.json`;
+    const body = new URLSearchParams({ To: to, From: from, Body: message });
+    const res = await fetch(url, {
+      method: 'POST',
+      headers: {
+        'Authorization': 'Basic ' + Buffer.from(`${accountSid}:${authToken}`).toString('base64'),
+        'Content-Type': 'application/x-www-form-urlencoded',
+      },
+      body: body.toString(),
+    });
+    const result = await res.json();
+    if (result.error_code) {
+      console.error('[SMS] Twilio error:', result.message);
+    }
+  } catch (err) {
+    console.error('[SMS] Error sending:', err);
+  }
+}
+
+// ── Unified notification dispatcher ─────────────────
+
+export async function notifyUserProjectComplete(opts: {
+  userId: string;
+  projectTitle: string;
+  videoUrl?: string;
+}) {
+  const { prisma: db } = await import('@/lib/prisma');
+  const user = await db.user.findUnique({
+    where: { id: opts.userId },
+    select: { email: true, phoneNumber: true, notifyEmail: true, notifySms: true, name: true },
+  });
+  if (!user) return;
+
+  // Email notification
+  if (user.notifyEmail && user.email) {
+    const { subject, htmlBody } = videoCompleteEmail(opts.projectTitle, opts.videoUrl || '');
+    await sendNotificationEmail({
+      notificationId: process.env.NOTIF_ID_MOVIE_PROJECT_COMPLETE || '',
+      recipientEmail: user.email,
+      subject,
+      htmlBody,
+    });
+  }
+
+  // SMS notification
+  if (user.notifySms && user.phoneNumber) {
+    const siteUrl = process.env.NEXTAUTH_URL || 'https://semonasdreams.abacusai.app';
+    await sendSms(
+      user.phoneNumber,
+      `🎬 Semona's Dreams: Your movie "${opts.projectTitle}" is ready! View it at ${siteUrl}/dashboard`
+    );
+  }
+}
+
 export function newSignupEmail(userName: string, userEmail: string) {
   return {
     subject: `🎉 New signup: ${userName}`,

@@ -480,6 +480,10 @@ Respond ONLY with valid JSON array:
         }
 
         await sendEvent(controller, { step: 'complete', message: 'Video generated successfully!', progress: 100, status: 'completed', videoUrl });
+        // Send notification (fire and forget)
+        import('@/lib/notifications').then(({ notifyUserProjectComplete }) => {
+          notifyUserProjectComplete({ userId, projectTitle: project.title, videoUrl }).catch(() => {});
+        });
       } catch (err: unknown) {
         const errorMsg = err instanceof Error ? err.message : 'An error occurred';
         await prisma.project.update({ where: { id: params.id }, data: { status: 'failed', errorMessage: errorMsg } });

@@ -2,16 +2,19 @@
 import { signOut, useSession } from 'next-auth/react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { LogOut, BookOpen, LayoutDashboard, User, Sparkles, Users, MessageCircle, Gift, Film, Layers, GitBranch, Menu, X, DollarSign, Library, Trophy } from 'lucide-react';
+import { LogOut, BookOpen, LayoutDashboard, User, Sparkles, Users, MessageCircle, Gift, Film, Layers, GitBranch, Menu, X, DollarSign, Library, Trophy, ChevronDown } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
-const navLinks = [
+const primaryLinks = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, color: 'text-platinum-400' },
   { href: '/books', label: 'My Books', icon: BookOpen, color: 'text-platinum-400' },
-  { href: '/site-library', label: 'Site Library', icon: Library, color: 'text-purple-400' },
-  { href: '/book-club', label: 'Book Club', icon: Users, color: 'text-platinum-400' },
+  { href: '/site-library', label: 'Library', icon: Library, color: 'text-purple-400' },
   { href: '/create', label: 'Create', icon: Sparkles, color: 'text-gold-400' },
   { href: '/director', label: 'Director', icon: Film, color: 'text-platinum-400' },
+];
+
+const moreLinks = [
+  { href: '/book-club', label: 'Book Club', icon: Users, color: 'text-platinum-400' },
   { href: '/what-if', label: 'What If', icon: GitBranch, color: 'text-purple-400' },
   { href: '/workspace', label: 'Collab', icon: Layers, color: 'text-platinum-400' },
   { href: '/challenges', label: 'Challenges', icon: Trophy, color: 'text-gold-400' },
@@ -19,15 +22,20 @@ const navLinks = [
   { href: '/pricing', label: 'Pricing', icon: DollarSign, color: 'text-platinum-400' },
 ];
 
+const allNavLinks = [...primaryLinks, ...moreLinks];
+
 export function Header() {
   const { data: session } = useSession() || {};
   const [menuOpen, setMenuOpen] = useState(false);
   const [mobileNavOpen, setMobileNavOpen] = useState(false);
+  const [moreOpen, setMoreOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
+  const moreRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function handle(e: MouseEvent) {
       if (menuRef?.current && !menuRef.current.contains(e.target as Node)) setMenuOpen(false);
+      if (moreRef?.current && !moreRef.current.contains(e.target as Node)) setMoreOpen(false);
     }
     document.addEventListener('mousedown', handle);
     return () => document.removeEventListener('mousedown', handle);
@@ -77,16 +85,39 @@ export function Header() {
         </Link>
 
         {/* Desktop Navigation */}
-        <nav className="hidden md:flex items-center gap-1">
-          {navLinks.map((link) => (
+        <nav className="hidden md:flex items-center gap-0.5 flex-1 justify-center min-w-0">
+          {primaryLinks.map((link) => (
             <Link 
               key={link.href}
               href={link.href} 
-              className={`flex items-center gap-2 px-4 py-2 rounded-lg text-sm font-formal font-medium ${link.color} header-link-shimmer header-gold-hover`}
+              className={`flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-formal font-medium ${link.color} header-link-shimmer header-gold-hover whitespace-nowrap`}
             >
-              <link.icon className="w-4 h-4 transition-all duration-300" /> {link.label}
+              <link.icon className="w-3.5 h-3.5 transition-all duration-300" /> {link.label}
             </Link>
           ))}
+          {/* More dropdown */}
+          <div className="relative" ref={moreRef}>
+            <button
+              onClick={() => setMoreOpen(!moreOpen)}
+              className="flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-formal font-medium text-platinum-400 header-link-shimmer header-gold-hover whitespace-nowrap"
+            >
+              More <ChevronDown className={`w-3 h-3 transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
+            </button>
+            {moreOpen && (
+              <div className="absolute left-0 top-10 w-52 bg-[#111111] rounded-xl shadow-2xl border border-white/10 py-2 animate-fade-in z-[60]">
+                {moreLinks.map((link) => (
+                  <Link
+                    key={link.href}
+                    href={link.href}
+                    onClick={() => setMoreOpen(false)}
+                    className={`flex items-center gap-3 px-4 py-2.5 text-sm font-formal font-medium ${link.color} hover:bg-white/5 hover:text-gold-400 transition-all`}
+                  >
+                    <link.icon className="w-4 h-4" /> {link.label}
+                  </Link>
+                ))}
+              </div>
+            )}
+          </div>
         </nav>
 
         {/* User menu — larger touch area on mobile */}
@@ -167,7 +198,7 @@ export function Header() {
               </Link>
             </div>
 
-            {navLinks.map((link) => (
+            {allNavLinks.map((link) => (
               <Link
                 key={link.href}
                 href={link.href}

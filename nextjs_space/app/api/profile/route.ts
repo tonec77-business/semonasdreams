@@ -33,6 +33,9 @@ export async function GET() {
         subscriptionPlan: true,
         credits: true,
         createdAt: true,
+        phoneNumber: true,
+        notifyEmail: true,
+        notifySms: true,
         _count: {
           select: {
             books: true,
@@ -84,7 +87,7 @@ export async function PATCH(req: Request) {
     }
 
     const body = await req.json();
-    const { name, bio, profileImageUrl, profileImagePath, isPublicProfile } = body;
+    const { name, bio, profileImageUrl, profileImagePath, isPublicProfile, phoneNumber, notifyEmail, notifySms } = body;
 
     const updateData: Record<string, unknown> = {};
 
@@ -102,6 +105,15 @@ export async function PATCH(req: Request) {
     }
     if (isPublicProfile !== undefined) {
       updateData.isPublicProfile = Boolean(isPublicProfile);
+    }
+    if (phoneNumber !== undefined) {
+      updateData.phoneNumber = phoneNumber ? sanitizeInput(phoneNumber).slice(0, 20) : null;
+    }
+    if (notifyEmail !== undefined) {
+      updateData.notifyEmail = Boolean(notifyEmail);
+    }
+    if (notifySms !== undefined) {
+      updateData.notifySms = Boolean(notifySms);
     }
 
     const user = await prisma.user.update({

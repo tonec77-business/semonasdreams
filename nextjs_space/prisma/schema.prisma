@@ -82,6 +82,10 @@ model User {
   // Scene Remix & Challenges
   sceneRemixes         SceneRemix[]
   challengeSubmissions ChallengeSubmission[]
+  // Notification preferences
+  phoneNumber          String?
+  notifyEmail          Boolean         @default(true)
+  notifySms            Boolean         @default(false)
 }
 
 model Friendship {

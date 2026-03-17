@@ -112,11 +112,15 @@ export async function POST(request: Request, { params }: { params: { id: string 
             if (status === 'SUCCESS') {
               const videoUrl = statusResult?.result?.result?.out_1;
               if (videoUrl) {
-                await prisma.project.update({
+                const updatedProject = await prisma.project.update({
                   where: { id: params.id },
                   data: { status: 'completed', videoUrl, thumbnailUrl: validScenes?.[0]?.imageUrl ?? null },
                 });
                 safeSend(controller, encoder, { status: 'completed', videoUrl, message: 'Video ready!' });
+                // Send notification (fire and forget)
+                import('@/lib/notifications').then(({ notifyUserProjectComplete }) => {
+                  notifyUserProjectComplete({ userId: updatedProject.userId, projectTitle: updatedProject.title, videoUrl }).catch(() => {});
+                });
               } else {
                 throw new Error('No video URL in output');
               }
