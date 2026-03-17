@@ -19,7 +19,14 @@ export async function GET(request: Request, { params }: { params: { id: string; 
       orderBy: { createdAt: 'desc' },
       include: { user: { select: { id: true, name: true, profileImageUrl: true } } },
     });
-    return NextResponse.json({ remixes });
+
+    // Also return original scene for comparison
+    const scene = await prisma.scene.findFirst({
+      where: { id: params.sceneId, projectId: params.id },
+      select: { id: true, title: true, description: true, imageUrl: true },
+    });
+
+    return NextResponse.json({ remixes, originalScene: scene });
   } catch (err) {
     console.error('Error fetching remixes:', err);
     return NextResponse.json({ error: 'Failed to fetch remixes' }, { status: 500 });
@@ -50,7 +57,7 @@ export async function POST(request: Request, { params }: { params: { id: string;
     const scene = await prisma.scene.findFirst({ where: { id: params.sceneId, projectId: params.id } });
     if (!scene) return NextResponse.json({ error: 'Scene not found' }, { status: 404 });
 
-    // Create remix record first (pending)
+    // Create remix record first (generating)
     const remix = await prisma.sceneRemix.create({
       data: {
         sceneId: params.sceneId,
@@ -136,5 +143,60 @@ export async function POST(request: Request, { params }: { params: { id: string;
   } catch (err) {
     console.error('Remix error:', err);
     return NextResponse.json({ error: 'Failed to create remix' }, { status: 500 });
+  }
+}
+
+// DELETE - remove a remix
+export async function DELETE(request: Request, { params }: { params: { id: string; sceneId: string } }) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const userId = (session.user as { id?: string })?.id;
+    if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+    const { searchParams } = new URL(request.url);
+    const remixId = searchParams.get('remixId');
+    if (!remixId) return NextResponse.json({ error: 'remixId required' }, { status: 400 });
+
+    const remix = await prisma.sceneRemix.findFirst({ where: { id: remixId, userId, projectId: params.id } });
+    if (!remix) return NextResponse.json({ error: 'Remix not found' }, { status: 404 });
+
+    await prisma.sceneRemix.delete({ where: { id: remixId } });
+    return NextResponse.json({ success: true });
+  } catch (err) {
+    console.error('Delete remix error:', err);
+    return NextResponse.json({ error: 'Failed to delete remix' }, { status: 500 });
+  }
+}
+
+// PATCH - apply a remix as the main scene image
+export async function PATCH(request: Request, { params }: { params: { id: string; sceneId: string } }) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const userId = (session.user as { id?: string })?.id;
+    if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+    const body = await request.json();
+    const { remixId } = body;
+    if (!remixId) return NextResponse.json({ error: 'remixId required' }, { status: 400 });
+
+    // Verify ownership
+    const project = await prisma.project.findFirst({ where: { id: params.id, userId } });
+    if (!project) return NextResponse.json({ error: 'Project not found' }, { status: 404 });
+
+    const remix = await prisma.sceneRemix.findFirst({ where: { id: remixId, sceneId: params.sceneId, status: 'completed' } });
+    if (!remix || !remix.imageUrl) return NextResponse.json({ error: 'Remix not found or not ready' }, { status: 404 });
+
+    // Swap: update the scene's main image to the remix image
+    await prisma.scene.update({
+      where: { id: params.sceneId },
+      data: { imageUrl: remix.imageUrl, imagePath: remix.imagePath },
+    });
+
+    return NextResponse.json({ success: true, newImageUrl: remix.imageUrl });
+  } catch (err) {
+    console.error('Apply remix error:', err);
+    return NextResponse.json({ error: 'Failed to apply remix' }, { status: 500 });
   }
 }

@@ -3,7 +3,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter, useParams, useSearchParams } from 'next/navigation';
 import { useEffect, useState, useCallback, useRef } from 'react';
 import { Header } from '../../components/header';
-import { Loader2, Sparkles, Play, X, Download, ArrowLeft, CheckCircle, XCircle, RefreshCw, Film, Eye, Lock, Crown, Clock, Gift, Mic, Palette, Gauge, Layers, ChevronDown, ChevronUp, Settings2, Pencil, RotateCcw, ImageIcon, Shuffle } from 'lucide-react';
+import { Loader2, Sparkles, Play, X, Download, ArrowLeft, CheckCircle, XCircle, RefreshCw, Film, Eye, Lock, Crown, Clock, Gift, Mic, Palette, Gauge, Layers, ChevronDown, ChevronUp, Settings2, Pencil, RotateCcw, ImageIcon, Shuffle, Trash2, Check, ArrowRightLeft, Maximize2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { CloudBackground } from '../../components/cloud-background';
@@ -107,6 +107,9 @@ export function ProjectContent() {
   const [remixing, setRemixing] = useState(false);
   const [remixResults, setRemixResults] = useState<Record<string, { id: string; imageUrl: string; remixPrompt: string }[]>>({});
   const [showRemixGallery, setShowRemixGallery] = useState<string | null>(null);
+  const [applyingRemix, setApplyingRemix] = useState<string | null>(null);
+  const [deletingRemix, setDeletingRemix] = useState<string | null>(null);
+  const [compareRemix, setCompareRemix] = useState<{ sceneId: string; remixId: string; remixUrl: string; remixPrompt: string; originalUrl: string; sceneTitle: string } | null>(null);
 
   const canDownload = DOWNLOAD_ALLOWED_PLANS.includes(userPlan.toLowerCase());
 
@@ -371,6 +374,60 @@ export function ProjectContent() {
       }
     } catch (err) { console.error(err); }
   };
+
+  const handleApplyRemix = async (sceneId: string, remixId: string) => {
+    if (applyingRemix) return;
+    if (!confirm('Apply this remix as the main scene image? This will replace the current scene image.')) return;
+    setApplyingRemix(remixId);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/scenes/${sceneId}/remix`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ remixId }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        // Update the scene image in local state
+        setProject(prev => {
+          if (!prev) return prev;
+          return {
+            ...prev,
+            scenes: prev.scenes.map(s => s.id === sceneId ? { ...s, imageUrl: data.newImageUrl } : s),
+          };
+        });
+        setCompareRemix(null);
+      }
+    } catch (err) { console.error(err); }
+    setApplyingRemix(null);
+  };
+
+  const handleDeleteRemix = async (sceneId: string, remixId: string) => {
+    if (deletingRemix) return;
+    if (!confirm('Delete this remix? This cannot be undone.')) return;
+    setDeletingRemix(remixId);
+    try {
+      const res = await fetch(`/api/projects/${projectId}/scenes/${sceneId}/remix?remixId=${remixId}`, { method: 'DELETE' });
+      if (res.ok) {
+        setRemixResults(prev => ({
+          ...prev,
+          [sceneId]: (prev[sceneId] || []).filter(r => r.id !== remixId),
+        }));
+        if (compareRemix?.remixId === remixId) setCompareRemix(null);
+      }
+    } catch (err) { console.error(err); }
+    setDeletingRemix(null);
+  };
+
+  const REMIX_PRESETS = [
+    { label: '🌅 Sunset', prompt: 'Set this scene at golden hour sunset with warm orange and pink sky' },
+    { label: '🌧️ Rain', prompt: 'Add heavy rain with wet reflections and moody atmosphere' },
+    { label: '🌙 Night', prompt: 'Change to a nighttime scene with moonlight and shadows' },
+    { label: '❄️ Winter', prompt: 'Set in winter with snow falling and cold blue tones' },
+    { label: '🎭 Noir', prompt: 'Reimagine in black and white film noir style with dramatic shadows' },
+    { label: '🔮 Fantasy', prompt: 'Add magical fantasy elements with glowing particles and ethereal light' },
+    { label: '🏙️ Cyberpunk', prompt: 'Transform into a neon-lit cyberpunk setting with futuristic elements' },
+    { label: '🎨 Watercolor', prompt: 'Render in soft watercolor painting style with flowing colors' },
+  ];
 
   const getStepLabel = (step: string) => {
     switch (step) {
@@ -1023,12 +1080,28 @@ export function ProjectContent() {
                                 exit={{ opacity: 0, height: 0 }}
                                 className="mt-3"
                               >
-                                <div className="bg-purple-500/10 border border-purple-500/20 rounded-lg p-3 space-y-2">
+                                <div className="bg-purple-500/10 border border-purple-500/20 rounded-xl p-3 space-y-3">
                                   <p className="text-xs text-purple-300 font-medium flex items-center gap-1.5"><Shuffle className="w-3 h-3" /> Scene Remix</p>
+                                  {/* Preset chips */}
+                                  <div className="flex flex-wrap gap-1.5">
+                                    {REMIX_PRESETS.map(preset => (
+                                      <button
+                                        key={preset.label}
+                                        onClick={() => setRemixPrompt(preset.prompt)}
+                                        className={`px-2 py-1 rounded-full text-[10px] border transition-all ${
+                                          remixPrompt === preset.prompt
+                                            ? 'bg-purple-500/30 border-purple-400/50 text-purple-200'
+                                            : 'bg-white/5 border-white/10 text-platinum-400 hover:bg-purple-500/10 hover:border-purple-500/30 hover:text-purple-300'
+                                        }`}
+                                      >
+                                        {preset.label}
+                                      </button>
+                                    ))}
+                                  </div>
                                   <textarea
                                     value={remixPrompt}
                                     onChange={e => setRemixPrompt(e.target.value)}
-                                    placeholder="e.g., Set this scene at sunset, change the mood to mysterious, add rain..."
+                                    placeholder="Or describe your own remix: swap characters, change the setting, alter the mood..."
                                     rows={2}
                                     className="w-full bg-black/40 border border-white/10 rounded-lg px-3 py-2 text-xs text-white resize-none focus:border-purple-400 focus:outline-none placeholder:text-platinum-600"
                                   />
@@ -1039,7 +1112,7 @@ export function ProjectContent() {
                                       className="px-3 py-1.5 rounded-lg bg-purple-500/20 text-purple-300 text-xs hover:bg-purple-500/30 transition-all disabled:opacity-50 flex items-center gap-1.5"
                                     >
                                       {remixing ? <Loader2 className="w-3 h-3 animate-spin" /> : <Shuffle className="w-3 h-3" />}
-                                      {remixing ? 'Remixing...' : 'Generate Remix'}
+                                      {remixing ? 'Generating...' : 'Generate Remix'}
                                     </button>
                                     <button
                                       onClick={() => setRemixSceneId(null)}
@@ -1063,7 +1136,7 @@ export function ProjectContent() {
                               className="mt-2 w-full flex items-center justify-center gap-1.5 py-1.5 rounded-lg text-xs text-purple-400 hover:bg-purple-500/10 transition-all"
                             >
                               <Shuffle className="w-3 h-3" />
-                              {showRemixGallery === scene.id ? 'Hide Remixes' : 'View Remixes'}
+                              {showRemixGallery === scene.id ? 'Hide Remixes' : `View Remixes${remixResults[scene.id]?.length ? ` (${remixResults[scene.id].length})` : ''}`}
                             </button>
                           )}
 
@@ -1077,10 +1150,38 @@ export function ProjectContent() {
                                 className="mt-2 space-y-2"
                               >
                                 {remixResults[scene.id].map(remix => (
-                                  <div key={remix.id} className="rounded-lg overflow-hidden border border-purple-500/20">
-                                    <img src={remix.imageUrl} alt={`Remix: ${remix.remixPrompt}`} className="w-full aspect-video object-cover" />
-                                    <div className="px-2.5 py-1.5 bg-purple-500/10">
-                                      <p className="text-[10px] text-purple-300 line-clamp-1">{remix.remixPrompt}</p>
+                                  <div key={remix.id} className="rounded-lg overflow-hidden border border-purple-500/20 group/remix">
+                                    <div className="relative">
+                                      <img src={remix.imageUrl} alt={`Remix: ${remix.remixPrompt}`} className="w-full aspect-video object-cover" />
+                                      {/* Hover action overlay */}
+                                      <div className="absolute inset-0 bg-black/0 group-hover/remix:bg-black/50 flex items-center justify-center gap-2 opacity-0 group-hover/remix:opacity-100 transition-all">
+                                        <button
+                                          onClick={() => setCompareRemix({ sceneId: scene.id, remixId: remix.id, remixUrl: remix.imageUrl, remixPrompt: remix.remixPrompt, originalUrl: scene.imageUrl || '', sceneTitle: scene.title })}
+                                          className="w-8 h-8 rounded-full bg-white/90 flex items-center justify-center hover:scale-110 transition-transform"
+                                          title="Compare with original"
+                                        >
+                                          <ArrowRightLeft className="w-3.5 h-3.5 text-black" />
+                                        </button>
+                                        <button
+                                          onClick={() => handleApplyRemix(scene.id, remix.id)}
+                                          disabled={applyingRemix === remix.id}
+                                          className="w-8 h-8 rounded-full bg-green-500/90 flex items-center justify-center hover:scale-110 transition-transform disabled:opacity-50"
+                                          title="Apply as main image"
+                                        >
+                                          {applyingRemix === remix.id ? <Loader2 className="w-3.5 h-3.5 text-white animate-spin" /> : <Check className="w-3.5 h-3.5 text-white" />}
+                                        </button>
+                                        <button
+                                          onClick={() => handleDeleteRemix(scene.id, remix.id)}
+                                          disabled={deletingRemix === remix.id}
+                                          className="w-8 h-8 rounded-full bg-red-500/90 flex items-center justify-center hover:scale-110 transition-transform disabled:opacity-50"
+                                          title="Delete remix"
+                                        >
+                                          {deletingRemix === remix.id ? <Loader2 className="w-3.5 h-3.5 text-white animate-spin" /> : <Trash2 className="w-3.5 h-3.5 text-white" />}
+                                        </button>
+                                      </div>
+                                    </div>
+                                    <div className="px-2.5 py-1.5 bg-purple-500/10 flex items-center justify-between">
+                                      <p className="text-[10px] text-purple-300 line-clamp-1 flex-1">{remix.remixPrompt}</p>
                                     </div>
                                   </div>
                                 ))}
@@ -1130,6 +1231,71 @@ export function ProjectContent() {
                 >
                   Your browser does not support video playback.
                 </video>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Remix Comparison Modal */}
+      <AnimatePresence>
+        {compareRemix && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[70] flex items-center justify-center bg-black/90 p-4"
+            onClick={() => setCompareRemix(null)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="relative w-full max-w-6xl"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <button
+                onClick={() => setCompareRemix(null)}
+                className="absolute -top-12 right-0 p-2 rounded-full bg-white/10 hover:bg-white/20 text-white transition-all z-10"
+              >
+                <X className="w-6 h-6" />
+              </button>
+              <div className="text-center mb-4">
+                <h3 className="text-lg font-semibold text-white">{compareRemix.sceneTitle}</h3>
+                <p className="text-sm text-purple-300 mt-1">
+                  <Shuffle className="w-3.5 h-3.5 inline mr-1" />
+                  {compareRemix.remixPrompt}
+                </p>
+              </div>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div className="space-y-2">
+                  <p className="text-xs text-platinum-400 text-center font-medium uppercase tracking-wider">Original</p>
+                  <div className="rounded-xl overflow-hidden border border-white/10">
+                    <img src={compareRemix.originalUrl} alt="Original scene" className="w-full aspect-video object-cover" />
+                  </div>
+                </div>
+                <div className="space-y-2">
+                  <p className="text-xs text-purple-400 text-center font-medium uppercase tracking-wider">Remix</p>
+                  <div className="rounded-xl overflow-hidden border border-purple-500/30">
+                    <img src={compareRemix.remixUrl} alt="Remixed scene" className="w-full aspect-video object-cover" />
+                  </div>
+                </div>
+              </div>
+              <div className="mt-6 flex justify-center gap-3">
+                <button
+                  onClick={() => handleApplyRemix(compareRemix.sceneId, compareRemix.remixId)}
+                  disabled={!!applyingRemix}
+                  className="px-5 py-2.5 rounded-xl bg-green-500/20 text-green-300 text-sm hover:bg-green-500/30 transition-all disabled:opacity-50 flex items-center gap-2 border border-green-500/30"
+                >
+                  {applyingRemix === compareRemix.remixId ? <Loader2 className="w-4 h-4 animate-spin" /> : <Check className="w-4 h-4" />}
+                  Apply as Main Image
+                </button>
+                <button
+                  onClick={() => setCompareRemix(null)}
+                  className="px-5 py-2.5 rounded-xl bg-white/5 text-platinum-300 text-sm hover:bg-white/10 transition-all border border-white/10"
+                >
+                  Close
+                </button>
               </div>
             </motion.div>
           </motion.div>
