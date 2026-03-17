@@ -6,7 +6,7 @@ import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
 import { logUsage } from '@/lib/usage-tracking';
 import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
-import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
+import { edgeTtsToBuffer, EDGE_TTS_OUTPUT_FORMAT } from '@/lib/edge-tts';
 import { getVoiceById } from '@/lib/voices';
 import { getAestheticEngine } from '@/lib/aesthetic-engines';
 
@@ -243,9 +243,6 @@ Respond with ONLY valid JSON:
         sendEvent(controller, { step: 'images', message: 'All images generated', progress: 55 });
 
         // ========== STEP 4: GENERATE AUDIO ==========
-        const tts = new MsEdgeTTS();
-        await tts.setMetadata('en-US-GuyNeural', OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
-
         for (let i = 0; i < scenes.length; i++) {
           const scene = scenes[i];
           const progress = 55 + Math.round((i / scenes.length) * 20);
@@ -254,12 +251,11 @@ Respond with ONLY valid JSON:
           if (!scene.narration) continue;
 
           try {
-            const result = tts.toStream(scene.narration);
-            const chunks: Buffer[] = [];
-            for await (const chunk of result.audioStream) {
-              chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-            }
-            const buffer = Buffer.concat(chunks);
+            const buffer = await edgeTtsToBuffer(
+              scene.narration,
+              'en-US-GuyNeural',
+              EDGE_TTS_OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3
+            );
 
             if (buffer.length > 0) {
               const { uploadUrl, cloud_storage_path } = await generatePresignedUploadUrl(

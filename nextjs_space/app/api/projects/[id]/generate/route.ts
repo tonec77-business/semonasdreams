@@ -3,7 +3,7 @@ import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
 import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
 // Email notifications disabled
-import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
+import { edgeTtsToBuffer, EDGE_TTS_OUTPUT_FORMAT } from '@/lib/edge-tts';
 import { getVoiceById } from '@/lib/voices';
 import { getAestheticEngine } from '@/lib/aesthetic-engines';
 import { logUsage } from '@/lib/usage-tracking';
@@ -274,15 +274,11 @@ Respond ONLY with valid JSON array:
         const audioTasks = updatedScenes.map((scene, i) => async () => {
           if (!scene.narrationText) { audioCompleted++; return; }
           try {
-            const tts = new MsEdgeTTS();
-            await tts.setMetadata(selectedVoice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
-            const result = tts.toStream(scene.narrationText);
-            const audioStream = result.audioStream;
-            const chunks: Buffer[] = [];
-            for await (const chunk of audioStream) {
-              chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-            }
-            const buffer = Buffer.concat(chunks);
+            const buffer = await edgeTtsToBuffer(
+              scene.narrationText,
+              selectedVoice,
+              EDGE_TTS_OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3
+            );
 
             if (buffer.length > 0) {
               const { uploadUrl, cloud_storage_path } = await generatePresignedUploadUrl(

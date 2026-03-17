@@ -4,7 +4,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
 import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
-import { MsEdgeTTS, OUTPUT_FORMAT } from 'msedge-tts';
+import { edgeTtsToBuffer, EDGE_TTS_OUTPUT_FORMAT } from '@/lib/edge-tts';
 
 async function parallelLimit<T>(tasks: (() => Promise<T>)[], limit: number): Promise<T[]> {
   const results: T[] = new Array(tasks.length);
@@ -54,15 +54,11 @@ export async function POST(request: Request, { params }: { params: { id: string 
           const tasks = scenes.filter(s => !!s).map((scene, i) => async () => {
             try {
               const text = scene?.narrationText ?? scene?.description ?? 'A scene from the story.';
-              const tts = new MsEdgeTTS();
-              await tts.setMetadata(edgeVoice, OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
-              const result = tts.toStream(text);
-              const audioStream = result.audioStream;
-              const chunks: Buffer[] = [];
-              for await (const chunk of audioStream) {
-                chunks.push(Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk));
-              }
-              const buffer = Buffer.concat(chunks);
+              const buffer = await edgeTtsToBuffer(
+                text,
+                edgeVoice,
+                EDGE_TTS_OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3
+              );
 
               if (buffer.length > 0) {
                 const { uploadUrl, cloud_storage_path } = await generatePresignedUploadUrl(
