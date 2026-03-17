@@ -150,7 +150,7 @@ export function ProjectContent() {
     if (authStatus === 'authenticated' && projectId) fetchProject();
   }, [authStatus, projectId, fetchProject]);
 
-  // When arriving from "Create My Version", show customization panel so user can pick options before generating
+  // When arriving from "Create My Version", auto-start video generation immediately
   useEffect(() => {
     if (
       autoGenerate &&
@@ -163,12 +163,8 @@ export function ProjectContent() {
       autoGenerateTriggered.current = true;
       // Remove ?auto=true from URL without reload
       window.history.replaceState({}, '', `/projects/${projectId}`);
-      // Open customization panel so user can review/adjust settings before generating
-      setShowCustomize(true);
-      // Scroll to customization panel after a brief delay
-      setTimeout(() => {
-        document.getElementById('customization-panel')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-      }, 300);
+      // Auto-start the full generation pipeline
+      handleGenerate();
     }
   }, [autoGenerate, project, loading, generating, projectId]); // eslint-disable-line react-hooks/exhaustive-deps
 
