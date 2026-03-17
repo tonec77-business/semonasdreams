@@ -787,7 +787,19 @@ export default function AdminUsersPage() {
                 <div>
                   <label className="block text-sm font-medium text-white/80 mb-2">VIP Access</label>
                   <button
-                    onClick={() => setEditForm({ ...editForm, isVIP: !editForm.isVIP })}
+                    onClick={() => {
+                      const newVIP = !editForm.isVIP;
+                      const updates: Partial<typeof editForm> = { isVIP: newVIP };
+                      // Auto-upgrade subscription plan to visionary when enabling VIP
+                      if (newVIP) {
+                        const planHierarchy = ['dreamer', 'storyteller', 'visionary', 'studio'];
+                        const currentIdx = planHierarchy.indexOf(editForm.subscriptionPlan);
+                        if (currentIdx < planHierarchy.indexOf('visionary')) {
+                          updates.subscriptionPlan = 'visionary';
+                        }
+                      }
+                      setEditForm({ ...editForm, ...updates });
+                    }}
                     className={`w-full p-3 rounded-lg border flex items-center justify-center gap-2 transition-colors ${
                       editForm.isVIP
                         ? 'border-amber-500 bg-amber-500/10 text-amber-400'

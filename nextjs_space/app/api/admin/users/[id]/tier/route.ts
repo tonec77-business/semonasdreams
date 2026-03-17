@@ -64,6 +64,15 @@ export async function PATCH(
         } else if (vipType === 'forever') {
           updateData.vipExpiresAt = null;
         }
+        // Auto-upgrade subscription plan when VIP is enabled
+        // Only upgrade if no explicit plan was provided or current plan is lower tier
+        const planHierarchy = ['dreamer', 'storyteller', 'visionary', 'studio'];
+        const currentPlan = (updateData.subscriptionPlan as string) || existingUser.subscriptionPlan || 'dreamer';
+        const currentIdx = planHierarchy.indexOf(currentPlan);
+        const visionaryIdx = planHierarchy.indexOf('visionary');
+        if (currentIdx < visionaryIdx && !subscriptionPlan) {
+          updateData.subscriptionPlan = 'visionary';
+        }
       } else {
         updateData.vipType = null;
         updateData.vipExpiresAt = null;
