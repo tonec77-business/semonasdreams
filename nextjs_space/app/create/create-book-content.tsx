@@ -63,6 +63,7 @@ export function CreateBookContent() {
   const [progressMessage, setProgressMessage] = useState('');
   const [currentStep, setCurrentStep] = useState('');
   const [generatedBook, setGeneratedBook] = useState<{ id: string; title: string; coverImageUrl?: string } | null>(null);
+  const [errorMessage, setErrorMessage] = useState('');
   const abortControllerRef = useRef<AbortController | null>(null);
 
   useEffect(() => {
@@ -99,6 +100,7 @@ export function CreateBookContent() {
     setGenerating(true);
     setProgress(0);
     setProgressMessage('Starting...');
+    setErrorMessage('');
     abortControllerRef.current = new AbortController();
 
     try {
@@ -110,8 +112,12 @@ export function CreateBookContent() {
       });
 
       if (!res.ok) {
-        const err = await res.json();
-        throw new Error(err.error || 'Generation failed');
+        let errMsg = 'Generation failed';
+        try {
+          const err = await res.json();
+          errMsg = err.error || errMsg;
+        } catch { /* could not parse */ }
+        throw new Error(errMsg);
       }
 
       const reader = res?.body?.getReader();
@@ -142,9 +148,13 @@ export function CreateBookContent() {
                 return;
               }
               if (data.status === 'error') {
-                throw new Error(data.message);
+                throw new Error(data.message || 'Generation failed');
               }
-            } catch { /* skip */ }
+            } catch (parseErr) {
+              if (parseErr instanceof Error && parseErr.message !== 'Generation failed' && parseErr.message.length > 5) {
+                throw parseErr;
+              }
+            }
           }
         }
       }
@@ -152,7 +162,10 @@ export function CreateBookContent() {
       if (err instanceof Error && err.name === 'AbortError') {
         setProgressMessage('Generation cancelled');
       } else {
-        setProgressMessage(err instanceof Error ? err.message : 'An error occurred');
+        const msg = err instanceof Error ? err.message : 'An error occurred';
+        setProgressMessage(msg);
+        setErrorMessage(msg);
+        console.error('Book generation error:', msg);
       }
     }
 
@@ -475,6 +488,13 @@ export function CreateBookContent() {
                     </div>
                   </dl>
                 </div>
+
+                {errorMessage && (
+                  <div className="mb-6 p-4 rounded-xl bg-red-500/10 border border-red-500/30 text-red-400 text-sm">
+                    <p className="font-semibold mb-1">⚠️ Generation failed</p>
+                    <p>{errorMessage}</p>
+                  </div>
+                )}
 
                 <div className="flex justify-between">
                   <button
