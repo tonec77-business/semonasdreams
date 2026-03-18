@@ -44,9 +44,34 @@ function findWorkerPath(): string {
   return path.join(process.cwd(), 'public', 'tts-worker.bundle.js');
 }
 
+// Fallback voices by language prefix — used when the requested voice is broken/deprecated
+const FALLBACK_VOICES: Record<string, string> = {
+  'en-US': 'en-US-JennyNeural',
+  'en-GB': 'en-GB-SoniaNeural',
+  'en-AU': 'en-AU-NatashaNeural',
+  'es': 'es-ES-ElviraNeural',
+  'fr': 'fr-FR-DeniseNeural',
+  'de': 'de-DE-KatjaNeural',
+  'it': 'it-IT-ElsaNeural',
+  'pt': 'pt-BR-FranciscaNeural',
+  'ja': 'ja-JP-NanamiNeural',
+  'ko': 'ko-KR-SunHiNeural',
+  'zh': 'zh-CN-XiaoxiaoNeural',
+  'default': 'en-US-JennyNeural',
+};
+
+function getFallbackVoice(voice: string): string | null {
+  // Try exact locale match first (e.g., en-US), then language prefix (e.g., en)
+  const locale = voice.split('-').slice(0, 2).join('-');
+  const lang = voice.split('-')[0];
+  const fallback = FALLBACK_VOICES[locale] || FALLBACK_VOICES[lang] || FALLBACK_VOICES['default'];
+  return fallback !== voice ? fallback : null;
+}
+
 /**
  * Convert text to speech using Microsoft Edge TTS.
  * Spawns a child process running the pre-bundled worker script.
+ * If the requested voice fails, automatically retries with a fallback voice.
  */
 export async function edgeTtsToBuffer(
   text: string,
@@ -61,26 +86,41 @@ export async function edgeTtsToBuffer(
     return Buffer.alloc(0);
   }
 
-  const maxRetries = 3;
-  let lastError: Error | null = null;
+  // Try the requested voice first
+  const result = await tryVoiceWithRetries(cleanText, voice, rate, pitch, volume);
+  if (result) return result;
 
+  // If the requested voice failed, try a fallback voice
+  const fallback = getFallbackVoice(voice);
+  if (fallback) {
+    console.warn(`[EdgeTTS] Voice "${voice}" failed. Trying fallback voice "${fallback}"...`);
+    const fallbackResult = await tryVoiceWithRetries(cleanText, fallback, rate, pitch, volume);
+    if (fallbackResult) return fallbackResult;
+  }
+
+  throw new Error(`Edge TTS failed for voice "${voice}" and fallback "${fallback || 'none'}" after all retries`);
+}
+
+async function tryVoiceWithRetries(
+  text: string, voice: string, rate: string, pitch: string, volume: string
+): Promise<Buffer | null> {
+  const maxRetries = 2;
   for (let attempt = 1; attempt <= maxRetries; attempt++) {
     try {
-      console.log(`[EdgeTTS] Attempt ${attempt}/${maxRetries} - voice=${voice}, text length=${cleanText.length}`);
-      const result = await runTtsWorker(cleanText, voice, rate, pitch, volume);
+      console.log(`[EdgeTTS] Attempt ${attempt}/${maxRetries} - voice=${voice}, text length=${text.length}`);
+      const result = await runTtsWorker(text, voice, rate, pitch, volume);
       if (result.length === 0) throw new Error('No audio data received from Edge TTS');
-      console.log(`[EdgeTTS] Success - ${result.length} bytes generated`);
+      console.log(`[EdgeTTS] Success - ${result.length} bytes (voice=${voice})`);
       return result;
     } catch (err) {
-      lastError = err instanceof Error ? err : new Error(String(err));
-      console.error(`[EdgeTTS] Attempt ${attempt} failed:`, lastError.message);
+      const msg = err instanceof Error ? err.message : String(err);
+      console.error(`[EdgeTTS] Attempt ${attempt} failed (voice=${voice}):`, msg);
       if (attempt < maxRetries) {
         await new Promise(r => setTimeout(r, 1000 * attempt));
       }
     }
   }
-
-  throw lastError || new Error('Edge TTS failed after all retries');
+  return null;
 }
 
 function runTtsWorker(

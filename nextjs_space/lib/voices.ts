@@ -15,10 +15,10 @@ export const VOICE_LIBRARY: Voice[] = [
   { name: 'Guy (Dramatic)', voiceId: 'en-US-GuyNeural', language: 'en-US', languageName: 'English (US)', gender: 'male', style: 'dramatic' },
   { name: 'Aria (Neutral)', voiceId: 'en-US-AriaNeural', language: 'en-US', languageName: 'English (US)', gender: 'female', style: 'neutral' },
   { name: 'Jenny (Warm)', voiceId: 'en-US-JennyNeural', language: 'en-US', languageName: 'English (US)', gender: 'female', style: 'warm' },
-  { name: 'Davis (Deep)', voiceId: 'en-US-DavisNeural', language: 'en-US', languageName: 'English (US)', gender: 'male', style: 'deep' },
-  { name: 'Sara (Cheerful)', voiceId: 'en-US-SaraNeural', language: 'en-US', languageName: 'English (US)', gender: 'female', style: 'cheerful' },
-  { name: 'Tony (Friendly)', voiceId: 'en-US-TonyNeural', language: 'en-US', languageName: 'English (US)', gender: 'male', style: 'friendly' },
-  { name: 'Nancy (Professional)', voiceId: 'en-US-NancyNeural', language: 'en-US', languageName: 'English (US)', gender: 'female', style: 'professional' },
+  { name: 'Christopher (Deep)', voiceId: 'en-US-ChristopherNeural', language: 'en-US', languageName: 'English (US)', gender: 'male', style: 'deep' },
+  { name: 'Michelle (Cheerful)', voiceId: 'en-US-MichelleNeural', language: 'en-US', languageName: 'English (US)', gender: 'female', style: 'cheerful' },
+  { name: 'Eric (Friendly)', voiceId: 'en-US-EricNeural', language: 'en-US', languageName: 'English (US)', gender: 'male', style: 'friendly' },
+  { name: 'Ana (Young)', voiceId: 'en-US-AnaNeural', language: 'en-US', languageName: 'English (US)', gender: 'female', style: 'professional' },
   
   // English (UK)
   { name: 'Ryan (British)', voiceId: 'en-GB-RyanNeural', language: 'en-GB', languageName: 'English (UK)', gender: 'male', style: 'dramatic' },
@@ -116,7 +116,7 @@ export const VOICE_LIBRARY: Voice[] = [
   
   // Norwegian
   { name: 'Finn (Norwegian)', voiceId: 'nb-NO-FinnNeural', language: 'nb-NO', languageName: 'Norwegian', gender: 'male', style: 'neutral' },
-  { name: 'Iselin (Norwegian)', voiceId: 'nb-NO-IselinNeural', language: 'nb-NO', languageName: 'Norwegian', gender: 'female', style: 'warm' },
+  { name: 'Pernille (Norwegian)', voiceId: 'nb-NO-PernilleNeural', language: 'nb-NO', languageName: 'Norwegian', gender: 'female', style: 'warm' },
   
   // Danish
   { name: 'Jeppe (Danish)', voiceId: 'da-DK-JeppeNeural', language: 'da-DK', languageName: 'Danish', gender: 'male', style: 'neutral' },
