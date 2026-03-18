@@ -5,6 +5,11 @@
 import { execFile } from 'child_process';
 import path from 'path';
 
+// Force Next.js output file tracing to include these packages in standalone builds
+// These are needed at runtime by the child process worker script
+// eslint-disable-next-line @typescript-eslint/no-var-requires
+try { require.resolve('edge-tts-universal'); require.resolve('ws'); } catch (_) {}
+
 export const EDGE_TTS_OUTPUT_FORMAT = {
   AUDIO_24KHZ_48KBITRATE_MONO_MP3: 'audio-24khz-48kbitrate-mono-mp3',
   AUDIO_24KHZ_96KBITRATE_MONO_MP3: 'audio-24khz-96kbitrate-mono-mp3',
