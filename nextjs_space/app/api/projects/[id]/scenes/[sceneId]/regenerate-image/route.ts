@@ -5,6 +5,8 @@ import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
 import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
 import { getAestheticEngine } from '@/lib/aesthetic-engines';
+import { checkRerollLimit, CREDIT_COSTS } from '@/lib/usage-limits';
+import { deductCredits, logUsage } from '@/lib/usage-tracking';
 
 const LLM_API_URL = 'https://routellm.abacus.ai/v1/chat/completions';
 
@@ -13,6 +15,18 @@ export async function POST(request: Request, { params }: { params: { id: string;
     const session = await getServerSession(authOptions);
     if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const userId = (session.user as { id?: string })?.id;
+    if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+    // Check re-roll limit
+    const rerollCheck = await checkRerollLimit(userId, params.sceneId);
+    if (!rerollCheck.allowed) {
+      return NextResponse.json({ error: rerollCheck.reason, limitReached: true }, { status: 403 });
+    }
+
+    // Deduct credits for re-roll
+    try {
+      await deductCredits(userId, CREDIT_COSTS.image_reroll, 'image_reroll', params.sceneId, 'Scene image re-roll');
+    } catch { /* best-effort */ }
     
     const project = await prisma.project.findFirst({
       where: { id: params.id, userId },
@@ -74,6 +88,10 @@ export async function POST(request: Request, { params }: { params: { id: string;
     }
     
     await prisma.scene.update({ where: { id: params.sceneId }, data: { imageUrl } });
+
+    // Log usage
+    logUsage({ userId, projectId: params.id, operationType: 'image_generation', model: 'gpt-5.1', imageCount: 1, metadata: { sceneId: params.sceneId, type: 'reroll' } }).catch(() => {});
+
     return NextResponse.json({ imageUrl });
   } catch (err: unknown) {
     console.error(err);

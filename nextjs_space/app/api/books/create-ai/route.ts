@@ -1,14 +1,13 @@
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
+import { checkAIBookLimit, CREDIT_COSTS } from '@/lib/usage-limits';
+import { deductCredits } from '@/lib/usage-tracking';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
 const LLM_API_URL = 'https://routellm.abacus.ai/v1/chat/completions';
-
-// Allowed plans for AI book creation
-const ALLOWED_PLANS = ['visionary', 'studio'];
 
 interface ChapterData {
   index: number;
@@ -35,14 +34,25 @@ export async function POST(req: Request) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 });
   }
 
-  // Check subscription plan
+  // Get user for later use
   const user = await prisma.user.findUnique({ where: { id: userId } });
-  if (!user || !ALLOWED_PLANS.includes(user.subscriptionPlan.toLowerCase())) {
+  if (!user) {
+    return new Response(JSON.stringify({ error: 'User not found' }), { status: 404 });
+  }
+
+  // Check subscription plan + monthly limit
+  const aiBookCheck = await checkAIBookLimit(userId);
+  if (!aiBookCheck.allowed) {
     return new Response(
-      JSON.stringify({ error: 'AI Book Creation requires Visionary or Studio plan' }),
+      JSON.stringify({ error: aiBookCheck.reason, limitReached: true }),
       { status: 403 }
     );
   }
+
+  // Deduct credits
+  try {
+    await deductCredits(userId, CREDIT_COSTS.ai_book_creation, 'ai_book_creation', userId, 'AI Book creation');
+  } catch { /* best-effort */ }
 
   const body = await req.json();
   const { title, genre, targetAudience, prompt, chapterCount, illustrationStyle } = body;

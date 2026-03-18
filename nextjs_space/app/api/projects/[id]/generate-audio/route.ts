@@ -5,6 +5,7 @@ import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
 import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
 import { edgeTtsToBuffer, EDGE_TTS_OUTPUT_FORMAT } from '@/lib/edge-tts';
+import { checkPaidAccess } from '@/lib/usage-limits';
 
 async function parallelLimit<T>(tasks: (() => Promise<T>)[], limit: number): Promise<T[]> {
   const results: T[] = new Array(tasks.length);
@@ -24,6 +25,14 @@ export async function POST(request: Request, { params }: { params: { id: string 
     const session = await getServerSession(authOptions);
     if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const userId = (session.user as { id?: string })?.id;
+    if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+    // Require paid subscription for audio generation
+    const accessCheck = await checkPaidAccess(userId);
+    if (!accessCheck.allowed) {
+      return NextResponse.json({ error: accessCheck.reason, limitReached: true }, { status: 403 });
+    }
+
     const project = await prisma.project.findFirst({
       where: { id: params?.id, userId },
       include: { scenes: { orderBy: { orderIndex: 'asc' } } },

@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { getUserUsageSummary, getCreditHistory, estimateChapterCost } from '@/lib/usage-tracking';
+import { getUserQuota } from '@/lib/usage-limits';
 
 // GET /api/usage - Get user's usage summary and credit history
 export async function GET(request: Request) {
@@ -19,9 +20,10 @@ export async function GET(request: Request) {
     const { searchParams } = new URL(request.url);
     const days = parseInt(searchParams.get('days') || '30', 10);
 
-    const [usageSummary, creditHistory] = await Promise.all([
+    const [usageSummary, creditHistory, quota] = await Promise.all([
       getUserUsageSummary(userId, days),
       getCreditHistory(userId, 20),
+      getUserQuota(userId),
     ]);
 
     // Add pricing estimates for display
@@ -34,6 +36,7 @@ export async function GET(request: Request) {
       usage: usageSummary,
       transactions: creditHistory,
       pricing,
+      quota,
     });
   } catch (err) {
     console.error('Usage fetch error:', err);

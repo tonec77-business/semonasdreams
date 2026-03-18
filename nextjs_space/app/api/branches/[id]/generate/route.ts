@@ -4,7 +4,8 @@ export const maxDuration = 300;
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
-import { logUsage } from '@/lib/usage-tracking';
+import { logUsage, deductCredits } from '@/lib/usage-tracking';
+import { checkVideoGenerationLimit, CREDIT_COSTS } from '@/lib/usage-limits';
 import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
 import { edgeTtsToBuffer, EDGE_TTS_OUTPUT_FORMAT } from '@/lib/edge-tts';
 import { getVoiceById } from '@/lib/voices';
@@ -38,6 +39,20 @@ export async function POST(
   if (!userId) {
     return new Response(JSON.stringify({ error: 'Unauthorized' }), { status: 401 });
   }
+
+  // ── USAGE LIMIT CHECK ──
+  const limitCheck = await checkVideoGenerationLimit(userId);
+  if (!limitCheck.allowed) {
+    return new Response(
+      JSON.stringify({ error: limitCheck.reason, limitReached: true }),
+      { status: 403 }
+    );
+  }
+
+  // Deduct credits
+  try {
+    await deductCredits(userId, CREDIT_COSTS.branch_video, 'branch_video', params.id, 'Branch "What If" video generation');
+  } catch { /* best-effort */ }
 
   // Get branch with plot point and book context
   const branch = await prisma.narrativeBranch.findUnique({

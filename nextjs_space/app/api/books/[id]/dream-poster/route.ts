@@ -5,6 +5,8 @@ import { prisma } from '@/lib/prisma';
 import { userCanAccessBook } from '@/lib/book-access';
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { createS3Client, getBucketConfig } from '@/lib/aws-config';
+import { checkPaidAccess, CREDIT_COSTS } from '@/lib/usage-limits';
+import { deductCredits } from '@/lib/usage-tracking';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +20,17 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
     const accessBook = await userCanAccessBook(user.id, params.id);
     if (!accessBook) return NextResponse.json({ error: 'Book not found' }, { status: 404 });
+
+    // Require paid subscription for dream posters
+    const accessCheck = await checkPaidAccess(user.id);
+    if (!accessCheck.allowed) {
+      return NextResponse.json({ error: accessCheck.reason, limitReached: true }, { status: 403 });
+    }
+
+    // Deduct credits
+    try {
+      await deductCredits(user.id, CREDIT_COSTS.dream_poster, 'dream_poster', params.id, 'Dream poster generation');
+    } catch { /* best-effort */ }
 
     const book = await prisma.book.findFirst({
       where: { id: params.id },

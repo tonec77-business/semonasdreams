@@ -5,6 +5,8 @@ import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
 import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
 import { getAestheticEngine } from '@/lib/aesthetic-engines';
+import { checkPaidAccess, CREDIT_COSTS } from '@/lib/usage-limits';
+import { deductCredits } from '@/lib/usage-tracking';
 
 const LLM_API_URL = 'https://routellm.abacus.ai/v1/chat/completions';
 
@@ -40,6 +42,17 @@ export async function POST(request: Request, { params }: { params: { id: string;
     if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     const userId = (session.user as { id?: string })?.id;
     if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+    // Require paid subscription for remixes
+    const accessCheck = await checkPaidAccess(userId);
+    if (!accessCheck.allowed) {
+      return NextResponse.json({ error: accessCheck.reason, limitReached: true }, { status: 403 });
+    }
+
+    // Deduct credits
+    try {
+      await deductCredits(userId, CREDIT_COSTS.scene_remix, 'scene_remix', params.sceneId, 'Scene remix');
+    } catch { /* best-effort */ }
 
     const body = await request.json();
     const { remixPrompt } = body;

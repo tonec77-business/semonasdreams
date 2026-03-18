@@ -6,7 +6,8 @@ import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
 import { edgeTtsToBuffer, EDGE_TTS_OUTPUT_FORMAT } from '@/lib/edge-tts';
 import { getVoiceById } from '@/lib/voices';
 import { getAestheticEngine } from '@/lib/aesthetic-engines';
-import { logUsage } from '@/lib/usage-tracking';
+import { logUsage, deductCredits } from '@/lib/usage-tracking';
+import { checkVideoGenerationLimit, CREDIT_COSTS } from '@/lib/usage-limits';
 import { generateMotionVideo } from '@/lib/luma';
 
 export const dynamic = 'force-dynamic';
@@ -64,8 +65,26 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const isVIP = access.isVIP || access.isAdmin;
   const isPaidUser = access.isPaidUser;
   const isStudioTier = access.isStudioTier;
-  // Luma AI motion video available to all paid users + VIP/admin
-  const useLuma = (isPaidUser || isVIP) && !!process.env.LUMA_API_KEY;
+
+  // ── USAGE LIMIT CHECK ──
+  const limitCheck = await checkVideoGenerationLimit(userId);
+  if (!limitCheck.allowed) {
+    return new Response(
+      JSON.stringify({ error: limitCheck.reason, limitReached: true }),
+      { status: 403 }
+    );
+  }
+
+  // Deduct credits (if user has credits balance)
+  try {
+    await deductCredits(userId, CREDIT_COSTS.video_generation, 'video_generation', params.id, 'Chapter video generation');
+  } catch {
+    // Credits deduction is best-effort for subscription users
+    // Only block if they're on a credit-only model (future)
+  }
+
+  // Luma AI motion video restricted to Studio tier + VIP/admin (most expensive feature)
+  const useLuma = (isStudioTier || isVIP) && !!process.env.LUMA_API_KEY;
   const videoQuality = useLuma ? 'motion' : isPaidUser ? 'cinematic' : 'slideshow';
 
   const project = await prisma.project.findFirst({
