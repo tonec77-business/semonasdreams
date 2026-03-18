@@ -15,6 +15,7 @@ export interface LumaGenerationResult {
   id: string;
   state: string; // 'queued' | 'dreaming' | 'completed' | 'failed'
   video?: { url: string } | null;
+  assets?: { video?: string | null; image?: string | null } | null;
   failure_reason?: string | null;
 }
 
@@ -112,9 +113,13 @@ export async function generateMotionVideo(opts: {
     opts.onProgress?.(status.state, elapsed);
 
     if (status.state === 'completed') {
-      const videoUrl = status.video?.url;
-      if (!videoUrl) throw new Error('Luma generation completed but no video URL returned');
-      console.log(`[Luma] Generation ${id} completed in ${Math.round(elapsed / 1000)}s`);
+      // Luma API returns video URL in assets.video (string) or video.url (object)
+      const videoUrl = status.assets?.video || status.video?.url;
+      if (!videoUrl) {
+        console.error(`[Luma] Generation ${id} completed but no video URL. Response:`, JSON.stringify(status));
+        throw new Error('Luma generation completed but no video URL returned');
+      }
+      console.log(`[Luma] Generation ${id} completed in ${Math.round(elapsed / 1000)}s - URL: ${videoUrl.substring(0, 80)}...`);
       return videoUrl;
     }
 
