@@ -20,14 +20,14 @@ export const getStripe = () => {
 // For now, use price lookup keys or create prices programmatically
 export const PRICE_IDS = {
   // Monthly Subscriptions
-  storyteller_monthly: 'price_storyteller_monthly',
-  visionary_monthly: 'price_visionary_monthly',
-  studio_monthly: 'price_studio_monthly',
+  storyteller_monthly: 'price_1TCSflELTwvSDzaSLF86PFev',
+  visionary_monthly: 'price_1TAZjYELTwvSDzaSrDQNT96c',
+  studio_monthly: 'price_1TAZjUELTwvSDzaSvEsCGNIR',
   // Annual Subscriptions (20% discount)
-  storyteller_annual: 'price_storyteller_annual',
-  visionary_annual: 'price_visionary_annual',
-  studio_annual: 'price_studio_annual',
-  // Credit packs (one-time)
+  storyteller_annual: 'price_1TCT23ELTwvSDzaSAjzl7tbi',
+  visionary_annual: 'price_1TCT3cELTwvSDzaSGvozPErh',
+  studio_annual: 'price_1TCT5QELTwvSDzaSzHehQ3Kg',
+  // Credit packs (one-time) — to be created in Stripe
   credits_5: 'price_credits_5',
   credits_15: 'price_credits_15',
   credits_50: 'price_credits_50',
@@ -50,6 +50,7 @@ export const PLANS = {
   storyteller: {
     name: 'Storyteller',
     priceId: PRICE_IDS.storyteller_monthly,
+    annualPriceId: PRICE_IDS.storyteller_annual,
     priceAmount: 999, // $9.99/mo in cents
     annualPriceAmount: 9588, // $95.88/yr ($7.99/mo × 12) — 20% off
     projectsPerMonth: 5,
@@ -60,6 +61,7 @@ export const PLANS = {
   visionary: {
     name: 'Visionary',
     priceId: PRICE_IDS.visionary_monthly,
+    annualPriceId: PRICE_IDS.visionary_annual,
     priceAmount: 2499, // $24.99/mo in cents
     annualPriceAmount: 23988, // $239.88/yr ($19.99/mo × 12) — 20% off
     projectsPerMonth: 20,
@@ -70,6 +72,7 @@ export const PLANS = {
   studio: {
     name: 'Studio',
     priceId: PRICE_IDS.studio_monthly,
+    annualPriceId: PRICE_IDS.studio_annual,
     priceAmount: 4999, // $49.99/mo in cents
     annualPriceAmount: 47988, // $479.88/yr ($39.99/mo × 12) — 20% off
     projectsPerMonth: -1, // Unlimited

@@ -88,26 +88,18 @@ export async function POST(req: Request) {
       }
 
       const isAnnual = billingInterval === 'annual';
-      const unitAmount = isAnnual ? plan.annualPriceAmount : plan.priceAmount;
-      const interval = isAnnual ? 'year' : 'month';
-      const intervalLabel = isAnnual ? 'Annual' : 'Monthly';
+      const priceId = isAnnual ? (plan as any).annualPriceId : (plan as any).priceId;
+
+      if (!priceId) {
+        return NextResponse.json({ error: 'Price not configured for this plan' }, { status: 400 });
+      }
 
       sessionConfig = {
         customer: customerId,
         payment_method_types: ['card'],
         line_items: [
           {
-            price_data: {
-              currency: 'usd',
-              product_data: {
-                name: `${plan.name} Plan (${intervalLabel})`,
-                description: `Semona's Dreams ${plan.name} ${intervalLabel.toLowerCase()} subscription`,
-              },
-              unit_amount: unitAmount,
-              recurring: {
-                interval: interval as 'month' | 'year',
-              },
-            },
+            price: priceId,
             quantity: 1,
           },
         ],
