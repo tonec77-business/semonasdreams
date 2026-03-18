@@ -61,28 +61,62 @@ export async function POST(request: Request, { params }: { params: { id: string 
             }
           }
 
-          safeSend(controller, encoder, { status: 'processing', message: 'Creating slideshow video...' });
+          safeSend(controller, encoder, { status: 'processing', message: 'Creating slideshow video with audio...' });
 
-          const numImages = Object.keys(imageInputs).length;
-          const duration = 10;
-          let filterParts: string[] = [];
-          let inputParts: string[] = [];
-
-          for (let i = 0; i < numImages; i++) {
-            inputParts.push(`-loop 1 -t ${duration} -i {{in_${i + 1}}}`);
-            filterParts.push(`[${i}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fade=t=in:st=0:d=1,fade=t=out:st=${duration - 1}:d=1[v${i}]`);
+          // Collect audio inputs from scenes that have narration
+          const audioInputs: Record<string, string> = {};
+          const audioSceneMap: number[] = []; // index into validScenes for each audio
+          for (let i = 0; i < validScenes.length; i++) {
+            const scene = validScenes[i] as any;
+            if (scene?.audioUrl) {
+              const audioKey = 'in_aud_' + (audioSceneMap.length + 1);
+              audioInputs[audioKey] = scene.audioUrl;
+              audioSceneMap.push(i);
+            }
           }
 
-          const concatInputs = Array.from({ length: numImages }, (_, i) => `[v${i}]`).join('');
-          const filterComplex = filterParts.join('; ') + `; ${concatInputs}concat=n=${numImages}:v=1:a=0[outv]`;
-          const ffmpegCommand = `${inputParts.join(' ')} -filter_complex "${filterComplex}" -map "[outv]" -c:v libx264 -pix_fmt yuv420p -r 24 -preset fast -crf 23 -movflags +faststart {{out_1}}`;
+          const numImages = Object.keys(imageInputs).length;
+          const numAudio = Object.keys(audioInputs).length;
+          const hasAudio = numAudio > 0;
+          const duration = 10; // seconds per image for slideshow
+          const inputParts: string[] = [];
+          const filterParts: string[] = [];
+
+          // Image inputs (indices 0 to numImages-1)
+          for (let i = 0; i < numImages; i++) {
+            inputParts.push('-loop 1 -t ' + duration + ' -i {{in_' + (i + 1) + '}}');
+            filterParts.push('[' + i + ':v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fade=t=in:st=0:d=1,fade=t=out:st=' + (duration - 1) + ':d=1[v' + i + ']');
+          }
+
+          // Audio inputs (indices numImages to numImages+numAudio-1)
+          for (let j = 0; j < numAudio; j++) {
+            inputParts.push('-i {{in_aud_' + (j + 1) + '}}');
+          }
+
+          // Build filter complex
+          const concatVideoInputs = Array.from({ length: numImages }, (_, i) => '[v' + i + ']').join('');
+          let filterComplex = filterParts.join('; ') + '; ' + concatVideoInputs + 'concat=n=' + numImages + ':v=1:a=0[outv]';
+
+          // If we have audio, concatenate all audio streams
+          let mapParts = '-map "[outv]"';
+          let codecParts = '-c:v libx264 -pix_fmt yuv420p -r 24 -preset fast -crf 23';
+          if (hasAudio) {
+            const audioStreams = Array.from({ length: numAudio }, (_, j) => '[' + (numImages + j) + ':a]').join('');
+            filterComplex += '; ' + audioStreams + 'concat=n=' + numAudio + ':v=0:a=1[outa]';
+            mapParts += ' -map "[outa]"';
+            codecParts += ' -c:a aac -b:a 128k -shortest';
+          }
+
+          const ffmpegCommand = inputParts.join(' ') + ' -filter_complex "' + filterComplex + '" ' + mapParts + ' ' + codecParts + ' -movflags +faststart {{out_1}}';
+
+          const allInputFiles = { ...imageInputs, ...audioInputs };
 
           const createResponse = await fetch('https://apps.abacus.ai/api/createRunFfmpegCommandRequest', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               deployment_token: process.env.ABACUSAI_API_KEY,
-              input_files: imageInputs,
+              input_files: allInputFiles,
               output_files: { out_1: 'video.mp4' },
               ffmpeg_command: ffmpegCommand,
               max_command_run_seconds: 600,
