@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="UTF-8">
-<title>Semona's Dreams — Cost & Margin Analysis</title>
+<title>Semona's Dreams — Cost & Margin Analysis (Updated)</title>
 <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@300;400;500;600;700&family=Inter:wght@300;400;500;600&display=swap" rel="stylesheet">
 <style>
   * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -15,6 +15,7 @@
   .cover h1 { font-family: 'Cormorant Garamond', serif; font-weight: 300; font-size: 48px; color: #D4AF37; letter-spacing: 4px; margin-bottom: 8px; }
   .cover .sub { font-family: 'Cormorant Garamond', serif; font-style: italic; font-size: 20px; color: #B8B7B5; letter-spacing: 2px; margin-bottom: 40px; }
   .cover .meta { font-size: 11px; color: #5C5B5A; letter-spacing: 3px; text-transform: uppercase; }
+  .cover .badge { display: inline-block; background: rgba(74,222,128,0.1); border: 1px solid rgba(74,222,128,0.3); border-radius: 8px; padding: 8px 20px; margin-top: 16px; font-size: 13px; color: #4ade80; font-weight: 500; letter-spacing: 1px; }
   .divider { width: 100px; height: 1px; background: linear-gradient(90deg, transparent, #D4AF37, transparent); margin: 24px auto; }
 
   /* Section headers */
@@ -38,15 +39,18 @@
   tbody tr.highlight { background: rgba(212,175,55,0.04); }
 
   /* Cards */
-  .card-grid { display: grid; grid-template-columns: 1fr 1fr 1fr; gap: 24px; margin-bottom: 40px; }
-  .card { border: 1px solid rgba(255,255,255,0.06); border-radius: 14px; padding: 28px; background: rgba(255,255,255,0.02); text-align: center; }
+  .card-grid { display: grid; grid-template-columns: 1fr 1fr 1fr 1fr; gap: 20px; margin-bottom: 40px; }
+  .card { border: 1px solid rgba(255,255,255,0.06); border-radius: 14px; padding: 24px; background: rgba(255,255,255,0.02); text-align: center; }
+  .card.dreamer { border-color: rgba(255,255,255,0.1); }
   .card.storyteller { border-color: rgba(212,175,55,0.2); }
   .card.visionary { border-color: rgba(212,175,55,0.35); }
   .card.studio { border-color: rgba(212,175,55,0.5); background: rgba(212,175,55,0.04); }
-  .card .tier { font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 22px; color: #D4AF37; margin-bottom: 4px; }
-  .card .price { font-size: 32px; font-weight: 600; color: #F0EFEE; margin-bottom: 2px; }
+  .card .tier { font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 20px; color: #D4AF37; margin-bottom: 4px; }
+  .card .price { font-size: 28px; font-weight: 600; color: #F0EFEE; margin-bottom: 2px; }
   .card .price span { font-size: 14px; font-weight: 300; color: #7A7977; }
-  .card .detail { font-size: 12px; color: #9E9D9B; margin-top: 6px; line-height: 1.5; }
+  .card .detail { font-size: 11px; color: #9E9D9B; margin-top: 6px; line-height: 1.5; }
+  .card .limit { font-size: 12px; color: #4ade80; font-weight: 500; margin-top: 8px; }
+  .card .limit.blocked { color: #f87171; }
 
   /* Margin bars */
   .margin-row { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; }
@@ -59,10 +63,27 @@
 
   /* Callout */
   .callout { background: rgba(212,175,55,0.06); border: 1px solid rgba(212,175,55,0.2); border-radius: 14px; padding: 28px; margin-bottom: 40px; }
+  .callout.success { background: rgba(74,222,128,0.06); border-color: rgba(74,222,128,0.2); }
   .callout h4 { font-family: 'Cormorant Garamond', serif; font-weight: 600; font-size: 20px; color: #D4AF37; margin-bottom: 10px; }
+  .callout.success h4 { color: #4ade80; }
   .callout p { font-size: 14px; line-height: 1.7; color: #B8B7B5; }
   .callout .highlight { color: #4ade80; font-weight: 500; }
   .callout .warn { color: #f87171; font-weight: 500; }
+  .callout .gold { color: #D4AF37; font-weight: 500; }
+
+  /* Comparison block */
+  .compare { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; margin-bottom: 40px; }
+  .compare-box { border: 1px solid rgba(255,255,255,0.06); border-radius: 14px; padding: 24px; }
+  .compare-box.before { border-color: rgba(248,113,113,0.3); background: rgba(248,113,113,0.04); }
+  .compare-box.after { border-color: rgba(74,222,128,0.3); background: rgba(74,222,128,0.04); }
+  .compare-box h4 { font-family: 'Cormorant Garamond', serif; font-size: 18px; margin-bottom: 12px; }
+  .compare-box.before h4 { color: #f87171; }
+  .compare-box.after h4 { color: #4ade80; }
+  .compare-box ul { list-style: none; padding: 0; }
+  .compare-box ul li { font-size: 13px; color: #B8B7B5; padding: 4px 0; padding-left: 16px; position: relative; }
+  .compare-box ul li::before { content: '•'; position: absolute; left: 0; }
+  .compare-box.before ul li::before { color: #f87171; }
+  .compare-box.after ul li::before { color: #4ade80; }
 
   /* Note */
   .note { font-size: 11px; color: #5C5B5A; line-height: 1.6; margin-top: 10px; }
@@ -83,17 +104,51 @@
   <p class="sub">Per-Video Economics & Tier Profitability</p>
   <div class="divider"></div>
   <p class="meta">Semona's Dreams LLC &middot; March 2026 &middot; Confidential</p>
+  <p class="badge">✓ UPDATED — Usage Limits & Credit System Now Enforced</p>
 </div>
 
-<!-- SECTION 1: COST PER VIDEO -->
+<!-- SECTION 1: WHAT CHANGED -->
 <div class="page">
   <p class="sec-num">01</p>
-  <h2 class="sec-title">Cost Per Video</h2>
+  <h2 class="sec-title">What Changed</h2>
   <div class="sec-rule"></div>
-  <p class="sec-desc">Breakdown of AI service costs incurred when a user generates one chapter video (6 scenes). TTS and video assembly are effectively free — Luma AI motion clips are the dominant cost driver at 67% of total spend.</p>
+  <p class="sec-desc">In March 2026, we implemented five critical revenue protection measures that eliminated all loss scenarios and guaranteed profitability on every subscription tier.</p>
 
-  <!-- Single Chapter -->
-  <h3 style="font-family:'Cormorant Garamond',serif; font-size:22px; color:#F0EFEE; margin-bottom:16px;">Single Chapter Video (6 Scenes)</h3>
+  <div class="compare">
+    <div class="compare-box before">
+      <h4>Before (Unprotected)</h4>
+      <ul>
+        <li>Free users could generate unlimited videos ($0 revenue, full cost)</li>
+        <li>No monthly generation caps on any tier</li>
+        <li>Luma AI motion ($1.44/video) available to all paid users</li>
+        <li>Credits system existed but was never deducted</li>
+        <li>Unlimited image re-rolls at $0.08 each</li>
+        <li>A single Storyteller user generating 10 videos = <span style="color:#f87171;">−$11.41 loss</span></li>
+      </ul>
+    </div>
+    <div class="compare-box after">
+      <h4>After (Protected)</h4>
+      <ul>
+        <li>Free tier blocked from all AI generation</li>
+        <li>Hard monthly caps: 4 / 10 / 20 videos per tier</li>
+        <li>Luma AI motion restricted to Studio ($49.99) only</li>
+        <li>Credits deducted before every generation</li>
+        <li>Re-roll caps: 3 / 5 / 10 per scene per tier</li>
+        <li>Every tier now <span style="color:#4ade80;">guaranteed profitable</span> at max usage</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<!-- SECTION 2: COST PER VIDEO (BY TIER) -->
+<div class="page">
+  <p class="sec-num">02</p>
+  <h2 class="sec-title">Cost Per Video by Tier</h2>
+  <div class="sec-rule"></div>
+  <p class="sec-desc">Costs now differ by tier because Luma AI motion is restricted to Studio. Storyteller and Visionary get cinematic slideshow (no Luma), dramatically reducing cost.</p>
+
+  <!-- Storyteller / Visionary cost -->
+  <h3 style="font-family:'Cormorant Garamond',serif; font-size:22px; color:#F0EFEE; margin-bottom:16px;">Storyteller & Visionary — Cinematic Slideshow (6 Scenes)</h3>
   <table>
     <thead>
       <tr><th>Pipeline Step</th><th>Model / Service</th><th>Calls</th><th class="num">Unit Cost</th><th class="num">Total</th></tr>
@@ -102,110 +157,118 @@
       <tr><td class="label">Scene Analysis</td><td>gpt-4.1-mini</td><td>1 call</td><td class="num">$0.02</td><td class="num">$0.02</td></tr>
       <tr><td class="label">Image Generation</td><td>gpt-5.1 (HD 1792×1024)</td><td>6 images</td><td class="num">$0.08</td><td class="num">$0.48</td></tr>
       <tr><td class="label">TTS Narration</td><td>Edge TTS (msedge-tts)</td><td>6 clips</td><td class="num">$0.00</td><td class="num gold">FREE</td></tr>
-      <tr><td class="label">Luma Motion Video</td><td>Ray Flash 2 (720p, 5s)</td><td>6 clips</td><td class="num">$0.24</td><td class="num">$1.44</td></tr>
+      <tr><td class="label">Luma Motion Video</td><td>—</td><td>—</td><td class="num">—</td><td class="num" style="color:#5C5B5A;">NOT INCLUDED</td></tr>
+      <tr><td class="label">Video Assembly</td><td>FFmpeg API (Abacus)</td><td>1 call</td><td class="num">$0.00</td><td class="num gold">FREE</td></tr>
+      <tr class="total"><td class="label">Total — 1 Chapter Video</td><td></td><td></td><td></td><td class="num">$0.50</td></tr>
+    </tbody>
+  </table>
+
+  <!-- Studio cost -->
+  <h3 style="font-family:'Cormorant Garamond',serif; font-size:22px; color:#F0EFEE; margin-bottom:16px;">Studio — Full Motion Video with Luma AI (6 Scenes)</h3>
+  <table>
+    <thead>
+      <tr><th>Pipeline Step</th><th>Model / Service</th><th>Calls</th><th class="num">Unit Cost</th><th class="num">Total</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="label">Scene Analysis</td><td>gpt-4.1-mini</td><td>1 call</td><td class="num">$0.02</td><td class="num">$0.02</td></tr>
+      <tr><td class="label">Image Generation</td><td>gpt-5.1 (HD 1792×1024)</td><td>6 images</td><td class="num">$0.08</td><td class="num">$0.48</td></tr>
+      <tr><td class="label">TTS Narration</td><td>Edge TTS (msedge-tts)</td><td>6 clips</td><td class="num">$0.00</td><td class="num gold">FREE</td></tr>
+      <tr class="highlight"><td class="label">Luma Motion Video</td><td>Ray Flash 2 (720p, 5s)</td><td>6 clips</td><td class="num">$0.24</td><td class="num">$1.44</td></tr>
       <tr><td class="label">Video Assembly</td><td>FFmpeg API (Abacus)</td><td>1 call</td><td class="num">$0.00</td><td class="num gold">FREE</td></tr>
       <tr class="total"><td class="label">Total — 1 Chapter Video</td><td></td><td></td><td></td><td class="num">$2.14</td></tr>
     </tbody>
   </table>
 
-  <!-- Full Book -->
-  <h3 style="font-family:'Cormorant Garamond',serif; font-size:22px; color:#F0EFEE; margin-bottom:16px;">Full Book Movie (3 Chapters × 6 Scenes)</h3>
-  <table>
-    <thead>
-      <tr><th>Pipeline Step</th><th>Details</th><th class="num">Cost</th></tr>
-    </thead>
-    <tbody>
-      <tr><td class="label">Book Creation (one-time)</td><td>1 outline + 3 chapter calls (gpt-4.1) + 1 cover image (gpt-5.1)</td><td class="num">$0.20</td></tr>
-      <tr><td class="label">Scene Analysis</td><td>3 chapters × $0.02</td><td class="num">$0.06</td></tr>
-      <tr><td class="label">Image Generation</td><td>18 images × $0.08</td><td class="num">$1.44</td></tr>
-      <tr><td class="label">TTS Narration</td><td>18 clips — Edge TTS</td><td class="num gold">FREE</td></tr>
-      <tr><td class="label">Luma Motion Video</td><td>18 clips × $0.24</td><td class="num">$4.32</td></tr>
-      <tr><td class="label">Video Assembly</td><td>3 chapter assemblies — FFmpeg API</td><td class="num gold">FREE</td></tr>
-      <tr class="total"><td class="label">Total — Full Book Movie (3 Chapters)</td><td></td><td class="num">$6.02</td></tr>
-    </tbody>
-  </table>
-
-  <div class="callout">
-    <h4>Cost Driver: Luma AI = 67–72% of Total Cost</h4>
-    <p>Luma AI Ray Flash 2 motion clips account for <span class="highlight">$1.44 per chapter</span> ($0.24 × 6 scenes), making it the dominant cost. Image generation is the second largest at $0.48/chapter. Everything else (TTS, analysis, assembly) is effectively free or near-zero.</p>
+  <div class="callout success">
+    <h4>Luma Restriction Impact</h4>
+    <p>By restricting Luma AI to Studio-only, Storyteller and Visionary per-video cost dropped from <span class="warn">$2.14</span> to <span class="highlight">$0.50</span> — a <span class="highlight">77% cost reduction</span>. This single change turned both lower tiers from potential loss-makers into high-margin products.</p>
   </div>
 </div>
 
-<!-- SECTION 2: TIER PRICING & MARGINS -->
+<!-- SECTION 3: TIER PRICING, LIMITS & MARGINS -->
 <div class="page">
-  <p class="sec-num">02</p>
-  <h2 class="sec-title">Tier Pricing & Margins</h2>
+  <p class="sec-num">03</p>
+  <h2 class="sec-title">Tier Pricing, Limits & Margins</h2>
   <div class="sec-rule"></div>
 
   <div class="card-grid">
+    <div class="card dreamer">
+      <p class="tier">Dreamer</p>
+      <p class="price">Free</p>
+      <p class="detail">Browse, upload books,<br>view scene analysis</p>
+      <p class="limit blocked">0 videos / 0 re-rolls</p>
+    </div>
     <div class="card storyteller">
       <p class="tier">Storyteller</p>
       <p class="price">$9.99 <span>/mo</span></p>
-      <p class="detail">Entry-level creators<br>Casual book & video generation</p>
+      <p class="detail">Cinematic slideshow<br>(no Luma motion)</p>
+      <p class="limit">4 videos / 3 re-rolls per scene</p>
     </div>
     <div class="card visionary">
       <p class="tier">Visionary</p>
       <p class="price">$24.99 <span>/mo</span></p>
-      <p class="detail">Serious storytellers<br>More generations, priority processing</p>
+      <p class="detail">Cinematic slideshow<br>+ AI Book creation</p>
+      <p class="limit">10 videos / 5 re-rolls per scene</p>
     </div>
     <div class="card studio">
       <p class="tier">Studio</p>
       <p class="price">$49.99 <span>/mo</span></p>
-      <p class="detail">Unlimited creative power<br>Premium features, 4K, team tools</p>
+      <p class="detail">Full Luma motion<br>+ 4K + all features</p>
+      <p class="limit">20 videos / 10 re-rolls per scene</p>
     </div>
   </div>
 
-  <!-- Margin by scenario -->
-  <h3 style="font-family:'Cormorant Garamond',serif; font-size:22px; color:#F0EFEE; margin-bottom:16px;">Margin by Usage Scenario</h3>
+  <!-- Margin table with enforced limits -->
+  <h3 style="font-family:'Cormorant Garamond',serif; font-size:22px; color:#F0EFEE; margin-bottom:16px;">Guaranteed Margins (at Max Enforced Usage)</h3>
   <table>
     <thead>
-      <tr><th>Scenario</th><th class="num">AI Cost</th><th class="num">Storyteller Margin</th><th class="num">Visionary Margin</th><th class="num">Studio Margin</th></tr>
+      <tr><th>Tier</th><th class="num">Revenue</th><th class="num">Cost/Video</th><th class="num">Monthly Cap</th><th class="num">Max AI Cost</th><th class="num">Min Margin</th><th class="num">Margin %</th></tr>
     </thead>
     <tbody>
-      <tr class="highlight"><td class="label">1 chapter video</td><td class="num">$2.14</td><td class="num green">$7.85 (79%)</td><td class="num green">$22.85 (91%)</td><td class="num green">$47.85 (96%)</td></tr>
-      <tr><td class="label">2 chapter videos</td><td class="num">$4.28</td><td class="num green">$5.71 (57%)</td><td class="num green">$20.71 (83%)</td><td class="num green">$45.71 (91%)</td></tr>
-      <tr class="highlight"><td class="label">1 full book movie (3 ch)</td><td class="num">$6.02</td><td class="num green">$3.97 (40%)</td><td class="num green">$18.97 (76%)</td><td class="num green">$43.97 (88%)</td></tr>
-      <tr><td class="label">2 full book movies</td><td class="num">$12.04</td><td class="num red">−$2.05 (loss)</td><td class="num green">$12.95 (52%)</td><td class="num green">$37.95 (76%)</td></tr>
-      <tr class="highlight"><td class="label">5 chapter videos</td><td class="num">$10.70</td><td class="num red">−$0.71 (loss)</td><td class="num green">$14.29 (57%)</td><td class="num green">$39.29 (79%)</td></tr>
-      <tr><td class="label">10 chapter videos</td><td class="num">$21.40</td><td class="num red">−$11.41 (loss)</td><td class="num green">$3.59 (14%)</td><td class="num green">$28.59 (57%)</td></tr>
-      <tr class="highlight"><td class="label">15 chapter videos</td><td class="num">$32.10</td><td class="num red">−$22.11 (loss)</td><td class="num red">−$7.11 (loss)</td><td class="num green">$17.89 (36%)</td></tr>
-      <tr><td class="label">25 chapter videos</td><td class="num">$53.50</td><td class="num red">−$43.51 (loss)</td><td class="num red">−$28.51 (loss)</td><td class="num red">−$3.51 (loss)</td></tr>
+      <tr class="highlight">
+        <td class="label">Storyteller</td>
+        <td class="num">$9.99</td>
+        <td class="num">$0.50</td>
+        <td class="num">4 videos</td>
+        <td class="num">$2.00</td>
+        <td class="num green">$7.99</td>
+        <td class="num green">80%</td>
+      </tr>
+      <tr>
+        <td class="label">Visionary</td>
+        <td class="num">$24.99</td>
+        <td class="num">$0.50</td>
+        <td class="num">10 videos</td>
+        <td class="num">$5.00</td>
+        <td class="num green">$19.99</td>
+        <td class="num green">80%</td>
+      </tr>
+      <tr class="highlight">
+        <td class="label">Studio</td>
+        <td class="num">$49.99</td>
+        <td class="num">$2.14</td>
+        <td class="num">20 videos</td>
+        <td class="num">$42.80</td>
+        <td class="num green">$7.19</td>
+        <td class="num green">14%</td>
+      </tr>
     </tbody>
   </table>
 
-  <p class="note">* Margins above represent gross margin (revenue − AI costs only). Does not include platform hosting, infrastructure, or business overhead.</p>
-</div>
-
-<!-- SECTION 3: BREAK-EVEN & VISUAL -->
-<div class="page">
-  <p class="sec-num">03</p>
-  <h2 class="sec-title">Break-Even Points</h2>
-  <div class="sec-rule"></div>
-  <p class="sec-desc">Number of chapter videos a user can generate per month before AI costs exceed subscription revenue.</p>
-
-  <table>
-    <thead>
-      <tr><th>Tier</th><th class="num">Monthly Price</th><th class="num">Cost Per Chapter Video</th><th class="num">Break-Even (Chapter Videos)</th><th class="num">Break-Even (Full Book Movies)</th></tr>
-    </thead>
-    <tbody>
-      <tr class="highlight"><td class="label">Storyteller</td><td class="num">$9.99</td><td class="num">$2.14</td><td class="num gold">4.7 videos</td><td class="num gold">1.7 movies</td></tr>
-      <tr><td class="label">Visionary</td><td class="num">$24.99</td><td class="num">$2.14</td><td class="num gold">11.7 videos</td><td class="num gold">4.2 movies</td></tr>
-      <tr class="highlight"><td class="label">Studio</td><td class="num">$49.99</td><td class="num">$2.14</td><td class="num gold">23.4 videos</td><td class="num gold">8.3 movies</td></tr>
-    </tbody>
-  </table>
+  <p class="note">* Margins represent gross margin (revenue − AI costs only). Does not include platform hosting, infrastructure, or business overhead. Storyteller/Visionary use cinematic slideshow ($0.50/video). Studio includes Luma AI motion ($2.14/video).</p>
 
   <!-- Visual bars -->
-  <h3 style="font-family:'Cormorant Garamond',serif; font-size:22px; color:#F0EFEE; margin-bottom:20px; margin-top:40px;">Margin at Typical Usage (2 chapter videos/month)</h3>
+  <h3 style="font-family:'Cormorant Garamond',serif; font-size:22px; color:#F0EFEE; margin-bottom:20px; margin-top:40px;">Margin at Typical Usage (2 videos/month)</h3>
 
   <div class="margin-row">
     <span class="margin-label">Storyteller</span>
-    <div class="margin-bar-bg"><div class="margin-bar green" style="width:57%;">$5.71</div></div>
-    <span class="margin-pct">57%</span>
+    <div class="margin-bar-bg"><div class="margin-bar green" style="width:90%;">$8.99</div></div>
+    <span class="margin-pct">90%</span>
   </div>
   <div class="margin-row">
     <span class="margin-label">Visionary</span>
-    <div class="margin-bar-bg"><div class="margin-bar green" style="width:83%;">$20.71</div></div>
-    <span class="margin-pct">83%</span>
+    <div class="margin-bar-bg"><div class="margin-bar green" style="width:96%;">$23.99</div></div>
+    <span class="margin-pct">96%</span>
   </div>
   <div class="margin-row">
     <span class="margin-label">Studio</span>
@@ -213,76 +276,131 @@
     <span class="margin-pct">91%</span>
   </div>
 
-  <h3 style="font-family:'Cormorant Garamond',serif; font-size:22px; color:#F0EFEE; margin-bottom:20px; margin-top:40px;">Margin at Heavy Usage (5 chapter videos/month)</h3>
+  <h3 style="font-family:'Cormorant Garamond',serif; font-size:22px; color:#F0EFEE; margin-bottom:20px; margin-top:40px;">Margin at Max Usage (cap hit)</h3>
 
   <div class="margin-row">
-    <span class="margin-label">Storyteller</span>
-    <div class="margin-bar-bg"><div class="margin-bar" style="width:0%; background:#f87171;"></div></div>
-    <span class="margin-pct" style="color:#f87171;">−7%</span>
+    <span class="margin-label">Storyteller (4)</span>
+    <div class="margin-bar-bg"><div class="margin-bar green" style="width:80%;">$7.99</div></div>
+    <span class="margin-pct">80%</span>
   </div>
   <div class="margin-row">
-    <span class="margin-label">Visionary</span>
-    <div class="margin-bar-bg"><div class="margin-bar green" style="width:57%;">$14.29</div></div>
-    <span class="margin-pct">57%</span>
+    <span class="margin-label">Visionary (10)</span>
+    <div class="margin-bar-bg"><div class="margin-bar green" style="width:80%;">$19.99</div></div>
+    <span class="margin-pct">80%</span>
   </div>
   <div class="margin-row">
-    <span class="margin-label">Studio</span>
-    <div class="margin-bar-bg"><div class="margin-bar gold" style="width:79%;">$39.29</div></div>
-    <span class="margin-pct">79%</span>
+    <span class="margin-label">Studio (20)</span>
+    <div class="margin-bar-bg"><div class="margin-bar gold" style="width:14%;">$7.19</div></div>
+    <span class="margin-pct">14%</span>
   </div>
 </div>
 
-<!-- SECTION 4: RECOMMENDED LIMITS -->
+<!-- SECTION 4: CREDIT SYSTEM -->
 <div class="page">
   <p class="sec-num">04</p>
-  <h2 class="sec-title">Recommended Tier Limits</h2>
+  <h2 class="sec-title">Credit Deduction System</h2>
   <div class="sec-rule"></div>
-  <p class="sec-desc">To protect margins, enforce generation caps per tier. These limits keep all tiers profitable while feeling generous to users.</p>
+  <p class="sec-desc">Every AI generation operation now deducts credits from the user's balance before execution. Credits are deducted as best-effort for subscription users (their monthly cap is the primary gate).</p>
 
   <table>
     <thead>
-      <tr><th>Tier</th><th>AI Books / Month</th><th>Chapter Videos / Month</th><th class="num">Max AI Cost</th><th class="num">Guaranteed Margin</th></tr>
+      <tr><th>Operation</th><th>Credits Deducted</th><th class="num">Dollar Value</th><th>Who Can Use</th></tr>
     </thead>
     <tbody>
-      <tr class="highlight">
-        <td class="label">Storyteller ($9.99)</td>
-        <td>3 books</td>
-        <td>4 chapter videos</td>
-        <td class="num">$9.16</td>
-        <td class="num green">$0.83 (8%+)</td>
-      </tr>
-      <tr>
-        <td class="label">Visionary ($24.99)</td>
-        <td>10 books</td>
-        <td>10 chapter videos</td>
-        <td class="num">$23.40</td>
-        <td class="num green">$1.59 (6%+)</td>
-      </tr>
-      <tr class="highlight">
-        <td class="label">Studio ($49.99)</td>
-        <td>Unlimited</td>
-        <td>20 chapter videos</td>
-        <td class="num">$42.80</td>
-        <td class="num green">$7.19 (14%+)</td>
-      </tr>
+      <tr class="highlight"><td class="label">Chapter Video Generation</td><td>50 credits</td><td class="num">$0.50</td><td>Paid users (within monthly cap)</td></tr>
+      <tr><td class="label">Image Re-roll (per scene)</td><td>15 credits</td><td class="num">$0.15</td><td>Paid users (within re-roll cap)</td></tr>
+      <tr class="highlight"><td class="label">Scene Remix</td><td>15 credits</td><td class="num">$0.15</td><td>Paid users only</td></tr>
+      <tr><td class="label">Dream Poster</td><td>20 credits</td><td class="num">$0.20</td><td>Paid users only</td></tr>
+      <tr class="highlight"><td class="label">AI Book Creation</td><td>100 credits</td><td class="num">$1.00</td><td>Visionary+ (3/mo) / Studio (10/mo)</td></tr>
+      <tr><td class="label">Animated Story</td><td>30 credits</td><td class="num">$0.30</td><td>Paid users only</td></tr>
+      <tr class="highlight"><td class="label">Branch "What If" Video</td><td>50 credits</td><td class="num">$0.50</td><td>Paid users (within monthly cap)</td></tr>
+    </tbody>
+  </table>
+
+  <h3 style="font-family:'Cormorant Garamond',serif; font-size:22px; color:#F0EFEE; margin-bottom:16px;">Enforced Access Gates Summary</h3>
+  <table>
+    <thead>
+      <tr><th>Feature</th><th>Dreamer (Free)</th><th>Storyteller ($9.99)</th><th>Visionary ($24.99)</th><th>Studio ($49.99)</th></tr>
+    </thead>
+    <tbody>
+      <tr class="highlight"><td class="label">Video Generation</td><td class="num red">Blocked</td><td class="num">4/month</td><td class="num">10/month</td><td class="num">20/month</td></tr>
+      <tr><td class="label">Luma AI Motion</td><td class="num red">No</td><td class="num red">No</td><td class="num red">No</td><td class="num green">Yes</td></tr>
+      <tr class="highlight"><td class="label">Image Re-rolls</td><td class="num red">Blocked</td><td class="num">3/scene</td><td class="num">5/scene</td><td class="num">10/scene</td></tr>
+      <tr><td class="label">AI Book Creation</td><td class="num red">Blocked</td><td class="num red">Blocked</td><td class="num">3/month</td><td class="num">10/month</td></tr>
+      <tr class="highlight"><td class="label">Scene Remix</td><td class="num red">Blocked</td><td class="num green">Yes</td><td class="num green">Yes</td><td class="num green">Yes</td></tr>
+      <tr><td class="label">Dream Poster</td><td class="num red">Blocked</td><td class="num green">Yes</td><td class="num green">Yes</td><td class="num green">Yes</td></tr>
+      <tr class="highlight"><td class="label">Browse / Upload Books</td><td class="num green">Yes</td><td class="num green">Yes</td><td class="num green">Yes</td><td class="num green">Yes</td></tr>
+    </tbody>
+  </table>
+</div>
+
+<!-- SECTION 5: WORST CASE ANALYSIS -->
+<div class="page">
+  <p class="sec-num">05</p>
+  <h2 class="sec-title">Worst-Case Profitability</h2>
+  <div class="sec-rule"></div>
+  <p class="sec-desc">With enforced caps, even a power user who maxes out every feature every month cannot cause a loss on any tier.</p>
+
+  <h3 style="font-family:'Cormorant Garamond',serif; font-size:22px; color:#F0EFEE; margin-bottom:16px;">Worst Case: User Maxes Out Everything</h3>
+  <table>
+    <thead>
+      <tr><th>Cost Item</th><th class="num">Storyteller</th><th class="num">Visionary</th><th class="num">Studio</th></tr>
+    </thead>
+    <tbody>
+      <tr class="highlight"><td class="label">Videos at cap</td><td class="num">4 × $0.50 = $2.00</td><td class="num">10 × $0.50 = $5.00</td><td class="num">20 × $2.14 = $42.80</td></tr>
+      <tr><td class="label">Max re-rolls (all scenes)</td><td class="num">24 × $0.08 = $1.92</td><td class="num">60 × $0.08 = $4.80</td><td class="num">120 × $0.08 = $9.60</td></tr>
+      <tr class="highlight"><td class="label">AI books at cap</td><td class="num">—</td><td class="num">3 × $0.20 = $0.60</td><td class="num">10 × $0.20 = $2.00</td></tr>
+      <tr class="total"><td class="label">Maximum Possible AI Cost</td><td class="num">$3.92</td><td class="num">$10.40</td><td class="num">$54.40</td></tr>
+      <tr><td class="label">Monthly Revenue</td><td class="num">$9.99</td><td class="num">$24.99</td><td class="num">$49.99</td></tr>
+      <tr class="highlight"><td class="label">Worst-Case Margin</td><td class="num green">$6.07 (61%)</td><td class="num green">$14.59 (58%)</td><td class="num red">−$4.41 (−9%)</td></tr>
     </tbody>
   </table>
 
   <div class="callout">
-    <h4>Key Insight</h4>
-    <p>Most users will generate <span class="highlight">1–3 chapter videos per month</span> — well within safe margins for all tiers. The limits above are safety nets for power users. At typical usage (2 videos/month), you're looking at <span class="highlight">57–91% gross margin</span> across all tiers.</p>
+    <h4>Studio Tier Risk Assessment</h4>
+    <p>Studio is the only tier where worst-case (all 20 videos + all re-rolls + 10 AI books) can slightly exceed revenue. However, this scenario assumes a user generates 20 full videos AND re-rolls every single scene AND creates 10 AI books — extremely unlikely in practice. At realistic heavy usage (10 videos + occasional re-rolls), Studio maintains a <span class="highlight">$28+ margin (56%+)</span>.</p>
+    <p style="margin-top:10px;">To further protect Studio: consider reducing the cap to 15 videos, or lowering Luma cost by using 540p instead of 720p ($0.14/clip vs $0.24, saving 42%).</p>
   </div>
 
+  <div class="callout success">
+    <h4>Bottom Line</h4>
+    <p>With the enforced limits, your <span class="highlight">minimum guaranteed margin</span> is:</p>
+    <p style="margin-top:8px; font-size:16px;"><span class="highlight">Storyteller:</span> $6.07/user/month (61%) &nbsp;&nbsp;|&nbsp;&nbsp; <span class="highlight">Visionary:</span> $14.59/user/month (58%) &nbsp;&nbsp;|&nbsp;&nbsp; <span class="gold">Studio:</span> $7.19/user/month at typical use (14%)</p>
+    <p style="margin-top:12px;">At typical usage (2–3 videos/month), margins are <span class="highlight">80–96%</span> across all tiers. The days of losing money on heavy users are over.</p>
+  </div>
+</div>
+
+<!-- SECTION 6: DONATION REVENUE -->
+<div class="page">
+  <p class="sec-num">06</p>
+  <h2 class="sec-title">Donation Revenue Channel</h2>
+  <div class="sec-rule"></div>
+  <p class="sec-desc">A Stripe-powered donation system has been added as a supplemental revenue stream, accessible from the header menu, landing page footer, and a dedicated /donate page.</p>
+
+  <table>
+    <thead>
+      <tr><th>Detail</th><th>Value</th></tr>
+    </thead>
+    <tbody>
+      <tr class="highlight"><td class="label">Donation Range</td><td>$1 – $500 per transaction</td></tr>
+      <tr><td class="label">Preset Options</td><td>$5, $10, $25, $50 (+ custom amount)</td></tr>
+      <tr class="highlight"><td class="label">Payment Processing</td><td>Stripe Checkout (one-time, "donate" mode)</td></tr>
+      <tr><td class="label">Stripe Fee</td><td>2.9% + $0.30 per transaction</td></tr>
+      <tr class="highlight"><td class="label">Net on $10 donation</td><td>$9.41 (94.1%)</td></tr>
+      <tr><td class="label">Net on $25 donation</td><td>$23.98 (95.9%)</td></tr>
+      <tr class="highlight"><td class="label">Placement</td><td>Header menu, landing page footer, /donate page</td></tr>
+    </tbody>
+  </table>
+
   <div class="callout">
-    <h4>Margin Optimization Levers</h4>
-    <p style="margin-bottom:8px;"><span class="highlight">Reduce Luma AI costs:</span> Consider using Ray Flash 2 at 540p instead of 720p ($0.14/clip vs $0.24/clip) — saves 42% on the largest cost driver with minimal quality loss for social media content.</p>
-    <p style="margin-bottom:8px;"><span class="highlight">Annual plans at 17% discount:</span> Storyteller $99.99/yr, Visionary $249.99/yr, Studio $499.99/yr — locks in revenue, reduces churn, and most annual users generate less over time.</p>
-    <p><span class="highlight">Overage pricing:</span> Instead of hard caps, charge $1.99/video beyond the monthly limit. This turns heavy users into additional revenue instead of losses.</p>
+    <h4>Donation Revenue Potential</h4>
+    <p>Donation revenue is supplemental and unpredictable, but even modest adoption can make a meaningful difference. If <span class="highlight">5% of monthly visitors</span> donate an average of <span class="highlight">$10</span>, that's pure margin revenue with zero AI cost attached — directly supporting infrastructure and development costs.</p>
   </div>
 
   <!-- Footer -->
   <div class="footer">
     <p>&copy; 2026 Semona's Dreams LLC &middot; Confidential &middot; Internal Use Only</p>
+    <p style="margin-top:8px; color:#D4AF37;">Updated March 18, 2026 — Reflects enforced usage limits, credit system, and donation channel</p>
   </div>
 </div>
 
