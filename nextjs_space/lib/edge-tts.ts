@@ -1,14 +1,12 @@
 /**
- * Edge TTS client that spawns a child process to avoid WebSocket (ws) breakage
- * in Next.js standalone builds where ws's mask function gets minified incorrectly.
+ * Edge TTS client that spawns a child process running a pre-bundled worker.
+ * The worker (public/tts-worker.bundle.js) is built with esbuild and includes
+ * edge-tts-universal + ws bundled together, avoiding webpack minification issues
+ * that break ws's mask function in Next.js standalone builds.
  */
 import { execFile } from 'child_process';
 import path from 'path';
-
-// Force Next.js output file tracing to include these packages in standalone builds
-// These are needed at runtime by the child process worker script
-// eslint-disable-next-line @typescript-eslint/no-var-requires
-try { require.resolve('edge-tts-universal'); require.resolve('ws'); } catch (_) {}
+import fs from 'fs';
 
 export const EDGE_TTS_OUTPUT_FORMAT = {
   AUDIO_24KHZ_48KBITRATE_MONO_MP3: 'audio-24khz-48kbitrate-mono-mp3',
@@ -16,64 +14,39 @@ export const EDGE_TTS_OUTPUT_FORMAT = {
   AUDIO_24KHZ_16BIT_MONO_PCM: 'audio-24khz-16bit-mono-pcm',
 } as const;
 
-// The worker script that runs in a child process (outside webpack bundle)
-const WORKER_SCRIPT = `
-const text = process.argv[1];
-const voice = process.argv[2] || 'en-US-GuyNeural';
-const rate = process.argv[3] || '+0%';
-const pitch = process.argv[4] || '+0Hz';
-const volume = process.argv[5] || '+0%';
-
-async function main() {
-  // Dynamic require to load from actual node_modules (not webpack bundle)
-  const { Communicate } = require('edge-tts-universal');
-  const comm = new Communicate(text, {
-    voice,
-    rate,
-    pitch,
-    volume,
-    connectionTimeout: 30000,
-  });
-  const chunks = [];
-  for await (const item of comm.stream()) {
-    if (item.type === 'audio' && item.data) {
-      chunks.push(Buffer.from(item.data));
-    }
-  }
-  const result = Buffer.concat(chunks);
-  if (result.length === 0) {
-    process.stderr.write('No audio data received');
-    process.exit(1);
-  }
-  process.stdout.write(result);
-}
-main().catch(e => { process.stderr.write(e.message || 'Unknown TTS error'); process.exit(1); });
-`;
-
 /**
- * Find the node_modules path that contains edge-tts-universal.
- * In dev it's the standard node_modules, in production standalone
- * it's in the traced output.
+ * Find the bundled TTS worker script.
+ * In dev: public/tts-worker.bundle.js
+ * In production standalone: .build/standalone/app/public/tts-worker.bundle.js or public/tts-worker.bundle.js
  */
-function findNodeModulesPath(): string {
-  try {
-    // Try to resolve edge-tts-universal to find its actual location
-    const resolved = require.resolve('edge-tts-universal');
-    // Go up to find the node_modules directory
-    const nmIdx = resolved.lastIndexOf('node_modules');
-    if (nmIdx >= 0) {
-      return resolved.substring(0, nmIdx + 'node_modules'.length);
+function findWorkerPath(): string {
+  const candidates = [
+    // Production standalone (the build copies public/ into .build/standalone/app/public/)
+    path.join(process.cwd(), 'public', 'tts-worker.bundle.js'),
+    // Dev environment
+    path.join(process.cwd(), '..', 'public', 'tts-worker.bundle.js'),
+    // Fallback: relative to this file
+    path.resolve(__dirname, '..', 'public', 'tts-worker.bundle.js'),
+    path.resolve(__dirname, '..', '..', 'public', 'tts-worker.bundle.js'),
+  ];
+
+  for (const candidate of candidates) {
+    try {
+      if (fs.existsSync(candidate)) {
+        return candidate;
+      }
+    } catch {
+      // continue
     }
-  } catch (_e) {
-    // Fallback
   }
-  // Default paths to try
-  return path.join(process.cwd(), 'node_modules');
+
+  // Last resort: just try cwd/public
+  return path.join(process.cwd(), 'public', 'tts-worker.bundle.js');
 }
 
 /**
  * Convert text to speech using Microsoft Edge TTS.
- * Spawns a child process to avoid ws package issues in webpack bundles.
+ * Spawns a child process running the pre-bundled worker script.
  */
 export async function edgeTtsToBuffer(
   text: string,
@@ -118,20 +91,16 @@ function runTtsWorker(
   volume: string
 ): Promise<Buffer> {
   return new Promise((resolve, reject) => {
-    const nmPath = findNodeModulesPath();
-    const env = {
-      ...process.env,
-      NODE_PATH: nmPath,
-    };
+    const workerPath = findWorkerPath();
+    console.log(`[EdgeTTS] Worker path: ${workerPath}`);
 
     const child = execFile(
       process.execPath, // Use the same Node.js binary
-      ['-e', WORKER_SCRIPT, '--', text, voice, rate, pitch, volume],
+      [workerPath, text, voice, rate, pitch, volume],
       {
-        encoding: 'buffer' as any,
+        encoding: 'buffer' as unknown as BufferEncoding,
         maxBuffer: 50 * 1024 * 1024, // 50MB max
         timeout: 60000, // 60 second timeout
-        env,
       },
       (error, stdout, stderr) => {
         if (error) {
