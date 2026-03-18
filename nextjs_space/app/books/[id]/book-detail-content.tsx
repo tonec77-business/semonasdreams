@@ -117,6 +117,7 @@ export function BookDetailContent() {
   const [posterStyle, setPosterStyle] = useState('cinematic');
   // Active tab for insights
   const [activeInsight, setActiveInsight] = useState<'score' | 'dna' | 'poster'>('score');
+  const [showScoreTooltip, setShowScoreTooltip] = useState(false);
 
   useEffect(() => {
     if (status === 'unauthenticated') router.replace('/login');
@@ -396,18 +397,62 @@ export function BookDetailContent() {
                   <p className="text-platinum-500 mt-1">by {book?.author ?? 'Unknown'} • {chapters?.length ?? 0} chapters</p>
                 </div>
                 {adaptationScore && (
-                  <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="flex-shrink-0">
-                    <div className={`w-16 h-16 rounded-2xl flex flex-col items-center justify-center border-2 ${adaptationScore.overall >= 80 ? 'border-green-400 bg-green-400/10' : adaptationScore.overall >= 60 ? 'border-gold-400 bg-gold-400/10' : 'border-orange-400 bg-orange-400/10'}`}>
+                  <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="flex-shrink-0 relative"
+                    onMouseEnter={() => setShowScoreTooltip(true)}
+                    onMouseLeave={() => setShowScoreTooltip(false)}
+                  >
+                    <button
+                      type="button"
+                      aria-label="View adaptation score breakdown"
+                      onClick={() => {
+                        setShowScoreTooltip(prev => !prev);
+                        setActiveInsight('score');
+                        setTimeout(() => {
+                          document.getElementById('ai-insights-panel')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                        }, 100);
+                      }}
+                      className={`w-16 h-16 rounded-2xl flex flex-col items-center justify-center border-2 cursor-pointer transition-transform hover:scale-105 ${adaptationScore.overall >= 80 ? 'border-green-400 bg-green-400/10' : adaptationScore.overall >= 60 ? 'border-gold-400 bg-gold-400/10' : 'border-orange-400 bg-orange-400/10'}`}
+                    >
                       <span className="text-xl font-bold text-white">{adaptationScore.overall}</span>
                       <span className="text-[9px] text-platinum-400 uppercase tracking-wider">Score</span>
-                    </div>
+                    </button>
+                    <AnimatePresence>
+                      {showScoreTooltip && (
+                        <motion.div
+                          initial={{ opacity: 0, y: 6, scale: 0.95 }}
+                          animate={{ opacity: 1, y: 0, scale: 1 }}
+                          exit={{ opacity: 0, y: 6, scale: 0.95 }}
+                          transition={{ duration: 0.15 }}
+                          className="absolute right-0 top-[calc(100%+8px)] z-50 w-56 bg-[#1a1a1a] border border-white/10 rounded-xl shadow-2xl p-3 pointer-events-none sm:pointer-events-auto"
+                        >
+                          <div className="absolute -top-1.5 right-5 w-3 h-3 bg-[#1a1a1a] border-l border-t border-white/10 rotate-45" />
+                          <p className="text-[10px] text-platinum-400 uppercase tracking-wider mb-2 font-semibold">Score Breakdown</p>
+                          {[
+                            { label: 'Visual', value: adaptationScore.visual, color: 'bg-blue-500' },
+                            { label: 'Dialogue', value: adaptationScore.dialogue, color: 'bg-purple-500' },
+                            { label: 'Pacing', value: adaptationScore.pacing, color: 'bg-gold-400' },
+                            { label: 'Emotional', value: adaptationScore.emotional, color: 'bg-rose-500' },
+                            { label: 'World', value: adaptationScore.worldbuilding, color: 'bg-emerald-500' },
+                          ].map(cat => (
+                            <div key={cat.label} className="flex items-center gap-2 mb-1.5 last:mb-0">
+                              <span className="text-[11px] text-platinum-300 w-16">{cat.label}</span>
+                              <div className="flex-1 h-1.5 bg-white/10 rounded-full overflow-hidden">
+                                <div className={cat.color + ' h-full rounded-full'} style={{ width: cat.value + '%' }} />
+                              </div>
+                              <span className="text-[11px] text-white font-medium w-6 text-right">{cat.value}</span>
+                            </div>
+                          ))}
+                          <p className="text-[10px] text-platinum-500 mt-2 text-center">Tap to view full analysis</p>
+                        </motion.div>
+                      )}
+                    </AnimatePresence>
                   </motion.div>
                 )}
               </div>
             </div>
 
             {/* AI Insights Panel */}
-            <motion.div initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
+            <motion.div id="ai-insights-panel" initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} className="mb-8">
               <div className="bg-[#111111] border border-white/5 rounded-2xl overflow-hidden">
                 {/* Tab Navigation */}
                 <div className="flex border-b border-white/5">
