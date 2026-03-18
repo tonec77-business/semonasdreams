@@ -9,7 +9,8 @@ import {
   Search, Crown, Users, X, Check, Calendar, Infinity,
   Mail, Gift, Shield, ChevronDown, Pencil, Trash2,
   Send, Filter, Eye, CreditCard, Star, Sparkles, Zap,
-  UserPlus, Clock, AlertTriangle, RefreshCw,
+  UserPlus, Clock, AlertTriangle, RefreshCw, FileText,
+  Download, ExternalLink, BarChart3, Map, BookOpen, Palette,
 } from 'lucide-react';
 
 // ── Types ────────────────────────────────────────────────
@@ -42,7 +43,18 @@ interface Invite {
   redeemedAt: string | null;
 }
 
-type Tab = 'users' | 'invites';
+type Tab = 'users' | 'invites' | 'files';
+
+interface SiteFile {
+  id: string;
+  name: string;
+  description: string;
+  type: string;
+  icon: React.ReactNode;
+  downloadUrl: string;
+  previewUrl?: string;
+  category: 'report' | 'marketing' | 'branding';
+}
 
 const PLAN_COLORS: Record<string, string> = {
   dreamer: 'bg-white/10 text-white/60',
@@ -261,7 +273,7 @@ export default function AdminUsersPage() {
             <Shield className="w-8 h-8 text-amber-400" />
             Admin Command Center
           </h1>
-          <p className="text-white/60 mt-1">Manage all accounts, tiers, and Friends & Family invites</p>
+          <p className="text-white/60 mt-1">Manage accounts, invites, and site documents</p>
         </div>
 
         {/* Tab Switcher */}
@@ -287,6 +299,17 @@ export default function AdminUsersPage() {
           >
             <Gift className="w-4 h-4" />
             Friends & Family Invites
+          </button>
+          <button
+            onClick={() => setTab('files')}
+            className={`px-5 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-all ${
+              tab === 'files'
+                ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-black'
+                : 'bg-white/5 text-white/60 border border-white/10 hover:border-amber-500/30'
+            }`}
+          >
+            <FileText className="w-4 h-4" />
+            Site Files
           </button>
         </div>
 
@@ -691,6 +714,205 @@ export default function AdminUsersPage() {
                   </table>
                 </div>
               )}
+            </div>
+          </div>
+        )}
+
+        {/* ═══════════ SITE FILES TAB ═══════════ */}
+        {tab === 'files' && (
+          <div>
+            {/* Category: Reports & Analysis */}
+            <div className="mb-8">
+              <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                <BarChart3 className="w-5 h-5 text-amber-400" />
+                Reports &amp; Analysis
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Competitive Analysis PDF */}
+                <div className="bg-white/5 border border-white/10 rounded-xl p-5 hover:border-amber-500/30 transition-all group">
+                  <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-lg bg-red-500/20 flex items-center justify-center flex-shrink-0">
+                      <BarChart3 className="w-6 h-6 text-red-400" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-white font-semibold text-sm">Competitive Analysis</h4>
+                      <p className="text-white/50 text-xs mt-1">Detailed breakdown of market competitors including Focal, LTX Studio, Runway, Pika, Synthesia, and Creatorwood with pricing and feature comparisons.</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-red-500/20 text-red-300 font-medium">PDF</span>
+                        <span className="text-[10px] text-white/30">Auto-generated</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 mt-4">
+                    <a
+                      href="/api/generate-report?type=competitive"
+                      download="Semonas-Dreams-Competitive-Analysis.pdf"
+                      className="flex-1 py-2 bg-amber-500/20 text-amber-400 text-xs font-semibold rounded-lg hover:bg-amber-500/30 transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Download
+                    </a>
+                    <a
+                      href="/api/generate-report?type=competitive"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="py-2 px-3 bg-white/5 text-white/60 text-xs rounded-lg hover:bg-white/10 transition-colors flex items-center gap-1.5"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+
+                {/* Product Roadmap PDF */}
+                <div className="bg-white/5 border border-white/10 rounded-xl p-5 hover:border-amber-500/30 transition-all group">
+                  <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-lg bg-blue-500/20 flex items-center justify-center flex-shrink-0">
+                      <Map className="w-6 h-6 text-blue-400" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-white font-semibold text-sm">Product Roadmap</h4>
+                      <p className="text-white/50 text-xs mt-1">Strategic product roadmap covering upcoming features, timeline, and development milestones for the platform.</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-blue-500/20 text-blue-300 font-medium">PDF</span>
+                        <span className="text-[10px] text-white/30">Auto-generated</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 mt-4">
+                    <a
+                      href="/api/generate-report?type=roadmap"
+                      download="Semonas-Dreams-Product-Roadmap.pdf"
+                      className="flex-1 py-2 bg-amber-500/20 text-amber-400 text-xs font-semibold rounded-lg hover:bg-amber-500/30 transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Download
+                    </a>
+                    <a
+                      href="/api/generate-report?type=roadmap"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="py-2 px-3 bg-white/5 text-white/60 text-xs rounded-lg hover:bg-white/10 transition-colors flex items-center gap-1.5"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+
+                {/* Free Books Guide PDF */}
+                <div className="bg-white/5 border border-white/10 rounded-xl p-5 hover:border-amber-500/30 transition-all group">
+                  <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-lg bg-emerald-500/20 flex items-center justify-center flex-shrink-0">
+                      <BookOpen className="w-6 h-6 text-emerald-400" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-white font-semibold text-sm">Free Books Guide</h4>
+                      <p className="text-white/50 text-xs mt-1">Curated guide to public domain and free literary classics available in the platform library for adaptation.</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 font-medium">PDF</span>
+                        <span className="text-[10px] text-white/30">Auto-generated</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 mt-4">
+                    <a
+                      href="/api/generate-report?type=free-books"
+                      download="Semonas-Dreams-Free-Books-Guide.pdf"
+                      className="flex-1 py-2 bg-amber-500/20 text-amber-400 text-xs font-semibold rounded-lg hover:bg-amber-500/30 transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Download
+                    </a>
+                    <a
+                      href="/api/generate-report?type=free-books"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="py-2 px-3 bg-white/5 text-white/60 text-xs rounded-lg hover:bg-white/10 transition-colors flex items-center gap-1.5"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Category: Marketing & Branding */}
+            <div className="mb-8">
+              <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                <Sparkles className="w-5 h-5 text-amber-400" />
+                Marketing &amp; Branding
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* Marketing Plan PDF */}
+                <div className="bg-white/5 border border-white/10 rounded-xl p-5 hover:border-amber-500/30 transition-all group">
+                  <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-lg bg-purple-500/20 flex items-center justify-center flex-shrink-0">
+                      <Zap className="w-6 h-6 text-purple-400" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-white font-semibold text-sm">Marketing Plan</h4>
+                      <p className="text-white/50 text-xs mt-1">Comprehensive marketing strategy including target demographics, growth tactics, competitive positioning, and campaign roadmap.</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 font-medium">PDF</span>
+                        <span className="text-[10px] text-white/30">Auto-generated</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 mt-4">
+                    <a
+                      href="/api/marketing/pdf"
+                      download="Semonas-Dreams-Marketing-Plan.pdf"
+                      className="flex-1 py-2 bg-amber-500/20 text-amber-400 text-xs font-semibold rounded-lg hover:bg-amber-500/30 transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Download
+                    </a>
+                    <a
+                      href="/api/marketing/pdf"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="py-2 px-3 bg-white/5 text-white/60 text-xs rounded-lg hover:bg-white/10 transition-colors flex items-center gap-1.5"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+
+                {/* Branding Page */}
+                <div className="bg-white/5 border border-white/10 rounded-xl p-5 hover:border-amber-500/30 transition-all group">
+                  <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-lg bg-amber-500/20 flex items-center justify-center flex-shrink-0">
+                      <Palette className="w-6 h-6 text-amber-400" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-white font-semibold text-sm">Brand Guidelines</h4>
+                      <p className="text-white/50 text-xs mt-1">Complete brand identity page with logos, color palette, typography, and usage guidelines for the platform.</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 font-medium">PAGE</span>
+                        <span className="text-[10px] text-white/30">Live page</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 mt-4">
+                    <a
+                      href="/branding"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex-1 py-2 bg-amber-500/20 text-amber-400 text-xs font-semibold rounded-lg hover:bg-amber-500/30 transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                      View Page
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            {/* Summary Footer */}
+            <div className="bg-white/5 border border-white/10 rounded-xl p-4 flex items-center gap-3">
+              <FileText className="w-5 h-5 text-amber-400 flex-shrink-0" />
+              <p className="text-white/50 text-xs">
+                <span className="text-white/80 font-medium">5 site documents</span> — PDFs are auto-generated from live platform data. Downloads trigger fresh builds with the latest content.
+              </p>
             </div>
           </div>
         )}
