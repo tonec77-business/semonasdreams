@@ -324,7 +324,7 @@ function generateMarketAnalysisHTML(): string {
   </div>
 
   <div class="highlight">
-    <strong>Key Finding:</strong> Semona's Dreams has no direct competitor combining end-to-end book-to-cinematic-video pipeline with a luxury subscription model. The closest analogs—EduFilm.AI (educational) and LTX Studio (script-to-screen)—serve different segments and do not target the consumer literary community.
+    <strong>Key Finding:</strong> Semona's Dreams has no direct competitor combining an end-to-end book-to-cinematic-video pipeline, animated studio, What-If branching narratives, and an author economy in a luxury subscription model. The closest analogs&mdash;Focal (script-to-film), LTX Studio (filmmaker toolkit), and Creatorwood (story-to-film)&mdash;serve different segments and lack book intelligence, community features, and creator monetization.
   </div>
 </div>
 
@@ -332,49 +332,55 @@ function generateMarketAnalysisHTML(): string {
 <div class="page-break"></div>
 <div class="page">
   <h2>Competitive Landscape</h2>
-  <p>The AI video generation industry generated an estimated $70M+ ARR (Runway), $85M ARR (Pika), and $100M ARR (Synthesia) in 2025. However, these are horizontal tools serving general creators, marketers, and enterprise. Semona's Dreams competes on a different axis entirely.</p>
+  <p>The AI video generation industry is dominated by well-funded horizontal players: Runway (~$600M valuation, Gen-4/Aleph models), Pika (~$470M valuation, Pika 2.5), and Synthesia (~$2.1B valuation, corporate AI avatars). Focal (YC-backed, $20&ndash;$100/mo) and LTX Studio ($15&ndash;$125/mo) target filmmakers with script-based workflows. However, none serve the literary-to-cinema vertical that Semona's Dreams occupies.</p>
 
   <table>
     <tr>
       <th>Dimension</th>
       <th>Semona's Dreams</th>
-      <th>Runway / Pika / Synthesia</th>
-      <th>EduFilm.AI</th>
+      <th>Focal / LTX Studio</th>
+      <th>Runway / Pika</th>
     </tr>
     <tr>
       <td><strong>Target Market</strong></td>
       <td>Book lovers, indie authors, literary communities</td>
+      <td>Filmmakers, content creators</td>
       <td>General creators, marketers, enterprise</td>
-      <td>Academic / educational</td>
     </tr>
     <tr>
       <td><strong>Core Value Prop</strong></td>
-      <td>Literary IP → cinematic experience</td>
-      <td>Raw video generation & editing</td>
-      <td>Educational adaptation</td>
+      <td>Book &rarr; cinematic experience with community</td>
+      <td>Script &rarr; film with AI actors/storyboards</td>
+      <td>Raw AI video generation &amp; editing tools</td>
     </tr>
     <tr>
       <td><strong>Pricing</strong></td>
-      <td>$0–$49.99/mo (accessible)</td>
-      <td>$8–$200/mo (tool-focused)</td>
-      <td>Custom / enterprise</td>
+      <td>$0&ndash;$49.99/mo (accessible tiers)</td>
+      <td>$15&ndash;$125/mo (creator/pro tiers)</td>
+      <td>$8&ndash;$95/mo (credit-based)</td>
     </tr>
     <tr>
       <td><strong>Community</strong></td>
-      <td>Book clubs, author challenges, library</td>
-      <td>Creator communities</td>
-      <td>Institutional</td>
+      <td>Book clubs, author challenges, site library, referrals</td>
+      <td>None</td>
+      <td>Generic creator communities</td>
+    </tr>
+    <tr>
+      <td><strong>Unique Features</strong></td>
+      <td>What-If branches, Dream Posters, Animated Studio, face-casting</td>
+      <td>Character consistency, storyboarding</td>
+      <td>Advanced video models, effects</td>
     </tr>
     <tr>
       <td><strong>Defensibility</strong></td>
-      <td>Niche brand loyalty, proprietary pipeline</td>
-      <td>Scale, model quality</td>
-      <td>Academic partnerships</td>
+      <td>Niche brand loyalty, author economy, proprietary pipeline</td>
+      <td>Filmmaker workflow depth</td>
+      <td>Model quality, scale, funding</td>
     </tr>
   </table>
 
   <h3>Market Positioning</h3>
-  <p>While competitors like Runway ($600M valuation) and Pika ($470M valuation) fight for the general-purpose AI video market, Semona's Dreams has carved a whitespace position in the <strong>literary-to-cinema vertical</strong>. This "story-first" approach benefits from the explosive growth in book-to-screen adaptations driven by BookTok culture and streaming platform demand for literary IP.</p>
+  <p>While competitors like Runway ($600M valuation) and Pika ($470M valuation) fight for the general-purpose AI video market, and Focal/LTX Studio target professional filmmakers, Semona's Dreams has carved a whitespace position in the <strong>literary-to-cinema vertical</strong>. This "story-first" approach&mdash;combining book intelligence, an animated studio with 8+ art styles, What-If narrative branching, Dream Posters, and a full author economy&mdash;benefits from the explosive growth in book-to-screen adaptations driven by BookTok culture and streaming platform demand for literary IP.</p>
 </div>
 
 <!-- REVENUE MODEL -->

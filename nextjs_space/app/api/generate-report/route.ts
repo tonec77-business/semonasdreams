@@ -73,94 +73,103 @@ const COMPETITIVE_ANALYSIS_HTML = `
   li { margin-bottom: 6px; font-size: 14px; }
 </style></head><body>
 
-<h1>🎬 Semona's Dreams — Competitive Landscape Analysis</h1>
-<p style="color:#666; font-style:italic;">Prepared for Semona · March 2026</p>
+<h1>&#127916; Semona's Dreams &mdash; Competitive Landscape Analysis</h1>
+<p style="color:#666; font-style:italic;">Prepared for Semona &middot; March 2026</p>
 
 <h2>Executive Summary</h2>
-<p>Semona's Dreams occupies a <span class="gold">unique position</span> at the intersection of book intelligence, cinematic AI, creative control, and community — a combination no competitor currently offers. While several players focus on individual pieces (video generation, filmmaker tools, or book adaptation), none combine all four pillars into a single premium platform.</p>
+<p>Semona's Dreams occupies a <span class="gold">unique position</span> at the intersection of book intelligence, cinematic AI, creative control, and community &mdash; a combination no competitor currently offers. While several players focus on individual pieces (video generation, filmmaker tools, or story adaptation), none combine all pillars into a single premium platform with an author economy.</p>
 
 <h2>Competitive Landscape</h2>
 
 <div class="competitor">
-  <h3>Focal <span class="badge badge-ai">AI Studio</span> (YC-backed)</h3>
-  <p><strong>What they do:</strong> AI-powered movie studio for creators. Generates short films from scripts using AI actors and scenes.</p>
-  <p><strong>Strengths:</strong> Strong VC backing, polished AI video output, script-to-film pipeline.</p>
-  <p><strong>Weakness:</strong> No book intelligence, no community features, no character persistence (face-casting), no author economy.</p>
+  <h3>Focal <span class="badge badge-ai">AI Movie Studio</span> (YC-backed)</h3>
+  <p><strong>What they do:</strong> AI-powered movie studio for creators. Generates short films from scripts using AI actors, scenes, and consistent characters.</p>
+  <p><strong>Pricing:</strong> Free tier (0 credits), Personal $20/mo, Standard $40/mo, Pro $100/mo. Credit-based system for video generation.</p>
+  <p><strong>Strengths:</strong> Strong VC backing (Fluorescent Labs), polished AI video output, script-to-film pipeline, commercial use on paid plans.</p>
+  <p><strong>Weakness:</strong> No book intelligence, no community features, no character face-casting from descriptions, no author economy, no What-If branching, no book clubs. Script-first only &mdash; cannot process actual books.</p>
 </div>
 
 <div class="competitor">
-  <h3>LTX Studio <span class="badge badge-video">Video Tools</span></h3>
-  <p><strong>What they do:</strong> AI filmmaking toolkit — storyboarding, shot planning, video generation with consistent characters.</p>
-  <p><strong>Strengths:</strong> Professional filmmaker focus, character consistency, shot-by-shot control.</p>
-  <p><strong>Weakness:</strong> No book integration, no social/community layer, no subscription author model, purely tool-focused.</p>
+  <h3>LTX Studio <span class="badge badge-video">AI Filmmaking</span></h3>
+  <p><strong>What they do:</strong> AI filmmaking toolkit &mdash; storyboarding, shot planning, video generation with consistent characters via multiple AI models (LTX-2, Veo, Kling).</p>
+  <p><strong>Pricing:</strong> Free (800 one-time credits), Lite $15/mo, Standard $35/mo, Pro $125/mo. Commercial use requires Standard+.</p>
+  <p><strong>Strengths:</strong> Professional filmmaker focus, character consistency (Elements system), shot-by-shot control, pitch deck generation, multiple AI model access.</p>
+  <p><strong>Weakness:</strong> No book integration, no social/community layer, no subscription author model, no What-If narratives, no book clubs, no author challenges. Purely a filmmaker tool &mdash; no literary intelligence.</p>
+</div>
+
+<div class="competitor">
+  <h3>Runway <span class="badge badge-video">General AI Video</span></h3>
+  <p><strong>What they do:</strong> Industry-leading general-purpose AI video generator (Gen-4, Aleph models). Text-to-video, image-to-video, and advanced editing workflows.</p>
+  <p><strong>Pricing:</strong> Free (125 credits), Standard $15/mo, Pro $35/mo, Unlimited $95/mo. Credit-based, no rollover.</p>
+  <p><strong>Strengths:</strong> Cutting-edge video quality (Gen-4.5, Aleph), massive investment (~$600M valuation), broad creative tools, Act-Two for character animation, large user base.</p>
+  <p><strong>Weakness:</strong> Generic tool &mdash; no book awareness, no character persistence across projects, no community layer, no author economy, no literary analysis. Users must handle everything themselves with no guided pipeline.</p>
+</div>
+
+<div class="competitor">
+  <h3>Pika <span class="badge badge-video">AI Video</span></h3>
+  <p><strong>What they do:</strong> AI video generation platform with Pika 2.5 model. Text/image to video with creative effects (Pikascenes, Pikatwists, Pikadditions).</p>
+  <p><strong>Pricing:</strong> Free (80 credits), Standard $8/mo, Pro $28/mo, Fancy $76/mo. Credit-based with resolution tiers.</p>
+  <p><strong>Strengths:</strong> Affordable entry point, creative effects tools, fast generation, ~$470M valuation.</p>
+  <p><strong>Weakness:</strong> No narrative intelligence, no book processing, no community features, no character management across projects. Effects-focused rather than story-focused.</p>
+</div>
+
+<div class="competitor">
+  <h3>Synthesia <span class="badge badge-ai">AI Avatars</span></h3>
+  <p><strong>What they do:</strong> AI avatar-based video creation platform. Creates professional videos with AI presenters for training, marketing, and corporate communications.</p>
+  <p><strong>Pricing:</strong> Free (limited), Starter $18/mo, Creator $64/mo, Enterprise custom. Minute-based rather than credit-based.</p>
+  <p><strong>Strengths:</strong> 240+ stock AI avatars, personal avatar creation, 160+ languages, enterprise-grade features (SCORM, SSO), strong corporate adoption.</p>
+  <p><strong>Weakness:</strong> Corporate/training focus &mdash; not designed for creative storytelling. No book intelligence, no narrative branching, no community, no art style variety. Avatar-centric, not story-centric.</p>
 </div>
 
 <div class="competitor">
   <h3>Creatorwood <span class="badge badge-creator">Story-to-Film</span></h3>
-  <p><strong>What they do:</strong> Converts written stories into animated/live-action short films.</p>
+  <p><strong>What they do:</strong> Converts written stories into animated/live-action short films. Closest conceptual competitor.</p>
   <p><strong>Strengths:</strong> Story-first approach, simple UX for non-technical users.</p>
-  <p><strong>Weakness:</strong> Limited creative control, no face-casting, no community, no What-If branching narratives.</p>
-</div>
-
-<div class="competitor">
-  <h3>Pippit / Frameo <span class="badge badge-creator">Book Promo</span></h3>
-  <p><strong>What they do:</strong> Create promotional video trailers for books (book marketing tools).</p>
-  <p><strong>Strengths:</strong> Quick turnaround, marketing-focused, affordable.</p>
-  <p><strong>Weakness:</strong> Only promotional — no full adaptation, no character depth, no community, limited creative input.</p>
-</div>
-
-<div class="competitor">
-  <h3>Hypnovels <span class="badge badge-ai">Interactive</span></h3>
-  <p><strong>What they do:</strong> Animated, interactive book experiences — readers explore stories visually.</p>
-  <p><strong>Strengths:</strong> Immersive reading, animation quality, reader engagement.</p>
-  <p><strong>Weakness:</strong> Not cinematic (more animated picture book), no face-casting, no author monetization, no workspace collaboration.</p>
-</div>
-
-<div class="competitor">
-  <h3>Sora / Runway / Pika <span class="badge badge-video">Raw Video AI</span></h3>
-  <p><strong>What they do:</strong> General-purpose AI video generators — text/image to video.</p>
-  <p><strong>Strengths:</strong> Cutting-edge video quality, broad use cases, massive investment.</p>
-  <p><strong>Weakness:</strong> Generic tools — no book awareness, no character persistence, no community, no author economy. Users must handle everything themselves.</p>
+  <p><strong>Weakness:</strong> Limited creative control, no face-casting, no community, no What-If branching, no author economy, no book clubs, no animated studio with multiple art styles.</p>
 </div>
 
 <h2>Feature Comparison Matrix</h2>
 <table>
-  <tr><th>Feature</th><th>Semona's Dreams</th><th>Focal</th><th>LTX Studio</th><th>Creatorwood</th><th>Sora/Runway</th></tr>
-  <tr><td>Book Intelligence (upload & analyze)</td><td>✅</td><td>❌</td><td>❌</td><td>Partial</td><td>❌</td></tr>
-  <tr><td>Face-Cast Characters</td><td>✅</td><td>❌</td><td>✅</td><td>❌</td><td>❌</td></tr>
-  <tr><td>Saved Character Avatars</td><td>✅</td><td>❌</td><td>Partial</td><td>❌</td><td>❌</td></tr>
-  <tr><td>What-If Branching Narratives</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
-  <tr><td>Book Club / Social</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
-  <tr><td>Author Subscriptions</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
-  <tr><td>Chapter Drops</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
-  <tr><td>Workspace Collaboration</td><td>✅</td><td>❌</td><td>Partial</td><td>❌</td><td>❌</td></tr>
-  <tr><td>Cash Referral Rewards</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
-  <tr><td>VIP Access System</td><td>✅</td><td>❌</td><td>❌</td><td>❌</td><td>❌</td></tr>
+  <tr><th>Feature</th><th>Semona's Dreams</th><th>Focal</th><th>LTX Studio</th><th>Runway</th><th>Pika</th></tr>
+  <tr><td>Book Intelligence (upload &amp; analyze)</td><td>&#9989;</td><td>&#10060;</td><td>&#10060;</td><td>&#10060;</td><td>&#10060;</td></tr>
+  <tr><td>Face-Cast Characters from Book</td><td>&#9989;</td><td>&#10060;</td><td>Partial</td><td>&#10060;</td><td>&#10060;</td></tr>
+  <tr><td>Animated Studio (8+ Art Styles)</td><td>&#9989;</td><td>Partial</td><td>&#10060;</td><td>&#10060;</td><td>&#10060;</td></tr>
+  <tr><td>What-If Branching Narratives</td><td>&#9989;</td><td>&#10060;</td><td>&#10060;</td><td>&#10060;</td><td>&#10060;</td></tr>
+  <tr><td>Dream Posters &amp; Visual Art</td><td>&#9989;</td><td>&#10060;</td><td>&#10060;</td><td>&#10060;</td><td>&#10060;</td></tr>
+  <tr><td>Book Club / Social Layer</td><td>&#9989;</td><td>&#10060;</td><td>&#10060;</td><td>&#10060;</td><td>&#10060;</td></tr>
+  <tr><td>Author Challenges &amp; Economy</td><td>&#9989;</td><td>&#10060;</td><td>&#10060;</td><td>&#10060;</td><td>&#10060;</td></tr>
+  <tr><td>Site Library (Free Classics)</td><td>&#9989;</td><td>&#10060;</td><td>&#10060;</td><td>&#10060;</td><td>&#10060;</td></tr>
+  <tr><td>Workspace Collaboration</td><td>&#9989;</td><td>&#10060;</td><td>Partial</td><td>&#10060;</td><td>&#10060;</td></tr>
+  <tr><td>Cash Referral Rewards</td><td>&#9989;</td><td>&#10060;</td><td>&#10060;</td><td>&#10060;</td><td>&#10060;</td></tr>
+  <tr><td>VIP Access System</td><td>&#9989;</td><td>&#10060;</td><td>&#10060;</td><td>&#10060;</td><td>&#10060;</td></tr>
+  <tr><td>Starting Price</td><td><strong>$0/mo</strong></td><td>$20/mo</td><td>$15/mo</td><td>$15/mo</td><td>$8/mo</td></tr>
 </table>
 
-<h2>Semona's Dreams — Unique Advantages</h2>
+<h2>Semona's Dreams &mdash; Unique Advantages</h2>
 <div class="advantage">
-  <h3>🏆 The Four Pillars No One Else Has</h3>
+  <h3>&#127942; The Five Pillars No One Else Has</h3>
   <ul>
-    <li><strong>Book Intelligence:</strong> Upload any book → AI understands characters, plot, themes, and mood. Competitors start from scripts or prompts — Semona's Dreams starts from <em>the actual book</em>.</li>
-    <li><strong>Creative Control:</strong> Face-cast your characters, set voice styles, choose aesthetics, explore What-If alternate storylines. This is a director's chair, not a one-click generator.</li>
-    <li><strong>Community:</strong> Book clubs, friend connections, shared workspaces, collaborative adaptation. No competitor has a social layer.</li>
-    <li><strong>Author Economy:</strong> Subscriptions, Chapter Drops, referral rewards — authors can monetize their audience directly through the platform.</li>
+    <li><strong>Book Intelligence:</strong> Upload any book &rarr; AI understands characters, plot, themes, and mood. Competitors start from scripts or prompts &mdash; Semona's Dreams starts from <em>the actual book</em>.</li>
+    <li><strong>Creative Control:</strong> Face-cast characters, choose from 8+ art styles in Animated Studio, set voice styles, explore What-If alternate storylines, generate Dream Posters. This is a director's chair, not a one-click generator.</li>
+    <li><strong>Community:</strong> Book clubs, friend connections, shared workspaces, collaborative adaptation, and a curated Site Library of free classics. No competitor has a social layer.</li>
+    <li><strong>Author Economy:</strong> Author Challenges, Chapter Drops, referral rewards ($10/referral + ambassador tier bonuses up to $100), and VIP tiers &mdash; authors can monetize their audience directly.</li>
+    <li><strong>Premium Brand:</strong> Dark luxury aesthetic with gold/platinum accents, PWA support, and an exclusive-club experience that positions us above commodity video tools.</li>
   </ul>
 </div>
 
 <div class="advantage">
-  <h3>💎 Differentiators That Matter</h3>
+  <h3>&#128142; Key Differentiators vs. Competitors</h3>
   <ul>
-    <li><strong>Saved Avatars:</strong> Create a character once, reuse across every project — build a persistent cast library.</li>
-    <li><strong>Paid Referrals:</strong> Users earn real cash ($10/referral + ambassador tier bonuses up to $100) — not just free months.</li>
-    <li><strong>VIP System:</strong> Premium access tiers with admin-controlled grants for loyal members and partners.</li>
-    <li><strong>Premium Brand:</strong> Dark luxury aesthetic with gold/platinum accents — this feels like an exclusive club, not a SaaS tool.</li>
+    <li><strong>vs. Focal ($20-$100/mo):</strong> Focal is script-first with no book intelligence. We process actual books, offer community features, and start free.</li>
+    <li><strong>vs. LTX Studio ($15-$125/mo):</strong> LTX is a filmmaker toolkit. We offer guided book-to-video pipelines, social features, and author monetization they can't match.</li>
+    <li><strong>vs. Runway ($15-$95/mo):</strong> Runway is a powerful generic tool. We provide an opinionated, story-first experience with persistent characters, branching narratives, and community.</li>
+    <li><strong>vs. Pika ($8-$76/mo):</strong> Pika focuses on short-form effects. We offer full narrative adaptation, book analysis, and an entire creator economy.</li>
+    <li><strong>vs. Synthesia ($18-$64/mo):</strong> Synthesia targets corporate training. We target creative storytellers with art styles, book clubs, and literary adaptation.</li>
   </ul>
 </div>
 
 <div class="footer">
-  <p>Semona's Dreams © 2026 · Confidential Competitive Analysis<br/>"Where Books Come Alive"</p>
+  <p>Semona's Dreams &copy; 2026 &middot; Confidential Competitive Analysis<br/>"Where Books Come Alive"</p>
 </div>
 
 </body></html>

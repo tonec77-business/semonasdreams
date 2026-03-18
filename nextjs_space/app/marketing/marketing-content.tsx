@@ -226,20 +226,23 @@ export function MarketingContent() {
                     <tr className="border-b border-white/10">
                       <th className="text-left p-4 text-platinum-400 font-medium">Feature</th>
                       <th className="p-4 text-gold-400 font-semibold">Semona&apos;s Dreams</th>
-                      <th className="p-4 text-platinum-400 font-medium">Lumen5</th>
-                      <th className="p-4 text-platinum-400 font-medium">Pictory</th>
-                      <th className="p-4 text-platinum-400 font-medium">Synthesia</th>
+                      <th className="p-4 text-platinum-400 font-medium">Focal</th>
+                      <th className="p-4 text-platinum-400 font-medium">LTX Studio</th>
+                      <th className="p-4 text-platinum-400 font-medium">Runway</th>
                     </tr>
                   </thead>
                   <tbody>
                     {[
                       { feature: 'Book-to-Video Pipeline', us: true, c1: false, c2: false, c3: false },
-                      { feature: 'AI Scene Analysis', us: true, c1: false, c2: 'partial', c3: false },
-                      { feature: 'Character Design System', us: true, c1: false, c2: false, c3: false },
-                      { feature: 'Multiple Art Styles', us: true, c1: 'partial', c2: false, c3: false },
-                      { feature: 'Author-Focused Features', us: true, c1: false, c2: false, c3: false },
-                      { feature: 'VIP/Community Tiers', us: true, c1: true, c2: true, c3: true },
-                      { feature: 'Starting Price', us: '$0/mo', c1: '$29/mo', c2: '$23/mo', c3: '$29/mo' },
+                      { feature: 'AI Scene Analysis & Chapter Breakdown', us: true, c1: false, c2: 'partial', c3: false },
+                      { feature: 'Character Face-Casting & Avatars', us: true, c1: false, c2: 'partial', c3: false },
+                      { feature: 'Animated Studio (Multi-Style)', us: true, c1: 'partial', c2: false, c3: false },
+                      { feature: 'What-If Branching Narratives', us: true, c1: false, c2: false, c3: false },
+                      { feature: 'Book Clubs & Community Layer', us: true, c1: false, c2: false, c3: false },
+                      { feature: 'Author Challenges & Economy', us: true, c1: false, c2: false, c3: false },
+                      { feature: 'Dream Posters & Visual Art', us: true, c1: false, c2: false, c3: false },
+                      { feature: 'Site Library (Free Classics)', us: true, c1: false, c2: false, c3: false },
+                      { feature: 'Starting Price', us: '$0/mo', c1: '$20/mo', c2: '$15/mo', c3: '$15/mo' },
                     ].map((row) => (
                       <tr key={row.feature} className="border-b border-white/5 hover:bg-white/[0.02] transition-colors">
                         <td className="p-4 text-white font-medium">{row.feature}</td>
@@ -267,20 +270,20 @@ export function MarketingContent() {
             <div className="grid md:grid-cols-3 gap-6">
               {[
                 {
-                  title: 'First-Mover Advantage',
-                  desc: 'No direct competitor offers end-to-end book-to-animated-video conversion. We own a blue ocean category.',
+                  title: 'Only Book-to-Cinema Platform',
+                  desc: 'No competitor combines book intelligence, face-casting, animated studios, and What-If branching into one end-to-end pipeline. Focal and LTX start from scripts — we start from the actual book.',
                   icon: Zap,
                   color: 'from-amber-500 to-orange-400',
                 },
                 {
-                  title: 'Creator-Centric Moat',
-                  desc: 'Deep integration with author workflows, chapter-based analysis, and book DNA features create high switching costs.',
+                  title: 'Creator Economy Built In',
+                  desc: 'Author Challenges, Dream Posters, Chapter Drops, referral rewards, and VIP tiers — a full author monetization ecosystem that Runway, Focal, and LTX simply don\'t offer.',
                   icon: Users,
                   color: 'from-blue-500 to-indigo-400',
                 },
                 {
                   title: 'Community Flywheel',
-                  desc: 'Book clubs, author challenges, and social sharing create organic growth loops competitors can\'t replicate overnight.',
+                  desc: 'Book clubs, friend connections, collaborative workspaces, and a curated Site Library create organic growth loops no video tool competitor can replicate.',
                   icon: TrendingUp,
                   color: 'from-emerald-500 to-teal-400',
                 },
