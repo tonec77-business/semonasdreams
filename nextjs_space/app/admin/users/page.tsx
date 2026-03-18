@@ -43,7 +43,21 @@ interface Invite {
   redeemedAt: string | null;
 }
 
-type Tab = 'users' | 'invites' | 'files';
+type Tab = 'users' | 'invites' | 'files' | 'issues';
+
+interface IssueReport {
+  id: string;
+  userId: string;
+  category: string;
+  subject: string;
+  description: string;
+  pageUrl: string | null;
+  status: string;
+  adminNotes: string | null;
+  createdAt: string;
+  updatedAt: string;
+  user: { id: string; name: string | null; email: string; subscriptionPlan: string };
+}
 
 interface SiteFile {
   id: string;
@@ -120,6 +134,14 @@ export default function AdminUsersPage() {
   const [inviteSuccess, setInviteSuccess] = useState('');
   const [inviteError, setInviteError] = useState('');
 
+  // Issues state
+  const [issues, setIssues] = useState<IssueReport[]>([]);
+  const [issuesLoading, setIssuesLoading] = useState(false);
+  const [issueFilter, setIssueFilter] = useState('all');
+  const [expandedIssue, setExpandedIssue] = useState<string | null>(null);
+  const [editingNotes, setEditingNotes] = useState<string | null>(null);
+  const [notesValue, setNotesValue] = useState('');
+
   useEffect(() => {
     if (status === 'loading') return;
     if (!session || (session.user as { role?: string })?.role !== 'admin') {
@@ -178,6 +200,69 @@ export default function AdminUsersPage() {
   useEffect(() => {
     if (tab === 'invites' && session) fetchInvites();
   }, [tab, fetchInvites, session]);
+
+  // Fetch issues
+  const fetchIssues = useCallback(async () => {
+    try {
+      setIssuesLoading(true);
+      const res = await fetch('/api/admin/issues');
+      if (res.ok) {
+        const data = await res.json();
+        setIssues(data);
+      }
+    } catch (error) {
+      console.error('Error fetching issues:', error);
+    } finally {
+      setIssuesLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (tab === 'issues' && session) fetchIssues();
+  }, [tab, fetchIssues, session]);
+
+  const updateIssueStatus = async (id: string, newStatus: string) => {
+    try {
+      const res = await fetch(`/api/admin/issues/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ status: newStatus }),
+      });
+      if (res.ok) {
+        setIssues(prev => prev.map(i => i.id === id ? { ...i, status: newStatus } : i));
+      }
+    } catch (error) {
+      console.error('Error updating issue:', error);
+    }
+  };
+
+  const saveAdminNotes = async (id: string) => {
+    try {
+      const res = await fetch(`/api/admin/issues/${id}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ adminNotes: notesValue }),
+      });
+      if (res.ok) {
+        setIssues(prev => prev.map(i => i.id === id ? { ...i, adminNotes: notesValue } : i));
+        setEditingNotes(null);
+      }
+    } catch (error) {
+      console.error('Error saving notes:', error);
+    }
+  };
+
+  const deleteIssue = async (id: string) => {
+    if (!confirm('Delete this report permanently?')) return;
+    try {
+      const res = await fetch(`/api/admin/issues/${id}`, { method: 'DELETE' });
+      if (res.ok) {
+        setIssues(prev => prev.filter(i => i.id !== id));
+      }
+    } catch (error) {
+      console.error('Error deleting issue:', error);
+    }
+  };
 
   // Open edit modal
   const openEdit = (user: UserRecord) => {
@@ -310,6 +395,22 @@ export default function AdminUsersPage() {
           >
             <FileText className="w-4 h-4" />
             Site Files
+          </button>
+          <button
+            onClick={() => setTab('issues')}
+            className={`px-5 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-all ${
+              tab === 'issues'
+                ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-black'
+                : 'bg-white/5 text-white/60 border border-white/10 hover:border-amber-500/30'
+            }`}
+          >
+            <AlertTriangle className="w-4 h-4" />
+            Issue Reports
+            {issues.filter(i => i.status === 'open').length > 0 && (
+              <span className="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-red-500 text-white font-bold">
+                {issues.filter(i => i.status === 'open').length}
+              </span>
+            )}
           </button>
         </div>
 
@@ -953,6 +1054,178 @@ export default function AdminUsersPage() {
                 <span className="text-white/80 font-medium">6 documents</span> — Market analysis, legal documents, IP filings, and brand assets. All PDFs are downloadable.
               </p>
             </div>
+          </div>
+        )}
+
+        {/* ═══════════ ISSUES TAB ═══════════ */}
+        {tab === 'issues' && (
+          <div>
+            {/* Filter bar */}
+            <div className="flex items-center gap-3 mb-6 flex-wrap">
+              {['all', 'open', 'in-progress', 'resolved', 'closed'].map(f => (
+                <button
+                  key={f}
+                  onClick={() => setIssueFilter(f)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all capitalize ${
+                    issueFilter === f
+                      ? 'bg-amber-500/20 text-amber-400 border border-amber-500/30'
+                      : 'bg-white/5 text-white/60 border border-white/10 hover:border-white/20'
+                  }`}
+                >
+                  {f}
+                  {f !== 'all' && (
+                    <span className="ml-1 opacity-60">
+                      ({issues.filter(i => i.status === f).length})
+                    </span>
+                  )}
+                </button>
+              ))}
+              <button
+                onClick={fetchIssues}
+                className="ml-auto px-3 py-1.5 rounded-lg text-xs bg-white/5 text-white/60 border border-white/10 hover:border-amber-500/30 transition-all flex items-center gap-1"
+              >
+                <RefreshCw className={`w-3 h-3 ${issuesLoading ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+            </div>
+
+            {issuesLoading ? (
+              <div className="text-center py-12 text-white/40">Loading reports...</div>
+            ) : issues.filter(i => issueFilter === 'all' || i.status === issueFilter).length === 0 ? (
+              <div className="text-center py-12">
+                <AlertTriangle className="w-10 h-10 text-white/20 mx-auto mb-3" />
+                <p className="text-white/40 text-sm">No issue reports {issueFilter !== 'all' ? `with status "${issueFilter}"` : 'yet'}</p>
+              </div>
+            ) : (
+              <div className="space-y-3">
+                {issues
+                  .filter(i => issueFilter === 'all' || i.status === issueFilter)
+                  .map(issue => {
+                    const statusColors: Record<string, string> = {
+                      'open': 'bg-red-500/20 text-red-400 border-red-500/30',
+                      'in-progress': 'bg-amber-500/20 text-amber-400 border-amber-500/30',
+                      'resolved': 'bg-green-500/20 text-green-400 border-green-500/30',
+                      'closed': 'bg-white/10 text-white/40 border-white/10',
+                    };
+                    const catEmojis: Record<string, string> = {
+                      'bug': '🐛', 'feature': '💡', 'content': '📄', 'account': '👤', 'other': '📝',
+                    };
+                    const isExpanded = expandedIssue === issue.id;
+
+                    return (
+                      <div
+                        key={issue.id}
+                        className="bg-white/5 border border-white/10 rounded-xl overflow-hidden hover:border-amber-500/20 transition-all"
+                      >
+                        {/* Issue header row */}
+                        <button
+                          onClick={() => setExpandedIssue(isExpanded ? null : issue.id)}
+                          className="w-full flex items-center gap-3 p-4 text-left"
+                        >
+                          <span className="text-lg flex-shrink-0">{catEmojis[issue.category] || '📝'}</span>
+                          <div className="flex-1 min-w-0">
+                            <p className="text-white text-sm font-medium truncate">{issue.subject}</p>
+                            <p className="text-white/40 text-xs mt-0.5">
+                              {issue.user?.name || issue.user?.email} · {new Date(issue.createdAt).toLocaleDateString()}
+                            </p>
+                          </div>
+                          <span className={`px-2 py-0.5 rounded-full text-[10px] font-semibold border uppercase tracking-wider flex-shrink-0 ${statusColors[issue.status] || statusColors['open']}`}>
+                            {issue.status}
+                          </span>
+                          <ChevronDown className={`w-4 h-4 text-white/30 transition-transform flex-shrink-0 ${isExpanded ? 'rotate-180' : ''}`} />
+                        </button>
+
+                        {/* Expanded details */}
+                        {isExpanded && (
+                          <div className="px-4 pb-4 border-t border-white/5 pt-3 space-y-4">
+                            {/* User info */}
+                            <div className="flex items-center gap-4 text-xs text-white/50">
+                              <span>📧 {issue.user?.email}</span>
+                              <span className="px-1.5 py-0.5 rounded bg-white/10 capitalize">{issue.user?.subscriptionPlan}</span>
+                              {issue.pageUrl && <span className="truncate">🔗 {issue.pageUrl}</span>}
+                            </div>
+
+                            {/* Description */}
+                            <div className="bg-black/30 rounded-lg p-3">
+                              <p className="text-white/70 text-sm whitespace-pre-wrap leading-relaxed">{issue.description}</p>
+                            </div>
+
+                            {/* Status actions */}
+                            <div className="flex items-center gap-2">
+                              <span className="text-white/40 text-xs mr-1">Set status:</span>
+                              {['open', 'in-progress', 'resolved', 'closed'].map(s => (
+                                <button
+                                  key={s}
+                                  onClick={() => updateIssueStatus(issue.id, s)}
+                                  className={`px-2.5 py-1 rounded-lg text-xs capitalize transition-all ${
+                                    issue.status === s
+                                      ? statusColors[s]
+                                      : 'bg-white/5 text-white/40 hover:bg-white/10'
+                                  }`}
+                                >
+                                  {s}
+                                </button>
+                              ))}
+                            </div>
+
+                            {/* Admin notes */}
+                            <div>
+                              <div className="flex items-center justify-between mb-1.5">
+                                <span className="text-white/50 text-xs font-medium">Admin Notes</span>
+                                {editingNotes !== issue.id && (
+                                  <button
+                                    onClick={() => { setEditingNotes(issue.id); setNotesValue(issue.adminNotes || ''); }}
+                                    className="text-amber-400/60 hover:text-amber-400 text-xs flex items-center gap-1"
+                                  >
+                                    <Pencil className="w-3 h-3" /> Edit
+                                  </button>
+                                )}
+                              </div>
+                              {editingNotes === issue.id ? (
+                                <div className="space-y-2">
+                                  <textarea
+                                    value={notesValue}
+                                    onChange={e => setNotesValue(e.target.value)}
+                                    placeholder="Add internal notes about this issue..."
+                                    rows={3}
+                                    className="w-full px-3 py-2 rounded-lg bg-black/30 border border-white/10 text-white text-sm placeholder:text-white/20 focus:outline-none focus:border-amber-500/40 resize-none"
+                                  />
+                                  <div className="flex gap-2 justify-end">
+                                    <button
+                                      onClick={() => setEditingNotes(null)}
+                                      className="px-3 py-1.5 rounded-lg text-xs bg-white/5 text-white/50 hover:text-white"
+                                    >
+                                      Cancel
+                                    </button>
+                                    <button
+                                      onClick={() => saveAdminNotes(issue.id)}
+                                      className="px-3 py-1.5 rounded-lg text-xs bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 font-medium"
+                                    >
+                                      Save Notes
+                                    </button>
+                                  </div>
+                                </div>
+                              ) : (
+                                <p className="text-white/30 text-xs italic">{issue.adminNotes || 'No notes yet'}</p>
+                              )}
+                            </div>
+
+                            {/* Delete */}
+                            <div className="flex justify-end pt-2 border-t border-white/5">
+                              <button
+                                onClick={() => deleteIssue(issue.id)}
+                                className="text-red-400/50 hover:text-red-400 text-xs flex items-center gap-1"
+                              >
+                                <Trash2 className="w-3 h-3" /> Delete Report
+                              </button>
+                            </div>
+                          </div>
+                        )}
+                      </div>
+                    );
+                  })}
+              </div>
+            )}
           </div>
         )}
       </main>

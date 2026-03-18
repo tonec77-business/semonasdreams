@@ -1,6 +1,6 @@
 "use client";
 import { useState } from 'react';
-import { HelpCircle, X, BookOpen, Film, Sparkles, Upload, Mic, Users, GitBranch, Layers, Crown, ChevronRight, Palette, Bell } from 'lucide-react';
+import { HelpCircle, X, BookOpen, Film, Sparkles, Upload, Mic, Users, GitBranch, Layers, Crown, ChevronRight, Palette, Bell, AlertTriangle, Send, CheckCircle, Loader2 } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
 
@@ -47,10 +47,68 @@ const guideCategories = [
   },
 ];
 
+const ISSUE_CATEGORIES = [
+  { id: 'bug', label: 'Bug / Error', emoji: '🐛' },
+  { id: 'feature', label: 'Feature Request', emoji: '💡' },
+  { id: 'content', label: 'Content Issue', emoji: '📄' },
+  { id: 'account', label: 'Account / Billing', emoji: '👤' },
+  { id: 'other', label: 'Other', emoji: '📝' },
+];
+
 export function HelpGuide() {
   const [isOpen, setIsOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState('getting-started');
   const [expandedStep, setExpandedStep] = useState<number | null>(null);
+  const [showReportForm, setShowReportForm] = useState(false);
+  const [reportCategory, setReportCategory] = useState('bug');
+  const [reportSubject, setReportSubject] = useState('');
+  const [reportDescription, setReportDescription] = useState('');
+  const [reportSubmitting, setReportSubmitting] = useState(false);
+  const [reportSuccess, setReportSuccess] = useState(false);
+  const [reportError, setReportError] = useState('');
+
+  const resetReportForm = () => {
+    setReportCategory('bug');
+    setReportSubject('');
+    setReportDescription('');
+    setReportError('');
+    setReportSuccess(false);
+  };
+
+  const handleSubmitReport = async () => {
+    if (!reportSubject.trim() || !reportDescription.trim()) {
+      setReportError('Please fill in both subject and description.');
+      return;
+    }
+    setReportSubmitting(true);
+    setReportError('');
+    try {
+      const pageUrl = typeof window !== 'undefined' ? window.location.href : '';
+      const res = await fetch('/api/issues', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          category: reportCategory,
+          subject: reportSubject.trim(),
+          description: reportDescription.trim(),
+          pageUrl,
+        }),
+      });
+      if (!res.ok) {
+        const data = await res.json();
+        throw new Error(data.error || 'Failed to submit');
+      }
+      setReportSuccess(true);
+      setTimeout(() => {
+        setShowReportForm(false);
+        resetReportForm();
+      }, 2500);
+    } catch (err) {
+      setReportError(err instanceof Error ? err.message : 'Something went wrong');
+    } finally {
+      setReportSubmitting(false);
+    }
+  };
 
   const category = guideCategories.find(c => c.id === activeCategory)!;
 
@@ -194,6 +252,127 @@ export function HelpGuide() {
                     </a>
                   ))}
                 </div>
+              </div>
+
+              {/* Report Issue Section */}
+              <div className="p-5 border-t border-white/5">
+                <AnimatePresence mode="wait">
+                  {!showReportForm ? (
+                    <motion.button
+                      key="report-btn"
+                      initial={{ opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={{ opacity: 0 }}
+                      onClick={() => { setShowReportForm(true); resetReportForm(); }}
+                      className="w-full flex items-center gap-3 px-4 py-3 rounded-xl bg-red-500/10 hover:bg-red-500/15 border border-red-500/20 hover:border-red-500/30 transition-all group"
+                    >
+                      <AlertTriangle className="w-5 h-5 text-red-400 group-hover:text-red-300" />
+                      <div className="text-left flex-1">
+                        <p className="text-sm font-medium text-red-300">Report an Issue</p>
+                        <p className="text-xs text-platinum-500">Let us know if something isn&apos;t working</p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-platinum-500" />
+                    </motion.button>
+                  ) : (
+                    <motion.div
+                      key="report-form"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                      className="space-y-4"
+                    >
+                      <div className="flex items-center justify-between">
+                        <h4 className="text-white font-semibold text-sm flex items-center gap-2">
+                          <AlertTriangle className="w-4 h-4 text-red-400" />
+                          Report an Issue
+                        </h4>
+                        <button
+                          onClick={() => { setShowReportForm(false); resetReportForm(); }}
+                          className="text-platinum-500 hover:text-white p-1 rounded transition"
+                        >
+                          <X className="w-4 h-4" />
+                        </button>
+                      </div>
+
+                      {reportSuccess ? (
+                        <motion.div
+                          initial={{ scale: 0.95, opacity: 0 }}
+                          animate={{ scale: 1, opacity: 1 }}
+                          className="text-center py-6"
+                        >
+                          <CheckCircle className="w-12 h-12 text-green-400 mx-auto mb-3" />
+                          <p className="text-white font-medium">Report Submitted!</p>
+                          <p className="text-platinum-400 text-xs mt-1">We&apos;ll look into this as soon as possible.</p>
+                        </motion.div>
+                      ) : (
+                        <>
+                          {/* Category */}
+                          <div>
+                            <label className="text-platinum-400 text-xs block mb-1.5">Category</label>
+                            <div className="flex flex-wrap gap-1.5">
+                              {ISSUE_CATEGORIES.map(cat => (
+                                <button
+                                  key={cat.id}
+                                  onClick={() => setReportCategory(cat.id)}
+                                  className={`px-2.5 py-1.5 rounded-lg text-xs transition-all ${
+                                    reportCategory === cat.id
+                                      ? 'bg-gold-400/15 text-gold-400 border border-gold-400/30'
+                                      : 'bg-white/5 text-platinum-400 border border-white/5 hover:bg-white/10'
+                                  }`}
+                                >
+                                  {cat.emoji} {cat.label}
+                                </button>
+                              ))}
+                            </div>
+                          </div>
+
+                          {/* Subject */}
+                          <div>
+                            <label className="text-platinum-400 text-xs block mb-1.5">Subject</label>
+                            <input
+                              type="text"
+                              value={reportSubject}
+                              onChange={e => setReportSubject(e.target.value)}
+                              placeholder="Brief summary of the issue..."
+                              maxLength={200}
+                              className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white text-sm placeholder:text-platinum-600 focus:outline-none focus:border-gold-400/40 transition"
+                            />
+                          </div>
+
+                          {/* Description */}
+                          <div>
+                            <label className="text-platinum-400 text-xs block mb-1.5">Description</label>
+                            <textarea
+                              value={reportDescription}
+                              onChange={e => setReportDescription(e.target.value)}
+                              placeholder="Describe what happened, what you expected, and any steps to reproduce..."
+                              maxLength={5000}
+                              rows={4}
+                              className="w-full px-3 py-2 rounded-lg bg-white/5 border border-white/10 text-white text-sm placeholder:text-platinum-600 focus:outline-none focus:border-gold-400/40 transition resize-none"
+                            />
+                          </div>
+
+                          {reportError && (
+                            <p className="text-red-400 text-xs">{reportError}</p>
+                          )}
+
+                          <button
+                            onClick={handleSubmitReport}
+                            disabled={reportSubmitting}
+                            className="w-full flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold-500 to-gold-400 text-black font-semibold text-sm hover:from-gold-400 hover:to-gold-300 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                          >
+                            {reportSubmitting ? (
+                              <Loader2 className="w-4 h-4 animate-spin" />
+                            ) : (
+                              <Send className="w-4 h-4" />
+                            )}
+                            {reportSubmitting ? 'Submitting...' : 'Submit Report'}
+                          </button>
+                        </>
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             </motion.div>
           </>
