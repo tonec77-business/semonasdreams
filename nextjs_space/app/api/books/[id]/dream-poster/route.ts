@@ -3,6 +3,8 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
 import { userCanAccessBook } from '@/lib/book-access';
+import { PutObjectCommand } from '@aws-sdk/client-s3';
+import { createS3Client, getBucketConfig } from '@/lib/aws-config';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,32 +49,66 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         model: 'gpt-4.1-mini',
         messages: [{ role: 'user', content: posterPrompt }],
         modalities: ['image'],
-        image_config: { size: '1024x1536' },
       }),
     });
 
     if (!llmRes.ok) {
-      console.error('LLM image gen failed:', await llmRes.text());
+      const errText = await llmRes.text();
+      console.error('LLM image gen failed:', errText);
       return NextResponse.json({ error: 'Failed to generate poster' }, { status: 500 });
     }
 
     const llmData = await llmRes.json();
     
-    // Extract image URL from response
+    // Extract image from response
     let posterUrl = '';
     const choice = llmData.choices?.[0];
-    if (choice?.message?.content) {
-      // Check for markdown image pattern
+    
+    // Check for images array (primary format from RouteLLM)
+    if (choice?.message?.images && Array.isArray(choice.message.images)) {
+      for (const img of choice.message.images) {
+        const url = img?.image_url?.url || img?.url || '';
+        if (url) {
+          // If it's a base64 data URL, upload to S3
+          if (url.startsWith('data:image/')) {
+            const matches = url.match(/^data:image\/(\w+);base64,(.+)$/);
+            if (matches) {
+              const ext = matches[1] === 'jpeg' ? 'jpg' : matches[1];
+              const base64Data = matches[2];
+              const buffer = Buffer.from(base64Data, 'base64');
+              const { bucketName, folderPrefix } = getBucketConfig();
+              const s3Key = `${folderPrefix}public/uploads/posters/${book.id}-${Date.now()}.${ext}`;
+              const s3Client = createS3Client();
+              await s3Client.send(new PutObjectCommand({
+                Bucket: bucketName,
+                Key: s3Key,
+                Body: buffer,
+                ContentType: `image/${matches[1]}`,
+                ContentDisposition: 'attachment',
+              }));
+              const region = process.env.AWS_REGION || 'us-east-1';
+              posterUrl = 'https://' + bucketName + '.s3.' + region + '.amazonaws.com/' + s3Key;
+            }
+          } else {
+            posterUrl = url;
+          }
+          if (posterUrl) break;
+        }
+      }
+    }
+    
+    // Fallback: check content for markdown/URL patterns
+    if (!posterUrl && choice?.message?.content) {
       const imgMatch = choice.message.content.match(/!\[.*?\]\((https?:\/\/[^)]+)\)/);
       if (imgMatch) {
         posterUrl = imgMatch[1];
       } else {
-        // Check for direct URL
         const urlMatch = choice.message.content.match(/(https?:\/\/\S+\.(?:png|jpg|jpeg|webp)\S*)/i);
         if (urlMatch) posterUrl = urlMatch[1];
       }
     }
-    // Also check for image in content parts
+    
+    // Fallback: check content_parts
     if (!posterUrl && choice?.message?.content_parts) {
       for (const part of choice.message.content_parts) {
         if (part.type === 'image_url' || part.image_url) {
@@ -83,6 +119,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     }
 
     if (!posterUrl) {
+      console.error('No poster URL extracted. Response keys:', JSON.stringify(Object.keys(choice?.message || {})));
       return NextResponse.json({ error: 'No poster image generated' }, { status: 500 });
     }
 
