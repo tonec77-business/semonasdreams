@@ -25,6 +25,12 @@ export const COST_RATES = {
     model: 'ffmpeg-api',
     costPerVideo: 0, // Included
   },
+
+  // Luma AI motion video
+  luma_motion_video: {
+    model: 'ray-flash-2',
+    costPerClip: 24, // ~$0.24 per 5-sec clip
+  },
 };
 
 // Credit pricing (what users pay)
@@ -39,7 +45,7 @@ export const CREDIT_PRICING = {
 export interface UsageLogParams {
   userId: string;
   projectId?: string;
-  operationType: 'scene_analysis' | 'image_generation' | 'tts' | 'video_assembly';
+  operationType: 'scene_analysis' | 'image_generation' | 'tts' | 'video_assembly' | 'luma_motion_video';
   model?: string;
   inputTokens?: number;
   outputTokens?: number;
@@ -84,6 +90,9 @@ export async function logUsage(params: UsageLogParams) {
     case 'video_assembly':
       estimatedCost = 0; // Included in Abacus
       break;
+    case 'luma_motion_video':
+      estimatedCost = 24; // ~$0.24 per 5-sec clip (Ray Flash 2)
+      break;
   }
 
   const record = await prisma.usageRecord.create({
@@ -91,7 +100,7 @@ export async function logUsage(params: UsageLogParams) {
       userId,
       projectId,
       operationType,
-      model: model || COST_RATES[operationType]?.model || 'unknown',
+      model: model || (COST_RATES as Record<string, { model?: string }>)[operationType]?.model || 'unknown',
       inputTokens,
       outputTokens,
       imageCount,
@@ -177,6 +186,7 @@ export async function getProjectCostBreakdown(projectId: string) {
     imageGeneration: { count: 0, images: 0, costCents: 0 },
     tts: { count: 0, durationSeconds: 0, costCents: 0 },
     videoAssembly: { count: 0, costCents: 0 },
+    lumaMotionVideo: { count: 0, costCents: 0 },
     totalCostCents: 0,
   };
 
@@ -201,6 +211,10 @@ export async function getProjectCostBreakdown(projectId: string) {
       case 'video_assembly':
         breakdown.videoAssembly.count++;
         breakdown.videoAssembly.costCents += record.estimatedCost;
+        break;
+      case 'luma_motion_video':
+        breakdown.lumaMotionVideo.count++;
+        breakdown.lumaMotionVideo.costCents += record.estimatedCost;
         break;
     }
   }

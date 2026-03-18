@@ -7,6 +7,7 @@ import { edgeTtsToBuffer, EDGE_TTS_OUTPUT_FORMAT } from '@/lib/edge-tts';
 import { getVoiceById } from '@/lib/voices';
 import { getAestheticEngine } from '@/lib/aesthetic-engines';
 import { logUsage } from '@/lib/usage-tracking';
+import { generateMotionVideo } from '@/lib/luma';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
@@ -62,7 +63,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const access = await getUserAccess(userId);
   const isVIP = access.isVIP || access.isAdmin;
   const isPaidUser = access.isPaidUser;
-  const videoQuality = isPaidUser ? 'cinematic' : 'slideshow';
+  const isStudioTier = access.isStudioTier;
+  const videoQuality = isStudioTier ? 'motion' : isPaidUser ? 'cinematic' : 'slideshow';
 
   const project = await prisma.project.findFirst({
     where: { id: params.id, userId },
@@ -105,7 +107,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         // ========== STEP 1: ANALYZE SCENES ==========
         await sendEvent(controller, { 
           step: 'analyze', 
-          message: `Analyzing chapter into scenes... (${isPaidUser ? 'Cinematic' : 'Standard'} quality)`, 
+          message: `Analyzing chapter into scenes... (${isStudioTier ? 'AI Motion' : isPaidUser ? 'Cinematic' : 'Standard'} quality)`, 
           progress: 5,
           videoQuality,
         });
@@ -309,53 +311,143 @@ Respond ONLY with valid JSON array:
         await sendEvent(controller, { step: 'audio', message: 'All narration generated', progress: 75 });
 
         // ========== STEP 4: ASSEMBLE VIDEO ==========
-        await sendEvent(controller, { step: 'video', message: 'Assembling final video...', progress: 80 });
+        await sendEvent(controller, { step: 'video', message: isStudioTier ? 'Generating AI motion video clips...' : 'Assembling final video...', progress: 76 });
 
         const finalScenes = await prisma.scene.findMany({ where: { projectId: params.id }, orderBy: { orderIndex: 'asc' } });
         const validScenes = finalScenes.filter((s) => s.imageUrl);
 
         if (validScenes.length === 0) throw new Error('No valid scenes for video');
 
-        // Build FFmpeg command - CINEMATIC (Ken Burns) for paid, SLIDESHOW for free
         const inputFiles: Record<string, string> = {};
         const pacingDuration: Record<string, number> = { slow: 12, balanced: 8, fast: 5 };
         const duration = pacingDuration[project.pacing] || 8; // seconds per scene
         const fps = 24;
-        const frames = duration * fps; // 192 frames per scene
+        const frames = duration * fps;
         const inputParts: string[] = [];
         const filterParts: string[] = [];
         const n = validScenes.length;
 
-        // Ken Burns effect variations for CINEMATIC motion (PAID users only)
+        // Ken Burns effect variations for CINEMATIC motion (PAID non-studio users)
         const kenBurnsEffects = [
-          // Slow zoom in from center
           `zoompan=z='min(zoom+0.001,1.3)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=1280x720:fps=${fps}`,
-          // Slow zoom out from center
           `zoompan=z='if(lte(zoom,1.0),1.3,max(1.001,zoom-0.001))':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=1280x720:fps=${fps}`,
-          // Pan left to right with slight zoom
           `zoompan=z='min(zoom+0.0005,1.15)':x='if(lte(on,1),0,min(x+2,iw-iw/zoom))':y='ih/2-(ih/zoom/2)':d=${frames}:s=1280x720:fps=${fps}`,
-          // Pan right to left with slight zoom  
           `zoompan=z='min(zoom+0.0005,1.15)':x='if(lte(on,1),iw-iw/zoom,max(x-2,0))':y='ih/2-(ih/zoom/2)':d=${frames}:s=1280x720:fps=${fps}`,
-          // Zoom in on upper portion (dramatic reveal)
           `zoompan=z='min(zoom+0.0012,1.35)':x='iw/2-(iw/zoom/2)':y='if(lte(on,1),ih/4,min(y+0.5,ih/2-ih/zoom/2))':d=${frames}:s=1280x720:fps=${fps}`,
-          // Diagonal pan (top-left to center) with zoom
           `zoompan=z='min(zoom+0.0008,1.25)':x='if(lte(on,1),0,min(x+1.5,iw/2-iw/zoom/2))':y='if(lte(on,1),0,min(y+0.8,ih/2-ih/zoom/2))':d=${frames}:s=1280x720:fps=${fps}`,
         ];
 
-        // Collect scenes that have audio (public URLs, not data: URIs)
+        // Collect scenes that have audio
         const scenesWithAudio = validScenes.filter(s => s.audioUrl && !s.audioUrl.startsWith('data:'));
         const hasAnyAudio = scenesWithAudio.length > 0;
-        const allHaveAudio = scenesWithAudio.length === n;
-        
-        console.log(`[Video Assembly] ${scenesWithAudio.length}/${n} scenes have audio. isPaidUser=${isPaidUser}, isVIP=${isVIP}, videoQuality=${videoQuality}`);
 
-        // Images first (in_1 .. in_N)
+        console.log(`[Video Assembly] ${scenesWithAudio.length}/${n} scenes have audio. isPaidUser=${isPaidUser}, isStudioTier=${isStudioTier}, videoQuality=${videoQuality}`);
+
+        // ---- STUDIO TIER: Generate Luma AI motion videos per scene ----
+        // Track which scenes got Luma clips vs fallback to Ken Burns
+        const lumaClipUrls: (string | null)[] = new Array(n).fill(null);
+
+        if (isStudioTier && process.env.LUMA_API_KEY) {
+          await sendEvent(controller, { step: 'video', message: `Generating AI motion clips for ${n} scenes...`, progress: 77 });
+
+          // Build cinematic motion prompts from scene descriptions
+          const lumaMotionPrompts = [
+            'Slow cinematic camera push forward with subtle parallax depth',
+            'Gentle camera drift to the right with atmospheric particle movement',
+            'Slow dramatic zoom revealing scene details with soft lighting shift',
+            'Smooth camera pan across the scene with cinematic depth of field',
+            'Ethereal slow motion with gentle wind and ambient movement',
+            'Slow dolly shot with soft focus transition and volumetric lighting',
+          ];
+
+          let lumaCompleted = 0;
+          const lumaTasks = validScenes.map((scene, i) => async () => {
+            try {
+              // Build a contextual prompt from the scene description + cinematic motion
+              const sceneDesc = (scene.description || '').slice(0, 120);
+              const motionStyle = lumaMotionPrompts[i % lumaMotionPrompts.length];
+              const prompt = `${motionStyle}. Scene: ${sceneDesc}`;
+
+              console.log(`[Luma] Starting scene ${i + 1}/${n}: "${prompt.slice(0, 80)}..."`);
+
+              const videoUrl = await generateMotionVideo({
+                imageUrl: scene.imageUrl!,
+                prompt,
+                aspectRatio: '16:9',
+                maxWaitMs: 240000, // 4 min per clip
+                onProgress: (state, elapsed) => {
+                  if (elapsed % 9000 < 3000) { // Update every ~9s
+                    sendEvent(controller, {
+                      step: 'video',
+                      message: `AI motion scene ${i + 1}: ${state}... (${Math.round(elapsed / 1000)}s)`,
+                      progress: 77 + Math.round((lumaCompleted / n) * 10),
+                    });
+                  }
+                },
+              });
+
+              lumaClipUrls[i] = videoUrl;
+              lumaCompleted++;
+              console.log(`[Luma] Scene ${i + 1} done (${lumaCompleted}/${n})`);
+
+              // Log Luma usage per clip
+              logUsage({
+                userId,
+                projectId: params.id,
+                operationType: 'luma_motion_video',
+                model: 'ray-flash-2',
+                metadata: { sceneIndex: i, promptLength: prompt.length },
+              }).catch(() => {});
+
+              sendEvent(controller, {
+                step: 'video',
+                message: `AI motion clip ${lumaCompleted}/${n} ready`,
+                progress: 77 + Math.round((lumaCompleted / n) * 10),
+              });
+            } catch (lumaErr) {
+              console.error(`[Luma] Scene ${i + 1} failed, will use Ken Burns fallback:`, lumaErr);
+              lumaClipUrls[i] = null; // Fallback to Ken Burns for this scene
+              lumaCompleted++;
+              sendEvent(controller, {
+                step: 'video',
+                message: `Scene ${i + 1} AI motion failed, using cinematic fallback...`,
+                progress: 77 + Math.round((lumaCompleted / n) * 10),
+              });
+            }
+          });
+
+          // Run Luma generations with concurrency of 2 to be kind to the API
+          await parallelLimit(lumaTasks, 2);
+
+          const lumaSuccessCount = lumaClipUrls.filter(Boolean).length;
+          console.log(`[Luma] ${lumaSuccessCount}/${n} clips generated successfully`);
+          await sendEvent(controller, {
+            step: 'video',
+            message: `${lumaSuccessCount}/${n} AI motion clips ready. Assembling final video...`,
+            progress: 88,
+          });
+        }
+
+        // ---- BUILD FFMPEG COMMAND ----
+        // For each scene, use either Luma clip (video), Ken Burns (image), or slideshow (image)
+        const hasLumaClips = lumaClipUrls.some(Boolean);
+
         for (let i = 0; i < n; i++) {
-          const imgKey = `in_${i + 1}`;
-          inputFiles[imgKey] = validScenes[i].imageUrl!;
-          
-          if (isPaidUser) {
-            // CINEMATIC: Ken Burns effects with pan & zoom
+          const lumaUrl = lumaClipUrls[i];
+
+          if (lumaUrl) {
+            // LUMA AI MOTION: Use the generated video clip directly
+            const vidKey = `in_${i + 1}`;
+            inputFiles[vidKey] = lumaUrl;
+            inputParts.push(`-i {{${vidKey}}}`);
+            // Luma clips are ~5s, scale to target resolution, trim to desired duration, add fades
+            filterParts.push(
+              `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},trim=0:${duration},setpts=PTS-STARTPTS,fade=t=in:st=0:d=0.5,fade=t=out:st=${duration - 0.5}:d=0.5[v${i}]`
+            );
+          } else if (isPaidUser) {
+            // CINEMATIC KEN BURNS fallback (paid users / studio fallback)
+            const imgKey = `in_${i + 1}`;
+            inputFiles[imgKey] = validScenes[i].imageUrl!;
             inputParts.push(`-i {{${imgKey}}}`);
             const kbEffect = kenBurnsEffects[i % kenBurnsEffects.length];
             filterParts.push(
@@ -363,6 +455,8 @@ Respond ONLY with valid JSON array:
             );
           } else {
             // SLIDESHOW: Static images with fade transitions (FREE users)
+            const imgKey = `in_${i + 1}`;
+            inputFiles[imgKey] = validScenes[i].imageUrl!;
             inputParts.push(`-loop 1 -t ${duration} -i {{${imgKey}}}`);
             filterParts.push(
               `[${i}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fade=t=in:st=0:d=1,fade=t=out:st=${duration - 1}:d=1[v${i}]`
@@ -370,8 +464,7 @@ Respond ONLY with valid JSON array:
           }
         }
 
-        // Audio inputs (in_a1 .. in_aN) appended after images
-        // Include audio if ANY scene has audio; generate silence for scenes missing audio
+        // Audio inputs appended after video/image inputs
         if (hasAnyAudio) {
           for (let i = 0; i < n; i++) {
             const scene = validScenes[i];
@@ -381,7 +474,6 @@ Respond ONLY with valid JSON array:
               inputFiles[audKey] = scene.audioUrl!;
               inputParts.push(`-i {{${audKey}}}`);
             } else {
-              // Generate silence via lavfi for scenes without audio
               inputParts.push(`-f lavfi -t ${duration} -i anullsrc=channel_layout=mono:sample_rate=24000`);
             }
           }
@@ -404,6 +496,8 @@ Respond ONLY with valid JSON array:
         }
 
         const ffmpegCommand = `${inputParts.join(' ')} -filter_complex "${filterComplex}" ${mapArgs} -pix_fmt yuv420p -r 24 -preset fast -crf 23 -movflags +faststart {{out_1}}`;
+
+        await sendEvent(controller, { step: 'video', message: 'Final video assembly in progress...', progress: hasLumaClips ? 90 : 80 });
 
         const ffmpegRes = await fetch(FFMPEG_CREATE_URL, {
           method: 'POST',
@@ -443,7 +537,8 @@ Respond ONLY with valid JSON array:
             throw new Error(statusData?.result?.error ?? 'Video assembly failed');
           }
 
-          await sendEvent(controller, { step: 'video', message: `Assembling video... (${Math.min(80 + Math.round((attempt / 60) * 15), 95)}%)`, progress: Math.min(80 + Math.round((attempt / 60) * 15), 95) });
+          const baseProgress = hasLumaClips ? 90 : 80;
+          await sendEvent(controller, { step: 'video', message: `Assembling video... (${Math.min(baseProgress + Math.round((attempt / 60) * (95 - baseProgress)), 95)}%)`, progress: Math.min(baseProgress + Math.round((attempt / 60) * (95 - baseProgress)), 95) });
         }
 
         if (!videoUrl) throw new Error('Video assembly timed out');
@@ -456,12 +551,13 @@ Respond ONLY with valid JSON array:
         });
 
         // Fire-and-forget video assembly usage log
+        const lumaSuccessCount = lumaClipUrls.filter(Boolean).length;
         logUsage({
           userId,
           projectId: params.id,
           operationType: 'video_assembly',
-          model: 'ffmpeg-api',
-          metadata: { sceneCount: validScenes.length, quality: videoQuality, hasAudio: scenesWithAudio.length > 0 },
+          model: hasLumaClips ? 'luma+ffmpeg' : 'ffmpeg-api',
+          metadata: { sceneCount: validScenes.length, quality: videoQuality, hasAudio: scenesWithAudio.length > 0, lumaClips: lumaSuccessCount },
         }).catch(() => {});
 
         // If the book doesn't have a master video yet, set this as the master
