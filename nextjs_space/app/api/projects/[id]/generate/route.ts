@@ -64,7 +64,9 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const isVIP = access.isVIP || access.isAdmin;
   const isPaidUser = access.isPaidUser;
   const isStudioTier = access.isStudioTier;
-  const videoQuality = isStudioTier ? 'motion' : isPaidUser ? 'cinematic' : 'slideshow';
+  // Luma AI motion video available to all paid users + VIP/admin
+  const useLuma = (isPaidUser || isVIP) && !!process.env.LUMA_API_KEY;
+  const videoQuality = useLuma ? 'motion' : isPaidUser ? 'cinematic' : 'slideshow';
 
   const project = await prisma.project.findFirst({
     where: { id: params.id, userId },
@@ -107,7 +109,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         // ========== STEP 1: ANALYZE SCENES ==========
         await sendEvent(controller, { 
           step: 'analyze', 
-          message: `Analyzing chapter into scenes... (${isStudioTier ? 'AI Motion' : isPaidUser ? 'Cinematic' : 'Standard'} quality)`, 
+          message: `Analyzing chapter into scenes... (${useLuma ? 'AI Motion' : isPaidUser ? 'Cinematic' : 'Standard'} quality)`, 
           progress: 5,
           videoQuality,
         });
@@ -311,7 +313,7 @@ Respond ONLY with valid JSON array:
         await sendEvent(controller, { step: 'audio', message: 'All narration generated', progress: 75 });
 
         // ========== STEP 4: ASSEMBLE VIDEO ==========
-        await sendEvent(controller, { step: 'video', message: isStudioTier ? 'Generating AI motion video clips...' : 'Assembling final video...', progress: 76 });
+        await sendEvent(controller, { step: 'video', message: useLuma ? 'Generating AI motion video clips...' : 'Assembling final video...', progress: 76 });
 
         const finalScenes = await prisma.scene.findMany({ where: { projectId: params.id }, orderBy: { orderIndex: 'asc' } });
         const validScenes = finalScenes.filter((s) => s.imageUrl);
@@ -341,13 +343,13 @@ Respond ONLY with valid JSON array:
         const scenesWithAudio = validScenes.filter(s => s.audioUrl && !s.audioUrl.startsWith('data:'));
         const hasAnyAudio = scenesWithAudio.length > 0;
 
-        console.log(`[Video Assembly] ${scenesWithAudio.length}/${n} scenes have audio. isPaidUser=${isPaidUser}, isStudioTier=${isStudioTier}, videoQuality=${videoQuality}`);
+        console.log(`[Video Assembly] ${scenesWithAudio.length}/${n} scenes have audio. isPaidUser=${isPaidUser}, useLuma=${useLuma}, videoQuality=${videoQuality}`);
 
-        // ---- STUDIO TIER: Generate Luma AI motion videos per scene ----
+        // ---- LUMA AI: Generate motion videos per scene (paid users + VIP/admin) ----
         // Track which scenes got Luma clips vs fallback to Ken Burns
         const lumaClipUrls: (string | null)[] = new Array(n).fill(null);
 
-        if (isStudioTier && process.env.LUMA_API_KEY) {
+        if (useLuma) {
           await sendEvent(controller, { step: 'video', message: `Generating AI motion clips for ${n} scenes...`, progress: 77 });
 
           // Build cinematic motion prompts from scene descriptions
