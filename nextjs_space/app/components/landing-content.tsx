@@ -397,6 +397,8 @@ export function LandingContent() {
             <div className="flex items-center gap-6">
               <a href="#how-it-works" className="text-xs tracking-wide uppercase font-formal font-medium text-platinum-500 hover:text-white transition-colors">How It Works</a>
               <a href="#features" className="text-xs tracking-wide uppercase font-formal font-medium text-platinum-500 hover:text-white transition-colors">Features</a>
+              <a href="/terms" className="text-xs tracking-wide uppercase font-formal font-medium text-platinum-500 hover:text-white transition-colors">Terms</a>
+              <a href="/privacy" className="text-xs tracking-wide uppercase font-formal font-medium text-platinum-500 hover:text-white transition-colors">Privacy</a>
             </div>
           </div>
           {/* Footer divider with centered hummingbird */}
