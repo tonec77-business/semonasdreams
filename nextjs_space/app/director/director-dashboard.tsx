@@ -30,6 +30,9 @@ import {
   RefreshCw,
   Bookmark,
   BookmarkCheck,
+  Camera,
+  Upload,
+  ImageIcon,
 } from 'lucide-react';
 import { Header } from '../components/header';
 import { CloudBackground } from '../components/cloud-background';
@@ -46,9 +49,12 @@ interface Character {
   defaultOutfit?: string;
   styleNotes?: string;
   referenceImageUrl?: string;
+  referenceImagePath?: string;
   baseImageUrl?: string;
   visualPrompt?: string;
   isLocked: boolean;
+  isUserFaceCast?: boolean;
+  faceCastDescription?: string;
 }
 
 interface Voice {
@@ -321,6 +327,82 @@ export default function DirectorDashboard() {
     setShowCharacterForm(true);
   };
 
+  // Face Cast Photo Upload
+  const [uploadingFaceCast, setUploadingFaceCast] = useState<string | null>(null);
+  const [faceCastPreview, setFaceCastPreview] = useState<string | null>(null);
+
+  const handleFaceCastUpload = async (characterId: string, file: File) => {
+    if (!file.type.startsWith('image/')) {
+      alert('Please upload an image file (JPG, PNG, WebP).');
+      return;
+    }
+    if (file.size > 10 * 1024 * 1024) {
+      alert('Image must be under 10 MB.');
+      return;
+    }
+
+    setUploadingFaceCast(characterId);
+    try {
+      // Step 1: Get presigned upload URL
+      const presignRes = await fetch(`/api/characters/${characterId}/face-cast`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fileName: file.name, contentType: file.type }),
+      });
+      if (!presignRes.ok) throw new Error('Failed to get upload URL');
+      const { uploadUrl, cloud_storage_path } = await presignRes.json();
+
+      // Step 2: Upload directly to S3
+      const headers: Record<string, string> = { 'Content-Type': file.type };
+      // Check if presigned URL has content-disposition in signed headers
+      try {
+        const urlObj = new URL(uploadUrl);
+        const signedHeaders = urlObj.searchParams.get('X-Amz-SignedHeaders') || '';
+        if (signedHeaders.includes('content-disposition')) {
+          headers['Content-Disposition'] = 'attachment';
+        }
+      } catch { /* ignore URL parse errors */ }
+
+      const uploadRes = await fetch(uploadUrl, {
+        method: 'PUT',
+        headers,
+        body: file,
+      });
+      if (!uploadRes.ok) throw new Error('Failed to upload image to storage');
+
+      // Step 3: Confirm upload & trigger AI analysis
+      const confirmRes = await fetch(`/api/characters/${characterId}/face-cast`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ cloud_storage_path }),
+      });
+      if (!confirmRes.ok) throw new Error('Failed to confirm upload');
+      const { character: updatedChar } = await confirmRes.json();
+
+      // Update local state
+      setCharacters(prev => prev.map(c => c.id === characterId ? { ...c, ...updatedChar } : c));
+      setFaceCastPreview(null);
+    } catch (error) {
+      console.error('Face cast upload failed:', error);
+      alert('Photo upload failed. Please try again.');
+    } finally {
+      setUploadingFaceCast(null);
+    }
+  };
+
+  const handleRemoveFaceCast = async (characterId: string) => {
+    if (!confirm('Remove this reference photo?')) return;
+    try {
+      const res = await fetch(`/api/characters/${characterId}/face-cast`, { method: 'DELETE' });
+      if (res.ok) {
+        const { character: updatedChar } = await res.json();
+        setCharacters(prev => prev.map(c => c.id === characterId ? { ...c, ...updatedChar } : c));
+      }
+    } catch (error) {
+      console.error('Failed to remove face cast:', error);
+    }
+  };
+
   if (status === 'loading' || loading) {
     return (
       <div className="min-h-screen bg-black flex items-center justify-center">
@@ -413,14 +495,19 @@ export default function DirectorDashboard() {
                   >
                     <div className="flex items-start justify-between mb-4">
                       <div className="flex items-center gap-3">
-                        {character.baseImageUrl ? (
+                        {character.baseImageUrl || character.referenceImageUrl ? (
                           <div className="relative w-16 h-16 rounded-full overflow-hidden border-2 border-gold-400/30">
                             <Image
-                              src={character.baseImageUrl}
+                              src={character.referenceImageUrl || character.baseImageUrl || ''}
                               alt={character.name}
                               fill
                               className="object-cover"
                             />
+                            {character.isUserFaceCast && (
+                              <div className="absolute bottom-0 right-0 w-5 h-5 bg-emerald-500 rounded-full flex items-center justify-center border border-black">
+                                <Camera className="w-3 h-3 text-white" />
+                              </div>
+                            )}
                           </div>
                         ) : (
                           <div className="w-16 h-16 rounded-full bg-white/10 flex items-center justify-center">
@@ -429,13 +516,20 @@ export default function DirectorDashboard() {
                         )}
                         <div>
                           <h3 className="text-lg font-semibold text-white">{character.name}</h3>
-                          <span className={`text-xs px-2 py-0.5 rounded-full ${
-                            character.isLocked
-                              ? 'bg-gold-400/20 text-gold-400'
-                              : 'bg-white/10 text-platinum-400'
-                          }`}>
-                            {character.isLocked ? 'Locked' : 'Editable'}
-                          </span>
+                          <div className="flex items-center gap-1.5">
+                            <span className={`text-xs px-2 py-0.5 rounded-full ${
+                              character.isLocked
+                                ? 'bg-gold-400/20 text-gold-400'
+                                : 'bg-white/10 text-platinum-400'
+                            }`}>
+                              {character.isLocked ? 'Locked' : 'Editable'}
+                            </span>
+                            {character.isUserFaceCast && (
+                              <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400">
+                                Face Cast
+                              </span>
+                            )}
+                          </div>
                         </div>
                       </div>
                       {character.isLocked ? (
@@ -445,11 +539,90 @@ export default function DirectorDashboard() {
                       )}
                     </div>
 
-                    {character.visualPrompt && (
+                    {/* Face Cast AI Description */}
+                    {character.faceCastDescription && (
+                      <p className="text-xs text-emerald-400/80 mb-2 italic line-clamp-2">
+                        AI Analysis: {character.faceCastDescription}
+                      </p>
+                    )}
+
+                    {character.visualPrompt && !character.faceCastDescription && (
                       <p className="text-sm text-platinum-400 mb-4 line-clamp-3">
                         {character.visualPrompt}
                       </p>
                     )}
+
+                    {/* Photo Upload Zone */}
+                    <div className="mb-4">
+                      {character.referenceImageUrl ? (
+                        <div className="relative group">
+                          <div className="relative w-full aspect-[3/4] rounded-lg overflow-hidden border border-white/10">
+                            <Image
+                              src={character.referenceImageUrl}
+                              alt={`${character.name} reference photo`}
+                              fill
+                              className="object-cover"
+                            />
+                            <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                              <label className="cursor-pointer p-2 bg-white/20 rounded-lg hover:bg-white/30 transition-colors">
+                                <Camera className="w-5 h-5 text-white" />
+                                <input
+                                  type="file"
+                                  accept="image/*"
+                                  className="hidden"
+                                  onChange={(e) => {
+                                    const f = e.target.files?.[0];
+                                    if (f) handleFaceCastUpload(character.id, f);
+                                  }}
+                                />
+                              </label>
+                              <button
+                                onClick={() => handleRemoveFaceCast(character.id)}
+                                className="p-2 bg-red-500/30 rounded-lg hover:bg-red-500/50 transition-colors"
+                              >
+                                <Trash2 className="w-5 h-5 text-red-300" />
+                              </button>
+                            </div>
+                          </div>
+                          {uploadingFaceCast === character.id && (
+                            <div className="absolute inset-0 bg-black/70 rounded-lg flex flex-col items-center justify-center gap-2">
+                              <RefreshCw className="w-6 h-6 text-gold-400 animate-spin" />
+                              <span className="text-xs text-gold-400">Analyzing face...</span>
+                            </div>
+                          )}
+                        </div>
+                      ) : (
+                        <label className={`relative flex flex-col items-center justify-center gap-2 p-4 border-2 border-dashed rounded-lg cursor-pointer transition-all ${
+                          uploadingFaceCast === character.id
+                            ? 'border-gold-400/50 bg-gold-400/5'
+                            : 'border-white/20 hover:border-gold-400/40 hover:bg-white/5'
+                        }`}>
+                          {uploadingFaceCast === character.id ? (
+                            <>
+                              <RefreshCw className="w-6 h-6 text-gold-400 animate-spin" />
+                              <span className="text-xs text-gold-400">Uploading & analyzing...</span>
+                            </>
+                          ) : (
+                            <>
+                              <Camera className="w-6 h-6 text-platinum-400" />
+                              <span className="text-xs text-platinum-400 text-center">
+                                Upload a photo of yourself or someone to cast as this character
+                              </span>
+                            </>
+                          )}
+                          <input
+                            type="file"
+                            accept="image/*"
+                            className="hidden"
+                            disabled={uploadingFaceCast === character.id}
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) handleFaceCastUpload(character.id, f);
+                            }}
+                          />
+                        </label>
+                      )}
+                    </div>
 
                     <div className="flex gap-2">
                       {!character.isLocked && (

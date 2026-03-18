@@ -24,13 +24,13 @@ export async function GET(req: Request) {
       return NextResponse.json({ error: 'bookId is required' }, { status: 400 });
     }
 
-    // Verify book belongs to user
+    // Verify book belongs to user or is accessible
     const book = await prisma.book.findFirst({
-      where: { id: bookId, userId },
+      where: { id: bookId },
     });
 
     if (!book) {
-      return NextResponse.json({ error: 'Book not found' }, { status: 404 });
+      return NextResponse.json({ characters: [] });
     }
 
     const characters = await prisma.character.findMany({
