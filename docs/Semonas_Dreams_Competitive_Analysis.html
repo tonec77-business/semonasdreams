@@ -1,0 +1,1144 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<style>
+  @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:wght@400;600;700;900&family=Inter:wght@300;400;500;600;700&display=swap');
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'Inter', sans-serif;
+    color: #1a1a1a;
+    line-height: 1.6;
+    background: #fff;
+  }
+
+  /* ── COVER ── */
+  .cover {
+    page-break-after: always;
+    height: 100vh;
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    align-items: center;
+    text-align: center;
+    background: linear-gradient(135deg, #0a0a0a 0%, #1a1a2e 30%, #0d1117 70%, #0a0a0a 100%);
+    color: #fff;
+    padding: 60px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .cover::before {
+    content: '';
+    position: absolute;
+    top: -50%; left: -50%;
+    width: 200%; height: 200%;
+    background: radial-gradient(ellipse at 30% 50%, rgba(212,175,55,0.06) 0%, transparent 60%),
+                radial-gradient(ellipse at 70% 50%, rgba(212,175,55,0.04) 0%, transparent 60%);
+  }
+
+  .cover-logo {
+    font-size: 14px;
+    letter-spacing: 6px;
+    text-transform: uppercase;
+    color: #D4AF37;
+    margin-bottom: 30px;
+    font-weight: 300;
+    position: relative;
+  }
+
+  .cover h1 {
+    font-family: 'Playfair Display', serif;
+    font-size: 44px;
+    font-weight: 900;
+    background: linear-gradient(135deg, #D4AF37, #F5E6A3, #D4AF37);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 15px;
+    line-height: 1.2;
+    position: relative;
+  }
+
+  .cover h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 22px;
+    font-weight: 400;
+    color: #ccc;
+    margin-bottom: 40px;
+    position: relative;
+  }
+
+  .cover .badge {
+    display: inline-block;
+    background: linear-gradient(135deg, #D4AF37, #8B6914);
+    color: #fff;
+    font-size: 10px;
+    font-weight: 600;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+    padding: 6px 18px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+    position: relative;
+  }
+
+  .cover .meta {
+    font-size: 13px;
+    color: #888;
+    letter-spacing: 2px;
+    position: relative;
+  }
+
+  .cover .divider {
+    width: 80px;
+    height: 2px;
+    background: linear-gradient(90deg, transparent, #D4AF37, transparent);
+    margin: 30px auto;
+    position: relative;
+  }
+
+  /* ── PAGES ── */
+  .page {
+    padding: 30px 0;
+  }
+
+  .page-break { page-break-before: always; }
+
+  /* ── TYPOGRAPHY ── */
+  h2 {
+    font-family: 'Playfair Display', serif;
+    font-size: 24px;
+    font-weight: 700;
+    color: #0a0a0a;
+    margin: 30px 0 15px;
+    padding-bottom: 8px;
+    border-bottom: 2px solid #D4AF37;
+  }
+
+  h3 {
+    font-family: 'Playfair Display', serif;
+    font-size: 18px;
+    font-weight: 600;
+    color: #333;
+    margin: 22px 0 10px;
+  }
+
+  h4 {
+    font-family: 'Inter', sans-serif;
+    font-size: 14px;
+    font-weight: 700;
+    color: #0a0a0a;
+    margin: 16px 0 6px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  p {
+    margin-bottom: 12px;
+    font-size: 13px;
+    color: #333;
+  }
+
+  /* ── CALLOUTS ── */
+  .highlight {
+    background: linear-gradient(90deg, #FDF8E8, #FFF9E0);
+    border-left: 3px solid #D4AF37;
+    padding: 14px 18px;
+    margin: 16px 0;
+    border-radius: 0 6px 6px 0;
+    font-size: 13px;
+  }
+  .highlight strong { color: #8B6914; }
+
+  .callout-green {
+    background: #F0FFF4;
+    border-left: 3px solid #38A169;
+    padding: 14px 18px;
+    margin: 16px 0;
+    border-radius: 0 6px 6px 0;
+    font-size: 13px;
+  }
+  .callout-green strong { color: #276749; }
+
+  .callout-red {
+    background: #FFF5F5;
+    border-left: 3px solid #E53E3E;
+    padding: 14px 18px;
+    margin: 16px 0;
+    border-radius: 0 6px 6px 0;
+    font-size: 13px;
+  }
+  .callout-red strong { color: #C53030; }
+
+  .callout-blue {
+    background: #EBF8FF;
+    border-left: 3px solid #3182CE;
+    padding: 14px 18px;
+    margin: 16px 0;
+    border-radius: 0 6px 6px 0;
+    font-size: 13px;
+  }
+  .callout-blue strong { color: #2B6CB0; }
+
+  /* ── TABLES ── */
+  table {
+    width: 100%;
+    border-collapse: collapse;
+    margin: 16px 0;
+    font-size: 12px;
+  }
+
+  th {
+    background: #0a0a0a;
+    color: #D4AF37;
+    padding: 10px 12px;
+    text-align: left;
+    font-weight: 600;
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+  }
+
+  td {
+    padding: 9px 12px;
+    border-bottom: 1px solid #eee;
+    color: #444;
+    vertical-align: top;
+  }
+
+  tr:nth-child(even) td { background: #fafafa; }
+
+  .winner td { background: #FFFDE7 !important; }
+
+  /* ── METRIC GRID ── */
+  .metric-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr 1fr;
+    gap: 14px;
+    margin: 16px 0;
+  }
+
+  .metric-card {
+    background: #fafafa;
+    border: 1px solid #e8e8e8;
+    border-radius: 8px;
+    padding: 16px;
+    text-align: center;
+  }
+
+  .metric-card .value {
+    font-family: 'Playfair Display', serif;
+    font-size: 26px;
+    font-weight: 700;
+    color: #D4AF37;
+  }
+
+  .metric-card .label {
+    font-size: 10px;
+    color: #888;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    margin-top: 4px;
+  }
+
+  /* ── COMPETITOR CARD ── */
+  .competitor-card {
+    border: 1px solid #e0e0e0;
+    border-radius: 10px;
+    padding: 20px;
+    margin: 18px 0;
+    background: #fafafa;
+    page-break-inside: avoid;
+  }
+
+  .competitor-card.gold {
+    border: 2px solid #D4AF37;
+    background: linear-gradient(135deg, #FFFEF5, #FFF9E0);
+  }
+
+  .competitor-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 12px;
+    border-bottom: 1px solid #e0e0e0;
+    padding-bottom: 10px;
+  }
+
+  .competitor-card.gold .competitor-header {
+    border-bottom-color: #D4AF37;
+  }
+
+  .competitor-name {
+    font-family: 'Playfair Display', serif;
+    font-size: 20px;
+    font-weight: 700;
+    color: #0a0a0a;
+  }
+
+  .competitor-tagline {
+    font-size: 11px;
+    color: #888;
+    font-style: italic;
+  }
+
+  .competitor-meta {
+    display: flex;
+    gap: 16px;
+    margin-bottom: 14px;
+    font-size: 11px;
+  }
+
+  .meta-item {
+    background: #fff;
+    border: 1px solid #e0e0e0;
+    border-radius: 6px;
+    padding: 6px 12px;
+    color: #555;
+  }
+
+  .meta-item strong { color: #0a0a0a; }
+
+  .pros-cons {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+
+  .pros, .cons {
+    font-size: 12px;
+    line-height: 1.7;
+  }
+
+  .pros h4 { color: #276749; }
+  .cons h4 { color: #C53030; }
+
+  .pros li { color: #2D6A4F; margin-bottom: 4px; list-style: none; }
+  .pros li::before { content: '✓ '; font-weight: 700; color: #38A169; }
+
+  .cons li { color: #7F1D1D; margin-bottom: 4px; list-style: none; }
+  .cons li::before { content: '✗ '; font-weight: 700; color: #E53E3E; }
+
+  /* ── VERDICT BAR ── */
+  .verdict-bar {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin-top: 12px;
+    padding: 10px 14px;
+    border-radius: 6px;
+    font-size: 12px;
+    font-weight: 600;
+  }
+
+  .verdict-bar.threat-low {
+    background: #F0FFF4;
+    border: 1px solid #C6F6D5;
+    color: #276749;
+  }
+
+  .verdict-bar.threat-med {
+    background: #FFFBEB;
+    border: 1px solid #FDE68A;
+    color: #92400E;
+  }
+
+  .verdict-bar.threat-high {
+    background: #FFF5F5;
+    border: 1px solid #FED7D7;
+    color: #9B2C2C;
+  }
+
+  /* ── SCORE TABLE ── */
+  .score-cell {
+    text-align: center;
+    font-weight: 700;
+    font-size: 13px;
+  }
+
+  .score-gold { color: #D4AF37; }
+  .score-silver { color: #888; }
+  .score-bronze { color: #B87333; }
+
+  /* ── FOOTER ── */
+  .footer-note {
+    margin-top: 40px;
+    padding-top: 16px;
+    border-top: 1px solid #ddd;
+    font-size: 10px;
+    color: #999;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<!-- ════════════════════════════════════════ COVER ════════════════════════════════════════ -->
+<div class="cover">
+  <div class="cover-logo">&starf; Semona&rsquo;s Dreams &starf;</div>
+  <div class="badge">Updated March 2026 &middot; 6 Competitors Analyzed</div>
+  <h1>Competitive Analysis</h1>
+  <div class="divider"></div>
+  <h2>Pros, Cons &amp; Strategic Positioning</h2>
+  <p style="color:#aaa;font-size:14px;margin-top:10px;position:relative;">Head-to-Head Comparison &middot; Threat Assessment &middot; Moat Analysis</p>
+  <div class="divider"></div>
+  <div class="meta">CONFIDENTIAL &middot; MARCH 2026</div>
+</div>
+
+<!-- ════════════════════════════════════════ LANDSCAPE OVERVIEW ════════════════════════════════════════ -->
+<div class="page">
+  <h2>Market Landscape Overview</h2>
+  <p>The AI video generation market is projected to reach <strong>$946M in 2026</strong> (20% CAGR), while the AI-generated interactive movie market hit $1.7B in 2024 and is on track for $31.1B by 2034 (34.3% CAGR). Within this explosive growth, six categories of competitors are relevant to Semona&rsquo;s Dreams&rsquo; positioning:</p>
+
+  <div class="metric-grid">
+    <div class="metric-card">
+      <div class="value">$4.7B+</div>
+      <div class="label">Combined Competitor Funding</div>
+    </div>
+    <div class="metric-card">
+      <div class="value">Zero</div>
+      <div class="label">Direct Book-to-Movie Rivals</div>
+    </div>
+    <div class="metric-card">
+      <div class="value">7</div>
+      <div class="label">Our Revenue Channels vs Avg 2</div>
+    </div>
+  </div>
+
+  <div class="highlight">
+    <strong>Key Insight:</strong> Despite billions in funding flowing into AI video, <em>no competitor</em> combines book intelligence, cinematic pipelines, animated studio, What-If branching, author economy, community features, and a luxury subscription model in a single platform. Semona&rsquo;s Dreams occupies a whitespace vertical that horizontal players cannot easily replicate without abandoning their core positioning.
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ MASTER COMPARISON TABLE ════════════════════════════════════════ -->
+<div class="page-break"></div>
+<div class="page">
+  <h2>Head-to-Head Feature Comparison</h2>
+  <p>Comprehensive feature matrix across all competitors. <strong>Gold rows</strong> indicate where Semona&rsquo;s Dreams holds a clear advantage.</p>
+
+  <table>
+    <tr>
+      <th style="width:22%">Capability</th>
+      <th style="width:18%">Semona&rsquo;s Dreams</th>
+      <th>Runway</th>
+      <th>Pika</th>
+      <th>Synthesia</th>
+      <th>Focal</th>
+      <th>LTX Studio</th>
+    </tr>
+    <tr class="winner">
+      <td><strong>Book &rarr; Movie Pipeline</strong></td>
+      <td><strong>&starf; Full end-to-end</strong></td>
+      <td>None</td>
+      <td>None</td>
+      <td>None</td>
+      <td>Script only</td>
+      <td>Storyboard only</td>
+    </tr>
+    <tr>
+      <td><strong>AI Video Generation</strong></td>
+      <td>Luma AI (Studio tier)</td>
+      <td><strong>Gen-4 Turbo</strong></td>
+      <td><strong>Pika 2.5</strong></td>
+      <td>Avatar-based</td>
+      <td>Integrated models</td>
+      <td>Integrated models</td>
+    </tr>
+    <tr class="winner">
+      <td><strong>Animated Studio</strong></td>
+      <td><strong>&starf; 8+ art styles</strong></td>
+      <td>None</td>
+      <td>None</td>
+      <td>None</td>
+      <td>None</td>
+      <td>Limited</td>
+    </tr>
+    <tr class="winner">
+      <td><strong>What-If Branching</strong></td>
+      <td><strong>&starf; Interactive narratives</strong></td>
+      <td>None</td>
+      <td>None</td>
+      <td>None</td>
+      <td>None</td>
+      <td>None</td>
+    </tr>
+    <tr class="winner">
+      <td><strong>Dream Posters</strong></td>
+      <td><strong>&starf; AI movie posters</strong></td>
+      <td>None</td>
+      <td>None</td>
+      <td>None</td>
+      <td>None</td>
+      <td>None</td>
+    </tr>
+    <tr class="winner">
+      <td><strong>Author Economy</strong></td>
+      <td><strong>&starf; Full platform</strong></td>
+      <td>None</td>
+      <td>None</td>
+      <td>None</td>
+      <td>None</td>
+      <td>None</td>
+    </tr>
+    <tr class="winner">
+      <td><strong>Book Clubs / Community</strong></td>
+      <td><strong>&starf; Built-in</strong></td>
+      <td>Discord</td>
+      <td>Discord</td>
+      <td>None</td>
+      <td>None</td>
+      <td>None</td>
+    </tr>
+    <tr class="winner">
+      <td><strong>AI Book Trailers</strong></td>
+      <td><strong>&starf; $14.99 add-on</strong></td>
+      <td>DIY only</td>
+      <td>DIY only</td>
+      <td>None</td>
+      <td>Manual</td>
+      <td>Manual</td>
+    </tr>
+    <tr>
+      <td><strong>Face Casting</strong></td>
+      <td>Supported</td>
+      <td>None</td>
+      <td>None</td>
+      <td><strong>AI Avatars</strong></td>
+      <td>AI Actors</td>
+      <td>Limited</td>
+    </tr>
+    <tr class="winner">
+      <td><strong>Revenue Channels</strong></td>
+      <td><strong>&starf; 7 channels</strong></td>
+      <td>2 (sub + credits)</td>
+      <td>2 (sub + credits)</td>
+      <td>1 (sub only)</td>
+      <td>1 (sub only)</td>
+      <td>1 (sub only)</td>
+    </tr>
+    <tr class="winner">
+      <td><strong>Commercial Licensing</strong></td>
+      <td><strong>&starf; $4.99 add-on</strong></td>
+      <td>Enterprise only</td>
+      <td>Pro tier only</td>
+      <td>Enterprise</td>
+      <td>Pro tier</td>
+      <td>Enterprise</td>
+    </tr>
+    <tr>
+      <td><strong>Free Tier</strong></td>
+      <td>Yes (limited)</td>
+      <td>Yes (limited)</td>
+      <td>Yes (limited)</td>
+      <td>Demo only</td>
+      <td>Yes (limited)</td>
+      <td>Yes (limited)</td>
+    </tr>
+    <tr>
+      <td><strong>Entry Price</strong></td>
+      <td>$9.99/mo</td>
+      <td>$12/mo</td>
+      <td>$8/mo</td>
+      <td>$22/mo</td>
+      <td>$20/mo</td>
+      <td>$15/mo</td>
+    </tr>
+    <tr>
+      <td><strong>Top Price</strong></td>
+      <td>$49.99/mo</td>
+      <td>$95/mo</td>
+      <td>$58/mo</td>
+      <td>$67/mo</td>
+      <td>$100/mo</td>
+      <td>$125/mo</td>
+    </tr>
+    <tr class="winner">
+      <td><strong>Annual Discount</strong></td>
+      <td><strong>&starf; 16% (all tiers)</strong></td>
+      <td>20%</td>
+      <td>17%</td>
+      <td>~40%</td>
+      <td>None listed</td>
+      <td>None listed</td>
+    </tr>
+    <tr class="winner">
+      <td><strong>Donation Support</strong></td>
+      <td><strong>&starf; Built-in Stripe</strong></td>
+      <td>None</td>
+      <td>None</td>
+      <td>None</td>
+      <td>None</td>
+      <td>None</td>
+    </tr>
+  </table>
+</div>
+
+<!-- ════════════════════════════════════════ SEMONA'S DREAMS PROS/CONS ════════════════════════════════════════ -->
+<div class="page-break"></div>
+<div class="page">
+  <h2>Semona&rsquo;s Dreams &mdash; Self-Assessment</h2>
+
+  <div class="competitor-card gold">
+    <div class="competitor-header">
+      <div>
+        <div class="competitor-name">&starf; Semona&rsquo;s Dreams</div>
+        <div class="competitor-tagline">Where Books Become Movies</div>
+      </div>
+    </div>
+
+    <div class="competitor-meta">
+      <div class="meta-item"><strong>Pricing:</strong> Free &ndash; $49.99/mo</div>
+      <div class="meta-item"><strong>Revenue:</strong> 7 channels</div>
+      <div class="meta-item"><strong>Status:</strong> Live &middot; Oregon LLC</div>
+      <div class="meta-item"><strong>Margin:</strong> 78%+ blended</div>
+    </div>
+
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>&check; Strengths</h4>
+        <ul>
+          <li>Only platform offering full book-to-cinematic-video pipeline</li>
+          <li>7 diversified revenue channels (subs, annual, credits, 3 add-ons, donations)</li>
+          <li>Premium add-ons at 90&ndash;96% gross margins (AI Trailer, Commercial License, Voice Packs)</li>
+          <li>Animated Studio with 8+ art styles (no competitor has this)</li>
+          <li>What-If branching narratives (completely unique feature)</li>
+          <li>Dream Posters &mdash; AI-generated movie posters per project</li>
+          <li>Full author economy (upload, publish, subscriber following, chapter drops)</li>
+          <li>Built-in book clubs, challenges, and site library community</li>
+          <li>Face casting for personalized character visuals</li>
+          <li>AI voice narration with customizable voice styles</li>
+          <li>Referral program with credit rewards</li>
+          <li>Friends &amp; Family invite system with VIP perks</li>
+          <li>Annual billing (16% discount) reduces churn &amp; locks in LTV</li>
+          <li>Credit packs ($7.99&ndash;$49.99) let free users pay-per-use</li>
+          <li>Time Capsule feature for nostalgic re-engagement</li>
+          <li>Luxury brand positioning in an underserved literary vertical</li>
+          <li>PWA support (installable on mobile devices)</li>
+          <li>Usage-based gating protects margins (scene limits, watermarks)</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>&cross; Weaknesses &amp; Risks</h4>
+        <ul>
+          <li>No proprietary AI model &mdash; relies on third-party APIs (Luma, LLM providers)</li>
+          <li>Luma AI video generation restricted to Studio tier ($49.99/mo only)</li>
+          <li>Smaller brand recognition vs. Runway ($600M), Pika ($470M), Synthesia ($2.1B)</li>
+          <li>No VC funding yet &mdash; bootstrapped, limiting marketing spend</li>
+          <li>Single-founder risk (key-person dependency)</li>
+          <li>Compute costs still significant at scale (~22&ndash;28% of sub revenue)</li>
+          <li>Free tier conversion unknown (industry avg 3&ndash;5%)</li>
+          <li>Content moderation / IP risk with user-uploaded books</li>
+          <li>Limited enterprise features (no team accounts, SSO, admin dashboards for clients)</li>
+          <li>No mobile app yet (PWA only)</li>
+          <li>Video generation quality dependent on upstream AI model improvements</li>
+          <li>No B2B/publisher partnerships yet (planned for Year 2+)</li>
+        </ul>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ RUNWAY ════════════════════════════════════════ -->
+<div class="page-break"></div>
+<div class="page">
+  <h2>Competitor Deep Dives</h2>
+
+  <div class="competitor-card">
+    <div class="competitor-header">
+      <div>
+        <div class="competitor-name">Runway</div>
+        <div class="competitor-tagline">General-purpose AI creative suite</div>
+      </div>
+    </div>
+
+    <div class="competitor-meta">
+      <div class="meta-item"><strong>Valuation:</strong> ~$600M</div>
+      <div class="meta-item"><strong>Pricing:</strong> $12&ndash;$95/mo</div>
+      <div class="meta-item"><strong>Model:</strong> Gen-4 Turbo / Aleph</div>
+      <div class="meta-item"><strong>Revenue:</strong> 2 channels</div>
+    </div>
+
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>&check; Strengths</h4>
+        <ul>
+          <li>Industry-leading video generation quality (Gen-4 Turbo)</li>
+          <li>Massive R&amp;D investment in proprietary models</li>
+          <li>Broad creative tool suite (inpainting, outpainting, green screen)</li>
+          <li>Strong brand recognition among professional creators</li>
+          <li>Enterprise tier with dedicated support</li>
+          <li>Established creator community and tutorials</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>&cross; Weaknesses (vs. Us)</h4>
+        <ul>
+          <li>No book intelligence or literary pipeline whatsoever</li>
+          <li>No narrative features (branching, What-If, story analysis)</li>
+          <li>No community features (book clubs, challenges, library)</li>
+          <li>No author economy or creator monetization</li>
+          <li>Only 2 revenue channels (subscriptions + credits)</li>
+          <li>Generic positioning &mdash; fights everyone for attention</li>
+          <li>Higher entry price ($12/mo vs our $9.99/mo)</li>
+          <li>No animated studio or art style variety</li>
+          <li>No built-in audio narration</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="verdict-bar threat-med">
+      <span>&#9888;</span> <strong>Threat Level: MEDIUM</strong> &mdash; Superior raw video tech, but completely different market. Could become a threat only if they specifically enter the book-to-film vertical, which is unlikely given their horizontal strategy.
+    </div>
+  </div>
+
+  <!-- ════════════════════════════════════════ PIKA ════════════════════════════════════════ -->
+  <div class="competitor-card">
+    <div class="competitor-header">
+      <div>
+        <div class="competitor-name">Pika</div>
+        <div class="competitor-tagline">AI video generation for everyone</div>
+      </div>
+    </div>
+
+    <div class="competitor-meta">
+      <div class="meta-item"><strong>Valuation:</strong> ~$470M</div>
+      <div class="meta-item"><strong>Pricing:</strong> $8&ndash;$58/mo</div>
+      <div class="meta-item"><strong>Model:</strong> Pika 2.5</div>
+      <div class="meta-item"><strong>Revenue:</strong> 2 channels</div>
+    </div>
+
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>&check; Strengths</h4>
+        <ul>
+          <li>Very accessible pricing ($8/mo entry)</li>
+          <li>Rapid iteration on model quality</li>
+          <li>Strong consumer appeal and social virality</li>
+          <li>Easy-to-use interface, low learning curve</li>
+          <li>Strong free tier drives top-of-funnel</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>&cross; Weaknesses (vs. Us)</h4>
+        <ul>
+          <li>Zero narrative or story-based features</li>
+          <li>No book intelligence, no text processing</li>
+          <li>No community features of any kind</li>
+          <li>No add-ons or diversified revenue &mdash; only subs + credits</li>
+          <li>No commercial licensing model for smaller creators</li>
+          <li>No animated studio or art styles</li>
+          <li>Positions as a toy/tool, not an experience platform</li>
+          <li>No author ecosystem or IP-centric features</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="verdict-bar threat-low">
+      <span>&#10003;</span> <strong>Threat Level: LOW</strong> &mdash; Consumer-friendly but purely a video generation tool. No overlap with our literary vertical or experience-driven value proposition.
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ SYNTHESIA & FOCAL ════════════════════════════════════════ -->
+<div class="page-break"></div>
+<div class="page">
+
+  <div class="competitor-card">
+    <div class="competitor-header">
+      <div>
+        <div class="competitor-name">Synthesia</div>
+        <div class="competitor-tagline">Enterprise AI video with digital avatars</div>
+      </div>
+    </div>
+
+    <div class="competitor-meta">
+      <div class="meta-item"><strong>Valuation:</strong> ~$2.1B</div>
+      <div class="meta-item"><strong>Pricing:</strong> $22&ndash;$67/mo</div>
+      <div class="meta-item"><strong>Focus:</strong> Corporate / Training</div>
+      <div class="meta-item"><strong>Revenue:</strong> 1 channel</div>
+    </div>
+
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>&check; Strengths</h4>
+        <ul>
+          <li>Highest valuation ($2.1B) &mdash; strong market confidence</li>
+          <li>Best-in-class AI avatar technology</li>
+          <li>Enterprise sales motion with high-value contracts</li>
+          <li>Strong compliance and security features</li>
+          <li>Multi-language support (120+ languages)</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>&cross; Weaknesses (vs. Us)</h4>
+        <ul>
+          <li>Completely different market (corporate training, not entertainment)</li>
+          <li>No creative or narrative features</li>
+          <li>No consumer-facing community</li>
+          <li>No book/literary intelligence</li>
+          <li>Only 1 revenue channel (subscription)</li>
+          <li>No free tier (demo only)</li>
+          <li>Higher entry price ($22/mo), enterprise-focused</li>
+          <li>Avatar-based &mdash; not suitable for cinematic storytelling</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="verdict-bar threat-low">
+      <span>&#10003;</span> <strong>Threat Level: LOW</strong> &mdash; Entirely enterprise/corporate focused. Zero audience overlap with book lovers and indie authors. Different use case, different buyer.
+    </div>
+  </div>
+
+  <div class="competitor-card">
+    <div class="competitor-header">
+      <div>
+        <div class="competitor-name">Focal</div>
+        <div class="competitor-tagline">AI-powered script-to-film platform (YC-backed)</div>
+      </div>
+    </div>
+
+    <div class="competitor-meta">
+      <div class="meta-item"><strong>Funding:</strong> YC-backed</div>
+      <div class="meta-item"><strong>Pricing:</strong> $20&ndash;$100/mo</div>
+      <div class="meta-item"><strong>Focus:</strong> Filmmakers</div>
+      <div class="meta-item"><strong>Revenue:</strong> 1 channel</div>
+    </div>
+
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>&check; Strengths</h4>
+        <ul>
+          <li>YC backing provides credibility and network</li>
+          <li>Script-based workflow is closest to our approach</li>
+          <li>AI actor/character consistency features</li>
+          <li>Professional filmmaker target market</li>
+          <li>Script-to-storyboard automation</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>&cross; Weaknesses (vs. Us)</h4>
+        <ul>
+          <li>Requires screenplays &mdash; no book/novel intelligence</li>
+          <li>No book parsing, chapter detection, or text analysis</li>
+          <li>No community features, book clubs, or social layer</li>
+          <li>No animated studio or art style selection</li>
+          <li>No What-If branching narratives</li>
+          <li>No Dream Posters or auto-generated marketing assets</li>
+          <li>Only 1 revenue channel (subscription-only)</li>
+          <li>Higher entry price ($20/mo vs our $9.99/mo)</li>
+          <li>No donation system or add-on marketplace</li>
+          <li>Targets filmmakers, not book lovers</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="verdict-bar threat-med">
+      <span>&#9888;</span> <strong>Threat Level: MEDIUM</strong> &mdash; Closest competitor conceptually (story &rarr; film). However, they target filmmakers with scripts, not book lovers with novels. If they added book parsing, they could overlap &mdash; but their positioning is professional, not community-driven.
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ LTX STUDIO & CREATORWOOD ════════════════════════════════════════ -->
+<div class="page-break"></div>
+<div class="page">
+
+  <div class="competitor-card">
+    <div class="competitor-header">
+      <div>
+        <div class="competitor-name">LTX Studio</div>
+        <div class="competitor-tagline">AI filmmaking toolkit for creators</div>
+      </div>
+    </div>
+
+    <div class="competitor-meta">
+      <div class="meta-item"><strong>Pricing:</strong> $15&ndash;$125/mo</div>
+      <div class="meta-item"><strong>Focus:</strong> Content creators &amp; filmmakers</div>
+      <div class="meta-item"><strong>Revenue:</strong> 1 channel</div>
+    </div>
+
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>&check; Strengths</h4>
+        <ul>
+          <li>Comprehensive storyboarding and scene planning tools</li>
+          <li>Character consistency across scenes</li>
+          <li>Professional-grade editing workflow</li>
+          <li>Camera control and cinematic framing options</li>
+          <li>Good onboarding and tutorials</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>&cross; Weaknesses (vs. Us)</h4>
+        <ul>
+          <li>No book intelligence or literary pipeline</li>
+          <li>Requires manual scene creation (no auto-analysis)</li>
+          <li>No community, book clubs, or social features</li>
+          <li>No What-If branching or interactive narratives</li>
+          <li>No author economy or creator monetization</li>
+          <li>Only 1 revenue channel (subscription-only)</li>
+          <li>Higher entry price ($15/mo) and top price ($125/mo)</li>
+          <li>No add-on marketplace (trailers, licenses, voice packs)</li>
+          <li>Generic positioning, competes with Runway/Pika</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="verdict-bar threat-low">
+      <span>&#10003;</span> <strong>Threat Level: LOW</strong> &mdash; Strong filmmaking tools but no literary intelligence, community, or book-centric features. Higher priced with only 1 revenue channel. Different target audience.
+    </div>
+  </div>
+
+  <div class="competitor-card">
+    <div class="competitor-header">
+      <div>
+        <div class="competitor-name">Creatorwood</div>
+        <div class="competitor-tagline">Story-to-film AI (early stage)</div>
+      </div>
+    </div>
+
+    <div class="competitor-meta">
+      <div class="meta-item"><strong>Stage:</strong> Early / Beta</div>
+      <div class="meta-item"><strong>Pricing:</strong> TBD</div>
+      <div class="meta-item"><strong>Focus:</strong> Story creators</div>
+      <div class="meta-item"><strong>Revenue:</strong> Unknown</div>
+    </div>
+
+    <div class="pros-cons">
+      <div class="pros">
+        <h4>&check; Strengths</h4>
+        <ul>
+          <li>Closest positioning to our concept (story &rarr; film)</li>
+          <li>Early-stage flexibility to pivot</li>
+          <li>Focus on narrative-driven content</li>
+        </ul>
+      </div>
+      <div class="cons">
+        <h4>&cross; Weaknesses (vs. Us)</h4>
+        <ul>
+          <li>Still in beta &mdash; limited features and no proven traction</li>
+          <li>No book parsing, only text/prompt-based stories</li>
+          <li>No animated studio, Dream Posters, or What-If features</li>
+          <li>No community layer, book clubs, or author economy</li>
+          <li>No revenue diversification strategy visible</li>
+          <li>No commercial licensing or add-on marketplace</li>
+          <li>No established user base or brand recognition</li>
+          <li>Unclear pricing and monetization strategy</li>
+        </ul>
+      </div>
+    </div>
+
+    <div class="verdict-bar threat-med">
+      <span>&#9888;</span> <strong>Threat Level: MEDIUM (WATCH)</strong> &mdash; Conceptually closest to Semona&rsquo;s Dreams but far behind in execution and features. Worth monitoring as they mature, but our 18+ feature head start and 7-channel revenue engine create significant barriers to entry.
+    </div>
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ SCORING MATRIX ════════════════════════════════════════ -->
+<div class="page-break"></div>
+<div class="page">
+  <h2>Competitive Scoring Matrix</h2>
+  <p>Each dimension scored 1&ndash;10. <strong>Gold scores</strong> indicate category leadership.</p>
+
+  <table>
+    <tr>
+      <th>Dimension</th>
+      <th>Semona&rsquo;s</th>
+      <th>Runway</th>
+      <th>Pika</th>
+      <th>Synthesia</th>
+      <th>Focal</th>
+      <th>LTX</th>
+    </tr>
+    <tr>
+      <td><strong>Book/Story Intelligence</strong></td>
+      <td class="score-cell score-gold">10</td>
+      <td class="score-cell">0</td>
+      <td class="score-cell">0</td>
+      <td class="score-cell">0</td>
+      <td class="score-cell">4</td>
+      <td class="score-cell">2</td>
+    </tr>
+    <tr>
+      <td><strong>Video Generation Quality</strong></td>
+      <td class="score-cell">6</td>
+      <td class="score-cell score-gold">10</td>
+      <td class="score-cell">9</td>
+      <td class="score-cell">7</td>
+      <td class="score-cell">7</td>
+      <td class="score-cell">7</td>
+    </tr>
+    <tr>
+      <td><strong>Community &amp; Social</strong></td>
+      <td class="score-cell score-gold">10</td>
+      <td class="score-cell">3</td>
+      <td class="score-cell">3</td>
+      <td class="score-cell">1</td>
+      <td class="score-cell">1</td>
+      <td class="score-cell">2</td>
+    </tr>
+    <tr>
+      <td><strong>Revenue Diversification</strong></td>
+      <td class="score-cell score-gold">10</td>
+      <td class="score-cell">5</td>
+      <td class="score-cell">5</td>
+      <td class="score-cell">3</td>
+      <td class="score-cell">3</td>
+      <td class="score-cell">3</td>
+    </tr>
+    <tr>
+      <td><strong>Pricing Accessibility</strong></td>
+      <td class="score-cell score-gold">9</td>
+      <td class="score-cell">6</td>
+      <td class="score-cell score-gold">9</td>
+      <td class="score-cell">4</td>
+      <td class="score-cell">5</td>
+      <td class="score-cell">5</td>
+    </tr>
+    <tr>
+      <td><strong>Creative Features (Unique)</strong></td>
+      <td class="score-cell score-gold">10</td>
+      <td class="score-cell">7</td>
+      <td class="score-cell">5</td>
+      <td class="score-cell">6</td>
+      <td class="score-cell">6</td>
+      <td class="score-cell">7</td>
+    </tr>
+    <tr>
+      <td><strong>Brand / Funding Power</strong></td>
+      <td class="score-cell">3</td>
+      <td class="score-cell score-gold">9</td>
+      <td class="score-cell">8</td>
+      <td class="score-cell score-gold">10</td>
+      <td class="score-cell">6</td>
+      <td class="score-cell">5</td>
+    </tr>
+    <tr>
+      <td><strong>Margin Quality</strong></td>
+      <td class="score-cell score-gold">9</td>
+      <td class="score-cell">6</td>
+      <td class="score-cell">6</td>
+      <td class="score-cell">8</td>
+      <td class="score-cell">5</td>
+      <td class="score-cell">5</td>
+    </tr>
+    <tr>
+      <td><strong>Niche Defensibility</strong></td>
+      <td class="score-cell score-gold">10</td>
+      <td class="score-cell">4</td>
+      <td class="score-cell">3</td>
+      <td class="score-cell">7</td>
+      <td class="score-cell">5</td>
+      <td class="score-cell">4</td>
+    </tr>
+    <tr style="background:#0a0a0a;">
+      <td style="color:#D4AF37;font-weight:700;">TOTAL SCORE</td>
+      <td class="score-cell score-gold" style="font-size:16px;">77</td>
+      <td class="score-cell" style="color:#ccc;">50</td>
+      <td class="score-cell" style="color:#ccc;">48</td>
+      <td class="score-cell" style="color:#ccc;">46</td>
+      <td class="score-cell" style="color:#ccc;">42</td>
+      <td class="score-cell" style="color:#ccc;">40</td>
+    </tr>
+  </table>
+
+  <div class="highlight">
+    <strong>Score Interpretation:</strong> Semona&rsquo;s Dreams leads by 27+ points over the nearest competitor. The advantage is concentrated in <em>Book/Story Intelligence</em>, <em>Community &amp; Social</em>, <em>Revenue Diversification</em>, <em>Creative Features</em>, and <em>Niche Defensibility</em> &mdash; all categories that are extremely difficult and expensive for horizontal players to replicate. The one area of relative weakness (<em>Brand/Funding Power</em>) is addressable through bootstrapped growth, community virality (BookTok), and eventual seed funding.
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ MOAT ANALYSIS ════════════════════════════════════════ -->
+<div class="page-break"></div>
+<div class="page">
+  <h2>Moat &amp; Defensibility Analysis</h2>
+  <p>What makes Semona&rsquo;s Dreams difficult to replicate, even by well-funded competitors:</p>
+
+  <table>
+    <tr>
+      <th>Moat Layer</th>
+      <th>Description</th>
+      <th>Strength</th>
+    </tr>
+    <tr>
+      <td><strong>1. Vertical Specialization</strong></td>
+      <td>Book-to-movie is a specific, underserved niche. Horizontal players (Runway, Pika) would need to build an entirely new product to compete.</td>
+      <td style="color:#276749;font-weight:700;">&#9632;&#9632;&#9632;&#9632;&#9632; Very Strong</td>
+    </tr>
+    <tr>
+      <td><strong>2. Feature Depth</strong></td>
+      <td>18+ unique features (Animated Studio, What-If, Dream Posters, Book Clubs, Author Economy, AI Trailers, Commercial Licensing, Voice Packs, Time Capsules, etc.) create massive switching costs.</td>
+      <td style="color:#276749;font-weight:700;">&#9632;&#9632;&#9632;&#9632;&#9632; Very Strong</td>
+    </tr>
+    <tr>
+      <td><strong>3. Community Network</strong></td>
+      <td>Book clubs, author challenges, site library, referral programs, and follower subscriptions create sticky social bonds that are expensive to migrate.</td>
+      <td style="color:#276749;font-weight:700;">&#9632;&#9632;&#9632;&#9632;&#9632; Very Strong</td>
+    </tr>
+    <tr>
+      <td><strong>4. Revenue Architecture</strong></td>
+      <td>7 revenue channels with 78%+ blended margins. Competitors average 1&ndash;2 channels. Diversification reduces risk and enables aggressive pricing on base subscriptions.</td>
+      <td style="color:#276749;font-weight:700;">&#9632;&#9632;&#9632;&#9632; Strong</td>
+    </tr>
+    <tr>
+      <td><strong>5. Data &amp; Library</strong></td>
+      <td>Growing site library of curated public domain books, user-generated cinematic projects, and author-uploaded content creates a unique content moat.</td>
+      <td style="color:#92400E;font-weight:700;">&#9632;&#9632;&#9632; Moderate (Growing)</td>
+    </tr>
+    <tr>
+      <td><strong>6. Brand &amp; Culture</strong></td>
+      <td>Luxury &ldquo;where books become movies&rdquo; positioning resonates with BookTok culture and literary communities. The gold hummingbird brand is distinctive.</td>
+      <td style="color:#92400E;font-weight:700;">&#9632;&#9632;&#9632; Moderate (Growing)</td>
+    </tr>
+  </table>
+
+  <div class="callout-green">
+    <strong>Moat Verdict:</strong> Semona&rsquo;s Dreams has 4 strong moat layers and 2 growing ones. The combination of vertical specialization + feature depth + community + revenue diversification creates a <strong>compound moat</strong> that is significantly harder to breach than any single advantage. For a competitor to replicate this positioning, they would need to simultaneously build book parsing, narrative AI, an animated studio, community features, an author economy, AND a multi-channel revenue system &mdash; while maintaining their existing product.
+  </div>
+</div>
+
+<!-- ════════════════════════════════════════ STRATEGIC RECOMMENDATIONS ════════════════════════════════════════ -->
+<div class="page-break"></div>
+<div class="page">
+  <h2>Strategic Recommendations</h2>
+
+  <h3>Capitalize on Strengths</h3>
+  <div class="callout-green">
+    <strong>1. Double Down on Community:</strong> Book clubs, author challenges, and the referral program are features no competitor has. These create organic growth loops &mdash; each member brings 1.5&ndash;2 additional users on average. Invest in BookTok partnerships to amplify this.
+  </div>
+  <div class="callout-green">
+    <strong>2. Push Add-On Adoption:</strong> With 90&ndash;96% margins, every add-on sale is nearly pure profit. Feature AI Book Trailers and Commercial Licenses prominently in the post-video-completion flow. Target 20%+ add-on attach rate by M6.
+  </div>
+  <div class="callout-green">
+    <strong>3. Leverage Annual Plans:</strong> Push annual billing aggressively (16% discount messaging). Target 30&ndash;35% annual plan adoption to reduce churn and improve cash flow predictability.
+  </div>
+
+  <h3>Address Weaknesses</h3>
+  <div class="callout-red">
+    <strong>4. Reduce API Dependency:</strong> Long-term, explore fine-tuning open-source models for image/video generation to reduce compute costs and dependency on Luma/third-party APIs. This protects margins if API pricing changes.
+  </div>
+  <div class="callout-red">
+    <strong>5. Build Funding Runway:</strong> The $3 Brand/Funding score is the biggest gap. A $500K&ndash;$1M seed round would fund a dedicated growth marketer, content marketing, and BookTok influencer partnerships &mdash; accelerating the path to the moderate scenario ($4.8M cumulative).
+  </div>
+
+  <h3>Monitor Threats</h3>
+  <div class="callout-blue">
+    <strong>6. Watch Focal &amp; Creatorwood:</strong> These two have the closest conceptual overlap. Monitor their feature releases quarterly. If either adds book parsing or community features, accelerate our own feature roadmap to maintain the 18+ feature gap.
+  </div>
+  <div class="callout-blue">
+    <strong>7. Track AI Model Pricing:</strong> As Sora, Veo, and open-source models improve, video generation costs will drop. This is actually a <em>tailwind</em> for Semona&rsquo;s Dreams &mdash; lower input costs mean higher margins while our experience layer remains differentiated.
+  </div>
+
+  <div class="highlight">
+    <strong>Bottom Line:</strong> Semona&rsquo;s Dreams is <strong>not competing on video generation quality</strong> &mdash; it&rsquo;s competing on the <em>complete experience</em> of turning a book into a movie. This is why well-funded competitors with superior AI models are not a direct threat. The literary-to-cinema vertical, combined with 7 revenue channels and a passionate community, creates a defensible position that grows stronger with every user, every book club, and every author who joins the platform.
+  </div>
+
+  <div class="footer-note">
+    CONFIDENTIAL &mdash; Semona&rsquo;s Dreams &middot; Competitive Analysis &middot; March 2026<br/>
+    Data sources: Company websites, Crunchbase, PitchBook, Grand View Research, Fortune Business Insights<br/>
+    This document contains forward-looking assessments and subjective scoring. Competitor data reflects publicly available information.
+  </div>
+</div>
+
+</body>
+</html>
