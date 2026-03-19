@@ -5,7 +5,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { AuthorHeader } from '../components/author-header';
 import { CloudBackground } from '../components/cloud-background';
 import { HummingbirdBackground } from '../components/hummingbird-bg';
-import { BookOpen, Upload, Eye, Film, TrendingUp, Clock, Plus, CalendarClock } from 'lucide-react';
+import { BookOpen, Upload, Eye, Film, TrendingUp, Clock, Plus, CalendarClock, Gift, Sparkles } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 
@@ -21,11 +21,22 @@ interface BookStat {
   createdAt: string;
 }
 
+interface TrialStatus {
+  trialUsed: boolean;
+  trialActive: boolean;
+  trialEndsAt: string | null;
+  trialPlan: string | null;
+  currentPlan: string;
+  hasUploadedBook: boolean;
+  isAuthor: boolean;
+}
+
 export function AuthorDashboardContent() {
   const { data: session, status } = useSession() || {};
   const router = useRouter();
   const [books, setBooks] = useState<BookStat[]>([]);
   const [loading, setLoading] = useState(true);
+  const [trial, setTrial] = useState<TrialStatus | null>(null);
 
   const fetchBooks = useCallback(async () => {
     try {
@@ -41,10 +52,23 @@ export function AuthorDashboardContent() {
     }
   }, []);
 
+  const fetchTrialStatus = useCallback(async () => {
+    try {
+      const res = await fetch('/api/author/trial');
+      if (res.ok) {
+        const data = await res.json();
+        setTrial(data);
+      }
+    } catch { /* ignore */ }
+  }, []);
+
   useEffect(() => {
     if (status === 'unauthenticated') router.replace('/login');
-    if (status === 'authenticated') fetchBooks();
-  }, [status, router, fetchBooks]);
+    if (status === 'authenticated') {
+      fetchBooks();
+      fetchTrialStatus();
+    }
+  }, [status, router, fetchBooks, fetchTrialStatus]);
 
   if (status === 'loading' || loading) {
     return (
@@ -94,6 +118,46 @@ export function AuthorDashboardContent() {
               </motion.div>
             ))}
           </div>
+
+          {/* Trial Status Banner */}
+          {trial && trial.trialActive && trial.trialEndsAt && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mb-8 bg-gradient-to-r from-[#D4AF37]/15 to-emerald-500/10 border border-[#D4AF37]/30 rounded-xl p-5 flex items-center gap-4"
+            >
+              <Sparkles className="w-8 h-8 text-[#D4AF37] flex-shrink-0" />
+              <div className="flex-1">
+                <p className="text-white font-formal font-semibold">Free Storyteller Trial Active</p>
+                <p className="text-platinum-400 text-sm font-formal">
+                  Enjoy full Storyteller features until {new Date(trial.trialEndsAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}. 
+                  {' '}<Link href="/pricing" className="text-[#D4AF37] hover:underline">Subscribe</Link> to keep creating after your trial ends.
+                </p>
+              </div>
+            </motion.div>
+          )}
+
+          {trial && !trial.trialUsed && !trial.hasUploadedBook && (
+            <motion.div
+              initial={{ opacity: 0, y: -10 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="mb-8 bg-gradient-to-r from-[#D4AF37]/10 to-transparent border border-[#D4AF37]/20 rounded-xl p-5 flex items-center gap-4"
+            >
+              <Gift className="w-8 h-8 text-[#D4AF37] flex-shrink-0" />
+              <div className="flex-1">
+                <p className="text-white font-formal font-semibold">Unlock Your Free Month</p>
+                <p className="text-platinum-400 text-sm font-formal">
+                  Upload your first book to get <span className="text-[#D4AF37] font-semibold">30 days of Storyteller free</span>. No credit card needed.
+                </p>
+              </div>
+              <Link
+                href="/author/upload"
+                className="px-5 py-2 bg-[#D4AF37] text-black rounded-lg text-sm font-formal font-semibold hover:bg-[#E8CC5A] transition-all flex-shrink-0"
+              >
+                Upload Now
+              </Link>
+            </motion.div>
+          )}
 
           {/* Quick Actions */}
           <div className="flex flex-wrap gap-3 mb-10">

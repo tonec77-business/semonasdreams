@@ -34,6 +34,8 @@ export async function getUserAccess(userId: string): Promise<UserAccess> {
       isVIP: true,
       vipType: true,
       role: true,
+      authorTrialEndsAt: true,
+      authorTrialUsed: true,
     },
   });
 
@@ -50,7 +52,21 @@ export async function getUserAccess(userId: string): Promise<UserAccess> {
     };
   }
 
-  const plan = user.subscriptionPlan?.toLowerCase() || 'dreamer';
+  let plan = user.subscriptionPlan?.toLowerCase() || 'dreamer';
+
+  // Check if author trial has expired — revert to dreamer
+  if (user.authorTrialUsed && user.authorTrialEndsAt && user.subscriptionStatus === 'trialing') {
+    if (new Date(user.authorTrialEndsAt) <= new Date()) {
+      // Trial expired — downgrade silently
+      plan = 'dreamer';
+      // Fire-and-forget: update the DB record
+      prisma.user.update({
+        where: { id: userId },
+        data: { subscriptionPlan: 'dreamer', subscriptionStatus: null },
+      }).catch(() => {});
+    }
+  }
+
   const isAdmin = user.role?.toLowerCase() === 'admin';
   const isVIP = user.isVIP === true;
   const hasPaidPlan = PAID_PLANS.includes(plan);

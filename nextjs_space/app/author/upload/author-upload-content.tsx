@@ -5,7 +5,7 @@ import { useEffect, useState, useRef } from 'react';
 import { AuthorHeader } from '../../components/author-header';
 import { CloudBackground } from '../../components/cloud-background';
 import { HummingbirdBackground } from '../../components/hummingbird-bg';
-import { Upload, FileText, Loader2, CheckCircle, AlertTriangle, BookOpen } from 'lucide-react';
+import { Upload, FileText, Loader2, CheckCircle, AlertTriangle, BookOpen, Gift, Sparkles } from 'lucide-react';
 
 export function AuthorUploadContent() {
   const { status } = useSession() || {};
@@ -21,6 +21,34 @@ export function AuthorUploadContent() {
   const [copyright, setCopyright] = useState(false);
   const [error, setError] = useState('');
   const [progress, setProgress] = useState('');
+  const [trialEligible, setTrialEligible] = useState(false);
+  const [trialActivating, setTrialActivating] = useState(false);
+  const [trialActivated, setTrialActivated] = useState(false);
+
+  // Check trial eligibility on success
+  const checkTrialEligibility = async () => {
+    try {
+      const res = await fetch('/api/author/trial');
+      if (res.ok) {
+        const data = await res.json();
+        if (data.isAuthor && !data.trialUsed && !data.trialActive && data.hasUploadedBook) {
+          setTrialEligible(true);
+        }
+      }
+    } catch { /* ignore */ }
+  };
+
+  const activateTrial = async () => {
+    setTrialActivating(true);
+    try {
+      const res = await fetch('/api/author/trial', { method: 'POST' });
+      if (res.ok) {
+        setTrialActivated(true);
+        setTrialEligible(false);
+      }
+    } catch { /* ignore */ }
+    setTrialActivating(false);
+  };
 
   useEffect(() => {
     if (status === 'unauthenticated') router.replace('/login');
@@ -111,6 +139,8 @@ export function AuthorUploadContent() {
       }
 
       setStep('done');
+      // Check if eligible for free trial
+      checkTrialEligibility();
     } catch (e: unknown) {
       setError(e instanceof Error ? e.message : 'Something went wrong');
       setStep('error');
@@ -136,18 +166,54 @@ export function AuthorUploadContent() {
           <p className="text-platinum-500 font-formal mb-8">Add a new book to your author catalog</p>
 
           {step === 'done' ? (
-            <div className="bg-[#111111] border border-emerald-500/30 rounded-2xl p-10 text-center">
-              <CheckCircle className="w-12 h-12 text-emerald-400 mx-auto mb-4" />
-              <h2 className="text-xl font-semibold text-white font-formal mb-2">Book Uploaded Successfully!</h2>
-              <p className="text-platinum-400 font-formal mb-6">Your book has been processed and added to your library.</p>
-              <div className="flex justify-center gap-3">
-                <button onClick={() => { setStep('form'); setFile(null); setTitle(''); setAuthorName(''); setGenre(''); setDescription(''); setCopyright(false); }} className="px-5 py-2.5 border border-white/20 text-white rounded-lg text-sm font-formal font-medium hover:bg-white/5 transition-all">
-                  Upload Another
-                </button>
-                <button onClick={() => router.push('/author/books')} className="px-5 py-2.5 bg-gradient-to-r from-gold-500 to-gold-600 text-black rounded-lg text-sm font-formal font-semibold hover:from-gold-400 hover:to-gold-500 transition-all">
-                  View Library
-                </button>
+            <div className="space-y-6">
+              <div className="bg-[#111111] border border-emerald-500/30 rounded-2xl p-10 text-center">
+                <CheckCircle className="w-12 h-12 text-emerald-400 mx-auto mb-4" />
+                <h2 className="text-xl font-semibold text-white font-formal mb-2">Book Uploaded Successfully!</h2>
+                <p className="text-platinum-400 font-formal mb-6">Your book has been processed and added to your library.</p>
+                <div className="flex justify-center gap-3">
+                  <button onClick={() => { setStep('form'); setFile(null); setTitle(''); setAuthorName(''); setGenre(''); setDescription(''); setCopyright(false); setTrialEligible(false); setTrialActivated(false); }} className="px-5 py-2.5 border border-white/20 text-white rounded-lg text-sm font-formal font-medium hover:bg-white/5 transition-all">
+                    Upload Another
+                  </button>
+                  <button onClick={() => router.push('/author/books')} className="px-5 py-2.5 bg-gradient-to-r from-gold-500 to-gold-600 text-black rounded-lg text-sm font-formal font-semibold hover:from-gold-400 hover:to-gold-500 transition-all">
+                    View Library
+                  </button>
+                </div>
               </div>
+
+              {/* First-Month-Free Trial Offer */}
+              {trialEligible && !trialActivated && (
+                <div className="bg-gradient-to-br from-[#D4AF37]/15 to-[#D4AF37]/5 border border-[#D4AF37]/30 rounded-2xl p-8 text-center relative overflow-hidden">
+                  <div className="absolute top-0 left-0 w-full h-1 bg-gradient-to-r from-[#D4AF37] to-[#E8CC5A]" />
+                  <Gift className="w-10 h-10 text-[#D4AF37] mx-auto mb-3" />
+                  <h3 className="text-lg font-bold text-white font-formal mb-2">🎉 You Unlocked Your Free Month!</h3>
+                  <p className="text-platinum-400 font-formal text-sm mb-5 max-w-md mx-auto">
+                    As a thank-you for uploading your first book, enjoy <span className="text-[#D4AF37] font-semibold">30 days of Storyteller</span> — completely free. Create videos from your chapters, track analytics, and experience the full platform.
+                  </p>
+                  <button
+                    onClick={activateTrial}
+                    disabled={trialActivating}
+                    className="inline-flex items-center gap-2 px-8 py-3 bg-gradient-to-r from-[#D4AF37] to-[#E8CC5A] text-black rounded-xl font-formal font-bold hover:from-[#E8CC5A] hover:to-[#F0D96A] transition-all disabled:opacity-50"
+                  >
+                    <Sparkles className="w-5 h-5" />
+                    {trialActivating ? 'Activating...' : 'Activate Free Month'}
+                  </button>
+                  <p className="text-[10px] text-platinum-600 mt-3">No credit card required. Automatically reverts to free plan after 30 days.</p>
+                </div>
+              )}
+
+              {trialActivated && (
+                <div className="bg-gradient-to-br from-emerald-500/15 to-emerald-500/5 border border-emerald-500/30 rounded-2xl p-8 text-center">
+                  <Sparkles className="w-10 h-10 text-emerald-400 mx-auto mb-3" />
+                  <h3 className="text-lg font-bold text-white font-formal mb-2">You&apos;re on Storyteller! 🚀</h3>
+                  <p className="text-platinum-400 font-formal text-sm mb-4">
+                    Your free 30-day Storyteller trial is now active. Create stunning videos from your book chapters, share them with readers, and grow your audience.
+                  </p>
+                  <button onClick={() => router.push('/dashboard')} className="px-6 py-2.5 bg-emerald-500 text-white rounded-lg text-sm font-formal font-semibold hover:bg-emerald-600 transition-all">
+                    Go to Dashboard →
+                  </button>
+                </div>
+              )}
             </div>
           ) : step === 'uploading' || step === 'processing' ? (
             <div className="bg-[#111111] border border-white/10 rounded-2xl p-10 text-center">

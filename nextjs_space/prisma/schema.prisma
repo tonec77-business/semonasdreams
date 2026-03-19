@@ -48,6 +48,10 @@ model User {
   vipExpiresAt         DateTime?       // null if forever
   vipGrantedBy         String?         // admin user ID who granted VIP
   vipReason            String?         // why they were given VIP status
+  // Author First-Month-Free Trial
+  authorTrialUsed      Boolean         @default(false) // Has used the first-month-free offer
+  authorTrialEndsAt    DateTime?       // When the free trial period ends
+  authorTrialPlan      String?         // The plan granted during trial (e.g. 'storyteller')
   // Relations
   books                Book[]
   friendsReceived      Friendship[]    @relation("FriendReceiver")
