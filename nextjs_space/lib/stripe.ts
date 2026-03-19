@@ -27,10 +27,10 @@ export const PRICE_IDS = {
   storyteller_annual: 'price_1TCT23ELTwvSDzaSAjzl7tbi',
   visionary_annual: 'price_1TCT3cELTwvSDzaSGvozPErh',
   studio_annual: 'price_1TCT5QELTwvSDzaSzHehQ3Kg',
-  // Credit packs (one-time) — to be created in Stripe
-  credits_5: 'price_credits_5',
-  credits_15: 'price_credits_15',
-  credits_50: 'price_credits_50',
+  // Credit packs (one-time)
+  credits_5: 'price_1TCURnELTwvSDzaS8RIscJts',
+  credits_15: 'price_1TCUSFELTwvSDzaSfmqYV5bc',
+  credits_50: 'price_1TCUSrELTwvSDzaSqDfCDZcV',
 };
 
 export type BillingInterval = 'monthly' | 'annual';
@@ -83,7 +83,7 @@ export const PLANS = {
 };
 
 export const CREDIT_PACKS = {
-  pack_5: { credits: 5, priceAmount: 799 },
-  pack_15: { credits: 15, priceAmount: 1999 },
-  pack_50: { credits: 50, priceAmount: 4999 },
+  pack_5: { credits: 5, priceAmount: 799, priceId: PRICE_IDS.credits_5 },
+  pack_15: { credits: 15, priceAmount: 1999, priceId: PRICE_IDS.credits_15 },
+  pack_50: { credits: 50, priceAmount: 4999, priceId: PRICE_IDS.credits_50 },
 };

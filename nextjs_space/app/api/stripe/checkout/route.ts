@@ -60,14 +60,7 @@ export async function POST(req: Request) {
         payment_method_types: ['card'],
         line_items: [
           {
-            price_data: {
-              currency: 'usd',
-              product_data: {
-                name: `${pack.credits} Credits Pack`,
-                description: `${pack.credits} video generation credits for Semona's Dreams`,
-              },
-              unit_amount: pack.priceAmount,
-            },
+            price: pack.priceId,
             quantity: 1,
           },
         ],
