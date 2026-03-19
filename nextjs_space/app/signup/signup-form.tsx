@@ -13,6 +13,7 @@ function SignupFormInner() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const inviteCode = searchParams?.get('invite') || '';
+  const roleParam = searchParams?.get('role') || '';
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -34,7 +35,7 @@ function SignupFormInner() {
       const res = await fetch('/api/signup', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password, name }),
+        body: JSON.stringify({ email, password, name, ...(roleParam === 'author' ? { role: 'author' } : {}) }),
       });
       const data = await res.json();
       if (!res.ok) { setError(data?.error ?? 'Signup failed'); setLoading(false); return; }

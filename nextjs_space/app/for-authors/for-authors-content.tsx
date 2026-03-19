@@ -70,7 +70,7 @@ export function ForAuthorsContent() {
               {session && (userRole === 'author' || userRole === 'admin') ? (
                 <Link href="/author" className="px-5 py-2 rounded-lg text-sm font-formal font-medium bg-[#D4AF37] text-black hover:bg-[#E8CC5A] transition-all">Author Portal</Link>
               ) : (
-                <Link href="/signup" className="px-5 py-2 rounded-lg text-sm font-formal font-medium border border-white/20 text-white hover:bg-white hover:text-black transition-all">Become an Author</Link>
+                <Link href="/signup?role=author" className="px-5 py-2 rounded-lg text-sm font-formal font-medium border border-white/20 text-white hover:bg-white hover:text-black transition-all">Become an Author</Link>
               )}
             </div>
           </div>
@@ -94,7 +94,7 @@ export function ForAuthorsContent() {
                 No credit card required. No strings attached. Just upload and go.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-                <Link href="/signup" className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-[#D4AF37] text-black font-formal font-semibold hover:bg-[#E8CC5A] transition-all text-lg shadow-lg shadow-[#D4AF37]/20">
+                <Link href="/signup?role=author" className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl bg-[#D4AF37] text-black font-formal font-semibold hover:bg-[#E8CC5A] transition-all text-lg shadow-lg shadow-[#D4AF37]/20">
                   <Gift className="w-5 h-5" /> Claim Your Free Month <ArrowRight className="w-5 h-5" />
                 </Link>
                 <Link href="#how-it-works" className="inline-flex items-center gap-2 px-8 py-3.5 rounded-xl border border-white/20 text-white font-formal font-medium hover:bg-white/5 transition-all">
@@ -365,7 +365,7 @@ export function ForAuthorsContent() {
               <p className="text-sm text-[#E5E4E2]/40 mb-8">
                 After 30 days, you choose: subscribe to keep creating, or stay on the free plan and keep earning from reader-created videos.
               </p>
-              <Link href="/signup" className="inline-flex items-center gap-2 px-10 py-4 rounded-xl bg-[#D4AF37] text-black font-formal font-bold text-lg hover:bg-[#E8CC5A] transition-all shadow-lg shadow-[#D4AF37]/20">
+              <Link href="/signup?role=author" className="inline-flex items-center gap-2 px-10 py-4 rounded-xl bg-[#D4AF37] text-black font-formal font-bold text-lg hover:bg-[#E8CC5A] transition-all shadow-lg shadow-[#D4AF37]/20">
                 <Gift className="w-5 h-5" /> Get Your Free Month <ArrowRight className="w-5 h-5" />
               </Link>
             </motion.div>
@@ -384,7 +384,7 @@ export function ForAuthorsContent() {
             <div className="flex items-center gap-6">
               <Link href="/" className="text-xs font-formal text-[#E5E4E2]/40 hover:text-white/80 transition-colors">Home</Link>
               <Link href="/pricing" className="text-xs font-formal text-[#E5E4E2]/40 hover:text-white/80 transition-colors">Pricing</Link>
-              <Link href="/signup" className="text-xs font-formal text-[#E5E4E2]/40 hover:text-white/80 transition-colors">Sign Up</Link>
+              <Link href="/signup?role=author" className="text-xs font-formal text-[#E5E4E2]/40 hover:text-white/80 transition-colors">Sign Up</Link>
             </div>
           </div>
         </footer>

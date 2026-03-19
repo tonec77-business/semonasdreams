@@ -188,3 +188,70 @@ export function newSignupEmail(userName: string, userEmail: string) {
     `),
   };
 }
+
+export function newAuthorSignupEmail(authorName: string, authorEmail: string) {
+  return {
+    subject: `✍️ New Author Signup: ${authorName}`,
+    htmlBody: emailWrapper(`
+      <h2 style="color: ${BRAND_GOLD}; margin-top: 0;">New Author Joined!</h2>
+      <p style="line-height: 1.6;">A new author has signed up on Semona's Dreams.</p>
+      <div style="background: #1a1a1a; padding: 16px 20px; border-radius: 8px; margin: 16px 0;">
+        <p style="margin: 8px 0;"><strong style="color: ${BRAND_GOLD};">Name:</strong> ${authorName}</p>
+        <p style="margin: 8px 0;"><strong style="color: ${BRAND_GOLD};">Email:</strong> <a href="mailto:${authorEmail}" style="color: #7cb3ff;">${authorEmail}</a></p>
+        <p style="margin: 8px 0;"><strong style="color: ${BRAND_GOLD};">Signed Up:</strong> ${new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' })}</p>
+      </div>
+      <p style="color: #aaa; font-size: 14px;">Head to the admin panel to review and manage this author's account.</p>
+      <div style="text-align: center; margin: 24px 0;">
+        <a href="${process.env.NEXTAUTH_URL || 'https://semonasdreams.abacusai.app'}/admin/users" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_GOLD}, #b8941f); color: ${BRAND_BLACK}; padding: 14px 32px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 16px;">View Authors →</a>
+      </div>
+    `),
+  };
+}
+
+export function authorBookUploadEmail(authorName: string, authorEmail: string, bookTitle: string, genre?: string, totalChapters?: number) {
+  return {
+    subject: `📚 New Book Upload: "${bookTitle}" by ${authorName}`,
+    htmlBody: emailWrapper(`
+      <h2 style="color: ${BRAND_GOLD}; margin-top: 0;">New Book Uploaded!</h2>
+      <p style="line-height: 1.6;">An author has uploaded a new book to Semona's Dreams.</p>
+      <div style="background: #1a1a1a; padding: 16px 20px; border-radius: 8px; margin: 16px 0;">
+        <p style="margin: 8px 0;"><strong style="color: ${BRAND_GOLD};">Book Title:</strong> ${bookTitle}</p>
+        <p style="margin: 8px 0;"><strong style="color: ${BRAND_GOLD};">Author:</strong> ${authorName} (<a href="mailto:${authorEmail}" style="color: #7cb3ff;">${authorEmail}</a>)</p>
+        ${genre ? `<p style="margin: 8px 0;"><strong style="color: ${BRAND_GOLD};">Genre:</strong> ${genre}</p>` : ''}
+        ${totalChapters ? `<p style="margin: 8px 0;"><strong style="color: ${BRAND_GOLD};">Chapters:</strong> ${totalChapters}</p>` : ''}
+        <p style="margin: 8px 0;"><strong style="color: ${BRAND_GOLD};">Uploaded:</strong> ${new Date().toLocaleString('en-US', { timeZone: 'America/Los_Angeles' })}</p>
+      </div>
+      <p style="color: #aaa; font-size: 14px;">This book is now available for readers to create cinematic videos from.</p>
+    `),
+  };
+}
+
+/**
+ * Send admin notification when a new author signs up
+ */
+export async function notifyAdminNewAuthor(authorName: string, authorEmail: string) {
+  const notifId = process.env.NOTIF_ID_NEW_AUTHOR_SIGNUP;
+  if (!notifId) return;
+  const { subject, htmlBody } = newAuthorSignupEmail(authorName, authorEmail);
+  await sendNotificationEmail({
+    notificationId: notifId,
+    recipientEmail: 'atone1977@yahoo.com',
+    subject,
+    htmlBody,
+  });
+}
+
+/**
+ * Send admin notification when an author uploads a book
+ */
+export async function notifyAdminBookUpload(authorName: string, authorEmail: string, bookTitle: string, genre?: string, totalChapters?: number) {
+  const notifId = process.env.NOTIF_ID_AUTHOR_BOOK_UPLOAD;
+  if (!notifId) return;
+  const { subject, htmlBody } = authorBookUploadEmail(authorName, authorEmail, bookTitle, genre, totalChapters);
+  await sendNotificationEmail({
+    notificationId: notifId,
+    recipientEmail: 'atone1977@yahoo.com',
+    subject,
+    htmlBody,
+  });
+}

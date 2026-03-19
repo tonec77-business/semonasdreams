@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
 import { getFileUrl } from '@/lib/s3';
+import { notifyAdminBookUpload } from '@/lib/notifications';
 
 export async function POST(request: Request) {
   try {
@@ -101,6 +102,16 @@ export async function POST(request: Request) {
         status: 'published',
       },
     });
+
+    // Notify admin about new book upload
+    const uploader = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true } });
+    notifyAdminBookUpload(
+      uploader?.name ?? 'Unknown Author',
+      uploader?.email ?? '',
+      book.title,
+      genre || 'Not specified',
+      book.totalChapters,
+    ).catch(() => {});
 
     return NextResponse.json({ book: { id: book.id, title: book.title, totalChapters: book.totalChapters } });
   } catch (err: unknown) {
