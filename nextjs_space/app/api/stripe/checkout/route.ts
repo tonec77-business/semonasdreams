@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
-import { stripe, PLANS, CREDIT_PACKS } from '@/lib/stripe';
+import { stripe, PLANS, CREDIT_PACKS, ADDONS } from '@/lib/stripe';
 import { prisma } from '@/lib/prisma';
 import { headers } from 'next/headers';
 
@@ -14,7 +14,7 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { planId, creditPack, billingInterval = 'monthly' } = await req.json();
+    const { planId, creditPack, billingInterval = 'monthly', addonId, bookId, projectId } = await req.json();
     const headersList = await headers();
     const origin = headersList.get('origin') || process.env.NEXTAUTH_URL;
 
@@ -104,6 +104,51 @@ export async function POST(req: Request) {
           type: 'subscription',
           planId: planId,
           billingInterval: billingInterval,
+        },
+      };
+    } else if (addonId) {
+      // Add-on purchase (AI Book Trailer, Commercial License, Premium Voice Pack)
+      const addon = ADDONS[addonId as keyof typeof ADDONS];
+      if (!addon) {
+        return NextResponse.json({ error: 'Invalid add-on' }, { status: 400 });
+      }
+
+      // Create pending purchase record
+      const purchase = await prisma.addOnPurchase.create({
+        data: {
+          userId: user.id,
+          addonType: addon.id,
+          bookId: addon.scope === 'book' ? bookId : null,
+          projectId: addon.scope === 'project' ? projectId : null,
+          status: 'pending',
+        },
+      });
+
+      const returnPath = addon.scope === 'book' && bookId
+        ? `/books/${bookId}?addon=success&type=${addon.id}`
+        : projectId
+          ? `/projects/${projectId}?addon=success&type=${addon.id}`
+          : `/dashboard?addon=success&type=${addon.id}`;
+
+      sessionConfig = {
+        customer: customerId,
+        payment_method_types: ['card'],
+        line_items: [
+          {
+            price: addon.priceId,
+            quantity: 1,
+          },
+        ],
+        mode: 'payment' as const,
+        success_url: `${origin}${returnPath}`,
+        cancel_url: `${origin}/pricing?payment=cancelled`,
+        metadata: {
+          userId: user.id,
+          type: 'addon',
+          addonId: addon.id,
+          purchaseId: purchase.id,
+          bookId: bookId || '',
+          projectId: projectId || '',
         },
       };
     } else {

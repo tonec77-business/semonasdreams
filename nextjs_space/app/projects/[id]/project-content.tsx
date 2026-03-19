@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { CloudBackground } from '../../components/cloud-background';
 import { HummingbirdBackground } from '../../components/hummingbird-bg';
 import { AESTHETIC_ENGINES } from '@/lib/aesthetic-engines';
+import ProjectAddOns from './project-addons';
 
 interface SceneItem {
   id: string;
@@ -35,6 +36,7 @@ interface ProjectData {
   isTimeCapsule?: boolean;
   revealDate?: string | null;
   capsuleMessage?: string | null;
+  bookId?: string;
   book?: { title: string; author: string; aestheticEngine?: string | null };
   scenes: SceneItem[];
   voiceConfig?: { voiceName: string; language: string } | null;
@@ -931,6 +933,11 @@ export function ProjectContent() {
                   </div>
                 )}
               </div>
+
+              {/* Premium Add-Ons for this project */}
+              {isCompleted && project?.videoUrl && (
+                <ProjectAddOns projectId={params.id as string} bookId={project?.bookId} />
+              )}
 
               {/* Scenes Grid */}
               {(project?.scenes?.length ?? 0) > 0 && (

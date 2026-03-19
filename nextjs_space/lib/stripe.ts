@@ -87,3 +87,34 @@ export const CREDIT_PACKS = {
   pack_15: { credits: 15, priceAmount: 1999, priceId: PRICE_IDS.credits_15 },
   pack_50: { credits: 50, priceAmount: 4999, priceId: PRICE_IDS.credits_50 },
 };
+
+// Premium Add-Ons (one-time per project/book)
+export const ADDONS = {
+  ai_book_trailer: {
+    id: 'ai_book_trailer',
+    name: 'AI Book Trailer',
+    description: 'Professional cinematic video trailer for your book',
+    priceAmount: 1499,
+    priceId: 'price_1TCUWGELTwvSDzaSrq41oWyu',
+    icon: '🎬',
+    scope: 'book' as const,   // purchased per book
+  },
+  commercial_license: {
+    id: 'commercial_license',
+    name: 'Commercial License',
+    description: 'Full commercial usage rights for a generated video',
+    priceAmount: 499,
+    priceId: 'price_1TCUVkELTwvSDzaSK5U7g3Gw',
+    icon: '📄',
+    scope: 'project' as const, // purchased per project
+  },
+  premium_voice_pack: {
+    id: 'premium_voice_pack',
+    name: 'Premium Voice Packs',
+    description: 'Celebrity-style or custom-trained narration voices',
+    priceAmount: 299,
+    priceId: 'price_1TCUV4ELTwvSDzaSSCGgJiLs',
+    icon: '🎙️',
+    scope: 'project' as const, // purchased per project
+  },
+};

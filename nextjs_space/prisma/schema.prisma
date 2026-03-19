@@ -86,6 +86,7 @@ model User {
   animatedProjects     AnimatedProject[]
   animatedCharacters   AnimatedCharacter[]
   issueReports         IssueReport[]
+  addOnPurchases       AddOnPurchase[]
   // Notification preferences
   phoneNumber          String?
   notifyEmail          Boolean         @default(true)
@@ -872,4 +873,32 @@ model IssueReport {
 
   @@index([userId])
   @@index([status])
+}
+
+// Tracks one-time add-on purchases (book trailers, commercial licenses, premium voices)
+model AddOnPurchase {
+  id              String   @id @default(cuid())
+  userId          String
+  addonType       String   // 'ai_book_trailer', 'commercial_license', 'premium_voice_pack'
+  
+  // What was purchased for
+  bookId          String?  // for book-scoped add-ons (trailer)
+  projectId       String?  // for project-scoped add-ons (license, voice pack)
+  
+  // Payment tracking
+  stripeSessionId String?
+  status          String   @default("active") // 'pending', 'active', 'refunded'
+  
+  // Delivery
+  deliveredAt     DateTime?
+  deliveryData    String?  // JSON: trailer URL, license certificate URL, etc.
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  
+  @@index([userId, addonType])
+  @@index([bookId])
+  @@index([projectId])
 }

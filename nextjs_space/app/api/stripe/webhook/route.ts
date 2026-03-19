@@ -49,6 +49,19 @@ export async function POST(req: Request) {
             },
           });
           console.log(`Added ${credits} credits to user ${metadata.userId}`);
+        } else if (metadata.type === 'addon') {
+          // Activate add-on purchase
+          const purchaseId = metadata.purchaseId;
+          if (purchaseId) {
+            await prisma.addOnPurchase.update({
+              where: { id: purchaseId },
+              data: {
+                status: 'active',
+                stripeSessionId: session.id,
+              },
+            });
+            console.log(`Activated add-on ${metadata.addonId} (purchase: ${purchaseId}) for user ${metadata.userId}`);
+          }
         } else if (metadata.type === 'subscription') {
           // Update user subscription
           await prisma.user.update({

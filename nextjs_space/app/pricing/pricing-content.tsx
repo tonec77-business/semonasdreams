@@ -163,6 +163,37 @@ export function PricingContent() {
     }
   };
 
+  const [loadingAddon, setLoadingAddon] = useState<string | null>(null);
+
+  const handleBuyAddon = async (addonId: string) => {
+    if (!session) {
+      window.location.href = '/signup';
+      return;
+    }
+
+    setLoadingAddon(addonId);
+    try {
+      const res = await fetch('/api/stripe/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ addonId }),
+      });
+
+      const data = await res.json();
+      if (data.url) {
+        window.location.href = data.url;
+      } else {
+        console.error('No checkout URL returned');
+        alert(data.error || 'Failed to start checkout. Please try again.');
+      }
+    } catch (error) {
+      console.error('Addon checkout error:', error);
+      alert('Failed to start checkout. Please try again.');
+    } finally {
+      setLoadingAddon(null);
+    }
+  };
+
   const handleBuyCredits = async (packId: string) => {
     if (!session) {
       window.location.href = '/signup';
@@ -480,24 +511,35 @@ export function PricingContent() {
             </motion.div>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
               {[
-                { title: 'Premium Voice Packs', desc: 'Celebrity-style or custom-trained narration voices', price: '$2.99/project', icon: '🎙️' },
-                { title: 'Commercial License', desc: 'Full commercial usage rights for generated videos', price: '$4.99/video', icon: '📄' },
-                { title: 'AI Book Trailer', desc: 'Professional cinematic trailer for your book', price: '$14.99', icon: '🎬' },
-              ].map((addon, i) => (
-                <motion.div
-                  key={addon.title}
-                  initial={{ opacity: 0, y: 20 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true }}
-                  transition={{ delay: i * 0.1 }}
-                  className="rounded-xl border border-white/10 bg-white/[0.02] backdrop-blur-sm p-6"
-                >
-                  <div className="text-2xl mb-3">{addon.icon}</div>
-                  <h3 className="text-lg font-formal font-semibold text-white mb-2">{addon.title}</h3>
-                  <p className="text-sm text-[#E5E4E2]/60 mb-4">{addon.desc}</p>
-                  <div className="text-[#D4AF37] font-bold">{addon.price}</div>
-                </motion.div>
-              ))}
+                { id: 'premium_voice_pack', title: 'Premium Voice Packs', desc: 'Celebrity-style or custom-trained narration voices', price: '$2.99', priceNote: 'per project', icon: '🎙️' },
+                { id: 'commercial_license', title: 'Commercial License', desc: 'Full commercial usage rights for generated videos', price: '$4.99', priceNote: 'per video', icon: '📄' },
+                { id: 'ai_book_trailer', title: 'AI Book Trailer', desc: 'Professional cinematic video trailer for your book', price: '$14.99', priceNote: 'per book', icon: '🎬' },
+              ].map((addon, i) => {
+                const isLoading = loadingAddon === addon.id;
+                return (
+                  <motion.div
+                    key={addon.title}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true }}
+                    transition={{ delay: i * 0.1 }}
+                    className="rounded-xl border border-white/10 bg-white/[0.02] backdrop-blur-sm p-6 flex flex-col"
+                  >
+                    <div className="text-2xl mb-3">{addon.icon}</div>
+                    <h3 className="text-lg font-formal font-semibold text-white mb-2">{addon.title}</h3>
+                    <p className="text-sm text-[#E5E4E2]/60 mb-4 flex-1">{addon.desc}</p>
+                    <div className="text-[#D4AF37] font-bold mb-4">{addon.price} <span className="text-xs font-normal text-[#E5E4E2]/40">{addon.priceNote}</span></div>
+                    <button
+                      onClick={() => handleBuyAddon(addon.id)}
+                      disabled={isLoading}
+                      className="w-full py-2.5 rounded-lg bg-white/5 border border-[#D4AF37]/30 text-[#D4AF37] text-sm font-semibold hover:bg-[#D4AF37]/10 transition-all disabled:opacity-50 flex items-center justify-center gap-2"
+                    >
+                      {isLoading ? <Loader2 className="w-4 h-4 animate-spin" /> : null}
+                      {isLoading ? 'Processing...' : 'Purchase'}
+                    </button>
+                  </motion.div>
+                );
+              })}
             </div>
           </div>
         </section>
