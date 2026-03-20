@@ -235,7 +235,7 @@ export async function notifyAdminNewAuthor(authorName: string, authorEmail: stri
   const { subject, htmlBody } = newAuthorSignupEmail(authorName, authorEmail);
   await sendNotificationEmail({
     notificationId: notifId,
-    recipientEmail: 'atone1977@yahoo.com',
+    recipientEmail: 'aclement@semonasdreams.com',
     subject,
     htmlBody,
   });
@@ -250,7 +250,7 @@ export async function notifyAdminBookUpload(authorName: string, authorEmail: str
   const { subject, htmlBody } = authorBookUploadEmail(authorName, authorEmail, bookTitle, genre, totalChapters);
   await sendNotificationEmail({
     notificationId: notifId,
-    recipientEmail: 'atone1977@yahoo.com',
+    recipientEmail: 'aclement@semonasdreams.com',
     subject,
     htmlBody,
   });
