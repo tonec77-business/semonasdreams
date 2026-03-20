@@ -10,8 +10,8 @@ import { HummingbirdBackground } from '../components/hummingbird-bg';
 const benefits = [
   {
     icon: DollarSign,
-    title: '70% Revenue Share',
-    desc: 'Every video created from your chapter earns you 70% of the credit value. Industry-leading for creators.',
+    title: '50% Revenue Share',
+    desc: 'Every video created from your chapter earns you 50% of the credit value. Fair and transparent for creators.',
   },
   {
     icon: Upload,
@@ -44,7 +44,7 @@ const howItWorks = [
   { step: '01', title: 'Create Your Free Author Account', desc: 'Sign up and get instant access to the Author Portal — your personal command center.' },
   { step: '02', title: 'Upload Your First Book', desc: 'Upload PDF, TXT, or EPUB with metadata. This unlocks your free Storyteller month.' },
   { step: '03', title: 'Enjoy 30 Days of Storyteller — Free', desc: 'Create videos from your own chapters, explore every feature, and see the platform in action.' },
-  { step: '04', title: 'Readers Create & You Earn', desc: 'Readers discover your books, create videos, and you earn 70% of every credit they spend.' },
+  { step: '04', title: 'Readers Create & You Earn', desc: 'Readers discover your books, create videos, and you earn 50% of every credit they spend.' },
 ];
 
 export function ForAuthorsContent() {
@@ -88,7 +88,7 @@ export function ForAuthorsContent() {
                 <span className="gradient-text">Get 30 Days Free.</span>
               </h1>
               <p className="text-lg text-[#E5E4E2]/70 max-w-2xl mx-auto mb-4">
-                Upload your first book and unlock a <span className="text-[#D4AF37] font-semibold">full month of Storyteller</span> — completely free. Create cinematic videos from your chapters, earn <span className="text-[#D4AF37] font-semibold">70% of every credit</span> readers spend on your work, and see your words come alive.
+                Upload your first book and unlock a <span className="text-[#D4AF37] font-semibold">full month of Storyteller</span> — completely free. Create cinematic videos from your chapters, earn <span className="text-[#D4AF37] font-semibold">50% of every credit</span> readers spend on your work, and see your words come alive.
               </p>
               <p className="text-sm text-[#E5E4E2]/50 mb-8">
                 No credit card required. No strings attached. Just upload and go.
@@ -150,7 +150,7 @@ export function ForAuthorsContent() {
           <div className="max-w-4xl mx-auto">
             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
               {[
-                { value: '70%', label: 'Revenue Share', sub: 'Per video created' },
+                { value: '50%', label: 'Revenue Share', sub: 'Per video created' },
                 { value: '$0', label: 'Cost to Publish', sub: 'Always free' },
                 { value: '30', label: 'Free Days', sub: 'After first upload' },
                 { value: '100%', label: 'Your Copyright', sub: 'We never claim it' },
@@ -185,7 +185,7 @@ export function ForAuthorsContent() {
                 { icon: Sparkles, title: '1080p HD Output', desc: 'Professional quality with no watermarks' },
                 { icon: BarChart3, title: 'Full Analytics', desc: 'Track reader engagement and video conversions' },
                 { icon: CalendarClock, title: 'Chapter Drops', desc: 'Schedule chapter releases to build anticipation' },
-                { icon: DollarSign, title: '70% Earnings', desc: 'Earn from every video readers create from your work' },
+                { icon: DollarSign, title: '50% Earnings', desc: 'Earn from every video readers create from your work' },
                 { icon: Clock, title: '30 Full Days', desc: 'Plenty of time to experience every feature' },
               ].map((item, i) => {
                 const Icon = item.icon;
@@ -291,14 +291,14 @@ export function ForAuthorsContent() {
                 Founding Author Program
               </h2>
               <p className="text-[#E5E4E2]/70 mb-6 max-w-xl mx-auto">
-                Be among the first 50 authors to publish and receive the exclusive <span className="text-[#D4AF37] font-semibold">Founding Author Badge</span> — plus a permanent upgrade to <span className="text-[#D4AF37] font-semibold">80% revenue share for life</span>.
+                Be among the first 50 authors to publish and receive the exclusive <span className="text-[#D4AF37] font-semibold">Founding Author Badge</span> — plus a permanent upgrade to <span className="text-[#D4AF37] font-semibold">60% revenue share for life</span>.
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                 <div className="flex items-center gap-3 px-5 py-3 rounded-xl bg-white/5 border border-white/10">
                   <Gift className="w-5 h-5 text-[#D4AF37]" />
                   <div className="text-left">
-                    <div className="text-sm font-semibold text-white">80/20 Revenue Split</div>
-                    <div className="text-xs text-[#E5E4E2]/40">vs. standard 70/30</div>
+                    <div className="text-sm font-semibold text-white">60/40 Revenue Split</div>
+                    <div className="text-xs text-[#E5E4E2]/40">vs. standard 50/50</div>
                   </div>
                 </div>
                 <div className="flex items-center gap-3 px-5 py-3 rounded-xl bg-white/5 border border-white/10">
@@ -331,7 +331,7 @@ export function ForAuthorsContent() {
                 </thead>
                 <tbody>
                   {[
-                    ['Revenue Share', '70–80%', '35–70%', '50–60%'],
+                    ['Revenue Share', '50–60%', '35–70%', '25–40%'],
                     ['Cost to Publish', 'Free', 'Free', '$10–50/mo'],
                     ['Free Trial Month', '✓ 30 days', '✗', '✗'],
                     ['Video Adaptations', '✓ AI-generated', '✗', '✗'],
