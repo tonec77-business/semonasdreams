@@ -2,7 +2,7 @@
 import { signOut, useSession } from 'next-auth/react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { LogOut, BookOpen, LayoutDashboard, User, Sparkles, Users, MessageCircle, Gift, Film, Layers, GitBranch, Menu, X, DollarSign, Library, Trophy, ChevronDown, Wand2, Shield, Heart } from 'lucide-react';
+import { LogOut, BookOpen, LayoutDashboard, User, Sparkles, Users, MessageCircle, Gift, Film, Layers, GitBranch, Menu, X, DollarSign, Library, Trophy, ChevronDown, Wand2, Shield, Heart, Clapperboard } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 
 const primaryLinks = [
@@ -14,6 +14,7 @@ const primaryLinks = [
 ];
 
 const moreLinks = [
+  { href: '/showcase', label: 'Showcase', icon: Clapperboard, color: 'text-[#D4AF37]' },
   { href: '/animated', label: 'Animated', icon: Wand2, color: 'text-pink-400' },
   { href: '/book-club', label: 'Book Club', icon: Users, color: 'text-platinum-400' },
   { href: '/what-if', label: 'What If', icon: GitBranch, color: 'text-purple-400' },

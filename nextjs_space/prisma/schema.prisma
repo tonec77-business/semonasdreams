@@ -208,6 +208,7 @@ model Project {
   pacing         String   @default("balanced") // "slow", "balanced", "fast"
   aestheticEngine String?  // visual style override (from aesthetic-engines.ts)
   // Time Capsule - locked projects with reveal date
+  isFeatured   Boolean  @default(false)  // Featured in public showcase
   isTimeCapsule Boolean  @default(false)
   revealDate    DateTime?
   capsuleMessage String? // Message shown when capsule is unlocked
