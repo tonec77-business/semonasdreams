@@ -10,13 +10,40 @@ export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   metadataBase: new URL(process.env.NEXTAUTH_URL ?? 'http://localhost:3000'),
-  title: "Semona's Dreams - Turn Your Books or Thoughts to Movies",
+  title: {
+    default: "Semona's Dreams - Turn Your Books or Thoughts to Movies",
+    template: "%s | Semona's Dreams",
+  },
   description: "Turn your books or thoughts into beautifully animated movies with AI-generated illustrations, narration, and cinematic storytelling.",
+  keywords: ['book to movie', 'AI movie maker', 'book adaptation', 'AI storytelling', 'cinematic books', 'text to video', 'AI narration', 'book visualization'],
+  authors: [{ name: "Semona's Dreams" }],
+  creator: "Semona's Dreams",
+  publisher: "Semona's Dreams",
   icons: { icon: '/favicon.svg', shortcut: '/favicon.svg' },
   openGraph: {
+    type: 'website',
+    siteName: "Semona's Dreams",
     title: "Semona's Dreams - Turn Your Books or Thoughts to Movies",
-    description: "Turn your books or thoughts into beautifully animated movies with AI-generated illustrations and narration.",
+    description: "Transform any book or idea into a cinematic movie experience with AI-generated illustrations, professional narration, and stunning motion.",
+    images: [{ url: '/og-image.png', width: 1200, height: 630, alt: "Semona's Dreams - AI-Powered Book to Movie Platform" }],
+    locale: 'en_US',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: "Semona's Dreams - Turn Books into Movies with AI",
+    description: "Transform any book into a cinematic movie experience with AI-generated illustrations and narration.",
     images: ['/og-image.png'],
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
   },
 };
 
