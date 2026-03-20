@@ -907,3 +907,17 @@ model AddOnPurchase {
   @@index([bookId])
   @@index([projectId])
 }
+
+// ==========================================
+// WAITLIST (Early Access)
+// ==========================================
+
+model Waitlist {
+  id        String   @id @default(cuid())
+  email     String   @unique
+  name      String?
+  interest  String   @default("author") // author, aspiring-author, publisher, reader, other
+  createdAt DateTime @default(now())
+
+  @@index([createdAt])
+}

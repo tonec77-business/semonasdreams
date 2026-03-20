@@ -75,6 +75,7 @@ export function LandingContent() {
             <Link href="/showcase" className="text-sm font-formal font-medium text-platinum-400 hover:text-white transition-colors">Showcase</Link>
             <Link href="/pricing" className="text-sm font-formal font-medium text-platinum-400 hover:text-white transition-colors">Pricing</Link>
             <Link href="/for-authors" className="text-sm font-formal font-medium text-gold-400 hover:text-gold-300 transition-colors">For Authors</Link>
+            <Link href="/early-access" className="text-sm font-formal font-medium text-[#D4AF37] hover:text-[#F4E5A3] transition-colors flex items-center gap-1">Early Access</Link>
           </nav>
           <div className="flex items-center gap-3">
             <Link href="/login" className="text-sm font-formal font-medium text-platinum-300 hover:text-white transition-colors">

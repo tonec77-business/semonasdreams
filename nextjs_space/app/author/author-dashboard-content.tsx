@@ -5,7 +5,7 @@ import { useEffect, useState, useCallback } from 'react';
 import { AuthorHeader } from '../components/author-header';
 import { CloudBackground } from '../components/cloud-background';
 import { HummingbirdBackground } from '../components/hummingbird-bg';
-import { BookOpen, Upload, Eye, Film, TrendingUp, Clock, Plus, CalendarClock, Gift, Sparkles } from 'lucide-react';
+import { BookOpen, Upload, Eye, Film, TrendingUp, Clock, Plus, CalendarClock, Gift, Sparkles, Users } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 
@@ -178,6 +178,12 @@ export function AuthorDashboardContent() {
               className="flex items-center gap-2 px-5 py-2.5 border border-gold-400/30 text-gold-400 rounded-lg text-sm font-formal font-medium hover:bg-gold-400/5 transition-all"
             >
               <CalendarClock className="w-4 h-4" /> Chapter Drops
+            </Link>
+            <Link
+              href="/author/referrals"
+              className="flex items-center gap-2 px-5 py-2.5 border border-gold-400/30 text-gold-400 rounded-lg text-sm font-formal font-medium hover:bg-gold-400/5 transition-all"
+            >
+              <Users className="w-4 h-4" /> Invite Authors
             </Link>
           </div>
 
