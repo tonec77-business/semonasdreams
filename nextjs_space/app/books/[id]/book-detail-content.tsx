@@ -1208,33 +1208,40 @@ export function BookDetailContent() {
                         {/* Chapter Selection for Full Movie */}
                         <div className="bg-white/[0.03] rounded-xl p-4 mb-5">
                           <div className="flex items-center justify-between mb-3">
-                            <p className="text-sm font-medium text-white">Select chapters to include:</p>
+                            <p className="text-sm font-medium text-white">Select chapters to include (max 12):</p>
                             <button
-                              onClick={selectedChapters.length === chapters.length ? deselectAllChapters : selectAllChapters}
+                              onClick={selectedChapters.length === Math.min(chapters.length, 12) ? deselectAllChapters : selectAllChapters}
                               className="text-xs text-gold-400 hover:text-gold-300 transition-colors"
                             >
-                              {selectedChapters.length === chapters.length ? 'Deselect All' : `Select All (${chapters.length})`}
+                              {selectedChapters.length === Math.min(chapters.length, 12) ? 'Deselect All' : `Select All (${Math.min(chapters.length, 12)})`}
                             </button>
                           </div>
                           <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-60 overflow-y-auto">
-                            {chapters.map((ch, i) => (
-                              <button
-                                key={i}
-                                onClick={() => toggleChapter(i)}
-                                className={`p-2.5 rounded-lg text-left text-xs transition-all border ${
-                                  selectedChapters.includes(i)
-                                    ? 'border-gold-400/40 bg-gold-400/10 text-gold-400'
-                                    : 'border-white/5 bg-white/[0.01] text-platinum-500 hover:border-white/15'
-                                }`}
-                              >
-                                <span className="font-medium truncate block">{ch.title || `Ch. ${i + 1}`}</span>
-                              </button>
-                            ))}
+                            {chapters.map((ch, i) => {
+                              const isSelected = selectedChapters.includes(i);
+                              const atMax = !isSelected && selectedChapters.length >= 12;
+                              return (
+                                <button
+                                  key={i}
+                                  onClick={() => !atMax && toggleChapter(i)}
+                                  disabled={atMax}
+                                  className={`p-2.5 rounded-lg text-left text-xs transition-all border ${
+                                    isSelected
+                                      ? 'border-gold-400/40 bg-gold-400/10 text-gold-400'
+                                      : atMax
+                                      ? 'border-white/5 bg-white/[0.01] text-platinum-700 cursor-not-allowed opacity-40'
+                                      : 'border-white/5 bg-white/[0.01] text-platinum-500 hover:border-white/15'
+                                  }`}
+                                >
+                                  <span className="font-medium truncate block">{ch.title || `Ch. ${i + 1}`}</span>
+                                </button>
+                              );
+                            })}
                           </div>
                         </div>
 
-                        {/* Stats */}
-                        <div className="grid grid-cols-3 gap-4 text-center bg-white/[0.03] rounded-xl p-4 mb-5">
+                        {/* Stats & Cost Breakdown */}
+                        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center bg-white/[0.03] rounded-xl p-4 mb-5">
                           <div>
                             <p className="text-2xl font-bold text-gold-400">{selectedChapters.length}</p>
                             <p className="text-xs text-platinum-500">Chapters</p>
@@ -1247,26 +1254,43 @@ export function BookDetailContent() {
                             <p className="text-2xl font-bold text-gold-400">~{Math.round(selectedChapters.length * 6 * 0.5)}</p>
                             <p className="text-xs text-platinum-500">Est. Minutes</p>
                           </div>
+                          <div>
+                            <p className="text-2xl font-bold text-amber-400">100</p>
+                            <p className="text-xs text-platinum-500">Assembly Credits</p>
+                          </div>
+                        </div>
+
+                        {/* Pricing explanation */}
+                        <div className="bg-emerald-400/5 border border-emerald-400/10 rounded-xl p-3.5 mb-5">
+                          <p className="text-xs text-emerald-400 font-medium mb-1.5">💰 How Full Movie pricing works</p>
+                          <ul className="text-xs text-platinum-400 space-y-1">
+                            <li>• Each chapter uses <span className="text-white font-medium">1 video</span> from your monthly subscription quota</li>
+                            <li>• Flat <span className="text-white font-medium">100 credit</span> assembly fee to stitch into a movie</li>
+                            <li>• {selectedChapters.length > 0 ? <>{selectedChapters.length} chapters = {selectedChapters.length} monthly videos + 100 credits</> : 'Select chapters to see your total'}</li>
+                          </ul>
                         </div>
 
                         {selectedChapters.length < 2 && (
                           <p className="text-xs text-amber-400 mb-4">Select at least 2 chapters for Full Movie Mode.</p>
                         )}
+                        {selectedChapters.length > 12 && (
+                          <p className="text-xs text-red-400 mb-4">Maximum 12 chapters per full movie.</p>
+                        )}
 
                         <button
                           onClick={handleFullMovieGenerate}
-                          disabled={creatingMovie || selectedChapters.length < 2}
+                          disabled={creatingMovie || selectedChapters.length < 2 || selectedChapters.length > 12}
                           className="w-full py-3.5 rounded-xl bg-gradient-to-r from-gold-400 to-amber-500 text-black font-bold text-base hover:from-gold-300 hover:to-amber-400 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
                         >
                           {creatingMovie ? (
                             <><Loader2 className="w-5 h-5 animate-spin" /> Creating Movie...</>
                           ) : (
-                            <><Clapperboard className="w-5 h-5" /> Create Full Movie ({selectedChapters.length} chapters)</>
+                            <><Clapperboard className="w-5 h-5" /> Create Full Movie ({selectedChapters.length} chapters • 100 credits)</>
                           )}
                         </button>
 
                         <p className="text-xs text-platinum-600 text-center mt-3">
-                          Studio tier exclusive • Each chapter generates individually • AI Motion + Cinematic narration
+                          Studio tier exclusive • 6 scenes per chapter • AI Motion + Cinematic narration
                         </p>
                       </div>
                     </motion.div>

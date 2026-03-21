@@ -34,7 +34,7 @@ const competitors: Competitor[] = [
     tagline: 'AI-powered book-to-cinematic-video platform for authors',
     focus: 'Chapter-level cinematic videos + Full Movie Mode (Studio tier)',
     pricing: '$9.99\u2013$49.99/mo',
-    pricingDetail: 'Flat monthly subscription. Storyteller $9.99, Visionary $24.99, Studio $49.99. Annual plans save up to $120/year.',
+    pricingDetail: 'Flat monthly subscription. Storyteller $9.99, Visionary $24.99, Studio $49.99. Annual plans save up to $120/year. Full Movie Mode: chapters use monthly quota + 100-credit assembly fee.',
     bestFor: 'Authors, faith-based creators, book marketing, social media, ministry content, devotionals, full-length adaptations',
     authorEarnings: '50% revenue share on reader-created videos',
     freeTrial: 'First month free for authors (Storyteller tier)',

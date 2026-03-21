@@ -4,6 +4,8 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
 import { getUserAccess } from '@/lib/access';
+import { FULL_MOVIE_CONFIG, CREDIT_COSTS, MONTHLY_VIDEO_LIMITS } from '@/lib/usage-limits';
+import { getMonthlyVideoCount } from '@/lib/usage-limits';
 
 // GET: List user's full movies
 export async function GET() {
@@ -52,8 +54,44 @@ export async function POST(request: Request) {
     const body = await request.json();
     const { bookId, title, chapterIndices, voiceStyle, pacing, sceneCount, aestheticEngine } = body;
 
-    if (!bookId || !chapterIndices || !Array.isArray(chapterIndices) || chapterIndices.length < 2) {
-      return NextResponse.json({ error: 'Select at least 2 chapters for a full movie.' }, { status: 400 });
+    if (!bookId || !chapterIndices || !Array.isArray(chapterIndices) || chapterIndices.length < FULL_MOVIE_CONFIG.minChapters) {
+      return NextResponse.json({ error: `Select at least ${FULL_MOVIE_CONFIG.minChapters} chapters for a full movie.` }, { status: 400 });
+    }
+
+    if (chapterIndices.length > FULL_MOVIE_CONFIG.maxChaptersPerMovie) {
+      return NextResponse.json({ error: `Maximum ${FULL_MOVIE_CONFIG.maxChaptersPerMovie} chapters per full movie.` }, { status: 400 });
+    }
+
+    // Enforce max scenes per chapter
+    const effectiveSceneCount = Math.min(sceneCount || 6, FULL_MOVIE_CONFIG.maxScenesPerChapter);
+
+    // Check monthly video quota — each chapter counts as 1 video
+    if (!access.hasFullAccess) {
+      const plan = access.subscriptionPlan.toLowerCase();
+      const limit = MONTHLY_VIDEO_LIMITS[plan] ?? 0;
+      if (limit >= 0) {
+        const currentCount = await getMonthlyVideoCount(userId);
+        const remaining = limit - currentCount;
+        if (chapterIndices.length > remaining) {
+          return NextResponse.json({
+            error: `Not enough monthly video quota. You need ${chapterIndices.length} videos for this movie but only have ${remaining} remaining this month (${limit} total on ${access.subscriptionPlan}).`,
+            quotaNeeded: chapterIndices.length,
+            quotaRemaining: remaining,
+            quotaLimit: limit,
+          }, { status: 403 });
+        }
+      }
+    }
+
+    // Check credit balance for assembly fee
+    const user = await prisma.user.findUnique({ where: { id: userId }, select: { credits: true } });
+    const assemblyFee = FULL_MOVIE_CONFIG.assemblyFeeCreditCost;
+    if (!access.hasFullAccess && (user?.credits ?? 0) < assemblyFee) {
+      return NextResponse.json({
+        error: `Insufficient credits. Full Movie assembly requires ${assemblyFee} credits. You have ${user?.credits ?? 0} credits.`,
+        creditsNeeded: assemblyFee,
+        creditsAvailable: user?.credits ?? 0,
+      }, { status: 403 });
     }
 
     // Verify book access
@@ -76,7 +114,7 @@ export async function POST(request: Request) {
         totalChapters: chapterIndices.length,
         voiceStyle: voiceStyle || 'dramatic',
         pacing: pacing || 'balanced',
-        sceneCount: sceneCount || 6,
+        sceneCount: effectiveSceneCount,
         aestheticEngine: aestheticEngine || null,
         status: 'draft',
       },
@@ -99,6 +137,12 @@ export async function POST(request: Request) {
         title: fullMovie.title,
         totalChapters: fullMovie.totalChapters,
         status: fullMovie.status,
+      },
+      costBreakdown: {
+        chaptersCount: chapterIndices.length,
+        monthlyQuotaUsed: `${chapterIndices.length} of your monthly video quota`,
+        assemblyFee: `${assemblyFee} credits`,
+        totalCreditsCharged: assemblyFee,
       },
     });
   } catch (err) {

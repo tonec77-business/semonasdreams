@@ -91,8 +91,8 @@ const faqCategories: { title: string; id: string; items: FAQItem[] }[] = [
         icon: Mic,
       },
       {
-        question: 'What is Full Movie Mode?',
-        answer: "Full Movie Mode is a Studio-tier exclusive feature that lets you chain multiple chapter videos together into a single cohesive film — similar to how a traditional movie adapts an entire book. You select the chapters you want to include, configure your voice style, pacing, scene count, and visual aesthetic once, and the system generates each chapter sequentially before assembling them into one continuous movie. It\u2019s the closest thing to a full-length AI movie adaptation of your book.",
+        question: 'What is Full Movie Mode and how much does it cost?',
+        answer: "Full Movie Mode is a Studio-tier exclusive feature that lets you chain up to 12 chapter videos together into a single cohesive film. Each chapter uses 1 video from your monthly subscription quota (Studio gets 20/month), plus a flat 100-credit assembly fee to stitch everything together. For example, a 10-chapter movie costs 10 of your monthly videos + 100 credits \u2014 roughly $150 total versus $600\u2013$2,000+ on competitors like Creatorwood. You select your chapters, configure voice style and aesthetic once, and the system generates each chapter with 6 scenes, AI motion, and cinematic narration before assembling the final film.",
         icon: Clapperboard,
       },
     ],
@@ -160,7 +160,7 @@ const faqCategories: { title: string; id: string; items: FAQItem[] }[] = [
       },
       {
         question: 'How is Semona\u2019s Dreams different from competitors?',
-        answer: "We\u2019re purpose-built for authors and storytellers. We offer flat subscription pricing instead of pay-per-minute costs, a 50% author revenue share, a free first month for authors, the Director Suite for deep character control, 10+ visual aesthetics, and chapter-level videos designed for social media, book trailers, ministry content, and marketing. Plus, our Studio tier now includes Full Movie Mode \u2014 chain multiple chapters into a single cohesive film, giving you full-length movie capability at a flat monthly price. See our full comparison page for a detailed side-by-side breakdown.",
+        answer: "We\u2019re purpose-built for authors and storytellers. We offer flat subscription pricing instead of pay-per-minute costs, a 50% author revenue share, a free first month for authors, the Director Suite for deep character control, 10+ visual aesthetics, and chapter-level videos designed for social media, book trailers, ministry content, and marketing. Plus, our Studio tier includes Full Movie Mode \u2014 chain up to 12 chapters into a cohesive film for just a 100-credit assembly fee on top of your monthly subscription. That\u2019s roughly $150 for a full movie versus $600\u2013$2,000+ elsewhere. See our full comparison page for a detailed side-by-side breakdown.",
         icon: Sparkles,
       },
       {

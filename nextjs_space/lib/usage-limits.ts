@@ -60,6 +60,28 @@ export const CREDIT_COSTS = {
   ai_book_creation: 100,    // 100 credits per AI book ($1.00)
   animated_story: 30,       // 30 credits per animated story ($0.30)
   branch_video: 50,         // 50 credits per branch video ($0.50)
+  full_movie_assembly: 100, // 100 credits flat fee to assemble chapters into a full movie
+};
+
+/**
+ * Full Movie Mode configuration.
+ * 
+ * Hybrid pricing model:
+ * - Each chapter counts as 1 video against the user's monthly subscription quota
+ * - A flat assembly fee (in credits) is charged to stitch chapters into a movie
+ * - This makes Full Movie ~$50/mo subscription + $100 assembly = ~$150 total
+ *   vs. Creatorwood's $600–$2,000 for the same output
+ * 
+ * Guardrails:
+ * - Max 12 chapters per movie (cost ceiling)
+ * - Max 6 scenes per chapter in Full Movie (vs 20 in regular mode)
+ * - Min 2 chapters (already enforced)
+ */
+export const FULL_MOVIE_CONFIG = {
+  maxChaptersPerMovie: 12,
+  maxScenesPerChapter: 6,
+  minChapters: 2,
+  assemblyFeeCreditCost: CREDIT_COSTS.full_movie_assembly,
 };
 
 /**
