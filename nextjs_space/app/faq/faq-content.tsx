@@ -3,7 +3,7 @@ import { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion, AnimatePresence } from 'framer-motion';
-import { ChevronDown, ArrowRight, BookOpen, DollarSign, Film, Shield, Palette, Mic, Clock, Users, Sparkles, HelpCircle } from 'lucide-react';
+import { ChevronDown, ArrowRight, BookOpen, DollarSign, Film, Shield, Palette, Mic, Clock, Users, Sparkles, HelpCircle, Clapperboard } from 'lucide-react';
 import { CloudBackground } from '../components/cloud-background';
 import { HummingbirdBackground } from '../components/hummingbird-bg';
 
@@ -90,6 +90,11 @@ const faqCategories: { title: string; id: string; items: FAQItem[] }[] = [
         answer: "Six distinct voice styles: Dramatic (cinematic depth and emotional intensity), Warm (gentle, inviting tone), Mysterious (suspenseful and intriguing), Epic (grand, sweeping narration), Gentle (soft and contemplative), and Noir (moody, atmospheric). You can also adjust pacing \u2014 slow for atmospheric builds, balanced for natural flow, or fast for action-driven chapters.",
         icon: Mic,
       },
+      {
+        question: 'What is Full Movie Mode?',
+        answer: "Full Movie Mode is a Studio-tier exclusive feature that lets you chain multiple chapter videos together into a single cohesive film — similar to how a traditional movie adapts an entire book. You select the chapters you want to include, configure your voice style, pacing, scene count, and visual aesthetic once, and the system generates each chapter sequentially before assembling them into one continuous movie. It\u2019s the closest thing to a full-length AI movie adaptation of your book.",
+        icon: Clapperboard,
+      },
     ],
   },
   {
@@ -155,7 +160,7 @@ const faqCategories: { title: string; id: string; items: FAQItem[] }[] = [
       },
       {
         question: 'How is Semona\u2019s Dreams different from competitors?',
-        answer: "We\u2019re purpose-built for authors and storytellers \u2014 not general video editors or full-length movie makers. We offer flat subscription pricing instead of pay-per-minute costs, a 50% author revenue share, a free first month for authors, the Director Suite for deep character control, 10+ visual aesthetics, and chapter-level videos designed for social media, book trailers, ministry content, and marketing. See our full comparison page for a detailed side-by-side breakdown.",
+        answer: "We\u2019re purpose-built for authors and storytellers. We offer flat subscription pricing instead of pay-per-minute costs, a 50% author revenue share, a free first month for authors, the Director Suite for deep character control, 10+ visual aesthetics, and chapter-level videos designed for social media, book trailers, ministry content, and marketing. Plus, our Studio tier now includes Full Movie Mode \u2014 chain multiple chapters into a single cohesive film, giving you full-length movie capability at a flat monthly price. See our full comparison page for a detailed side-by-side breakdown.",
         icon: Sparkles,
       },
       {

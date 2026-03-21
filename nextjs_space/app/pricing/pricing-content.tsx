@@ -72,6 +72,7 @@ const tierData = [
       'Unlimited projects',
       '4K output (when available)',
       'All Visionary features',
+      'Full Movie Mode — chain chapters into a full-length film',
       'API access',
       'Bulk processing',
       'White-label exports',
