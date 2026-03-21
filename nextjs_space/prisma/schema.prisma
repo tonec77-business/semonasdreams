@@ -90,6 +90,7 @@ model User {
   animatedProjects     AnimatedProject[]
   animatedCharacters   AnimatedCharacter[]
   issueReports         IssueReport[]
+  fullMovies           FullMovie[]
   addOnPurchases       AddOnPurchase[]
   // Notification preferences
   phoneNumber          String?
@@ -183,6 +184,7 @@ model Book {
   plotPoints        PlotPoint[]
   chapterDrops      ChapterDrop[]
   libraryUsers      UserLibrary[]
+  fullMovies        FullMovie[]
 }
 
 model Project {
@@ -224,6 +226,8 @@ model Project {
   // Scene Remix & Challenges
   remixes              SceneRemix[]
   challengeSubmissions ChallengeSubmission[]
+  // Full Movie chapter link
+  fullMovieChapter     FullMovieChapter?
 }
 
 model Scene {
@@ -920,4 +924,66 @@ model Waitlist {
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+}
+
+
+// ==========================================
+// FULL MOVIE MODE (Studio-tier exclusive)
+// ==========================================
+
+model FullMovie {
+  id              String   @id @default(cuid())
+  title           String
+  bookId          String
+  userId          String
+  status          String   @default("draft") // draft, queued, generating, assembling, completed, failed
+  // Chapter selection (stored as JSON array of chapter indices)
+  chapterIndices  String   @default("[]") // JSON array: [0, 1, 2, ...] 
+  totalChapters   Int      @default(0)
+  completedChapters Int    @default(0)
+  // Settings
+  voiceStyle      String   @default("dramatic")
+  pacing          String   @default("balanced")
+  sceneCount      Int      @default(6) // Scenes per chapter
+  aestheticEngine String?
+  // Output
+  videoUrl        String?
+  thumbnailUrl    String?
+  totalDuration   Int?     // Total movie duration in seconds
+  // Error tracking
+  errorMessage    String?
+  currentStep     String?  // e.g. "Generating chapter 3 of 8..."
+  progress        Int      @default(0) // 0-100
+  
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  
+  book            Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  // Link to the individual chapter projects created during generation
+  chapterProjects FullMovieChapter[]
+  
+  @@index([userId])
+  @@index([bookId])
+  @@index([status])
+}
+
+model FullMovieChapter {
+  id              String   @id @default(cuid())
+  fullMovieId     String
+  projectId       String?  @unique // Links to the Project created for this chapter
+  chapterIndex    Int
+  chapterTitle    String
+  status          String   @default("pending") // pending, generating, completed, failed
+  videoUrl        String?
+  orderIndex      Int      @default(0)
+  errorMessage    String?
+  
+  createdAt       DateTime @default(now())
+  
+  fullMovie       FullMovie @relation(fields: [fullMovieId], references: [id], onDelete: Cascade)
+  project         Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  
+  @@unique([fullMovieId, chapterIndex])
+  @@index([fullMovieId])
 }

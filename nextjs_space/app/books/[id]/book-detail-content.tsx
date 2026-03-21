@@ -3,7 +3,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter, useParams } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import { Header } from '../../components/header';
-import { BookOpen, ChevronRight, Loader2, Mic, Play, ArrowLeft, Film, Sparkles, RefreshCw, Globe, Palette, Lock, Zap, Wand2, Dna, Target, ImageIcon, Star } from 'lucide-react';
+import { BookOpen, ChevronRight, Loader2, Mic, Play, ArrowLeft, Film, Sparkles, RefreshCw, Globe, Palette, Lock, Zap, Wand2, Dna, Target, ImageIcon, Star, Clapperboard, Crown } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { CloudBackground } from '../../components/cloud-background';
@@ -90,7 +90,8 @@ export function BookDetailContent() {
   const [showCreateOwn, setShowCreateOwn] = useState(false);
   
   // Simple vs Advanced generator mode
-  const [generatorMode, setGeneratorMode] = useState<'simple' | 'advanced'>('simple');
+  const [generatorMode, setGeneratorMode] = useState<'simple' | 'advanced' | 'fullmovie'>('simple');
+  const [creatingMovie, setCreatingMovie] = useState(false);
   
   // Multi-language voice selection
   const [voiceMode, setVoiceMode] = useState<'auto' | 'manual'>('auto');
@@ -359,6 +360,38 @@ export function BookDetailContent() {
       }
     } catch (err) { console.error(err); }
     setCreating(false);
+  };
+
+  // Full Movie Mode: create a full movie from selected chapters
+  const handleFullMovieGenerate = async () => {
+    if (!book || selectedChapters.length < 2) return;
+    setCreatingMovie(true);
+    try {
+      const res = await fetch('/api/full-movie', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bookId: book.id,
+          title: `${book.title} — Full Movie`,
+          chapterIndices: selectedChapters.sort((a, b) => a - b),
+          voiceStyle,
+          pacing: 'balanced',
+          sceneCount: 6,
+          aestheticEngine: selectedAesthetic,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        router.push(`/full-movie/${data.movie.id}`);
+      } else {
+        const err = await res.json();
+        alert(err.error || 'Failed to create movie. Studio tier required.');
+      }
+    } catch (err) {
+      console.error(err);
+      alert('Failed to create movie.');
+    }
+    setCreatingMovie(false);
   };
 
   // Check if user can create their own version
@@ -794,6 +827,39 @@ export function BookDetailContent() {
                         Choose specific chapters, voice, language, visual theme, and more. Full creative control.
                       </p>
                     </button>
+
+                    {/* Full Movie Mode Card */}
+                    <button
+                      onClick={() => { setGeneratorMode('fullmovie'); if (selectedChapters.length === 0) selectAllChapters(); }}
+                      className={`p-5 rounded-xl text-left transition-all border-2 md:col-span-2 ${
+                        generatorMode === 'fullmovie'
+                          ? 'border-gold-400 bg-gold-400/10'
+                          : 'border-white/10 bg-white/[0.02] hover:border-white/20'
+                      }`}
+                    >
+                      <div className="flex items-center gap-3 mb-3">
+                        <div className={`w-10 h-10 rounded-xl flex items-center justify-center ${
+                          generatorMode === 'fullmovie' ? 'bg-gold-400 text-black' : 'bg-white/5 text-platinum-400'
+                        }`}>
+                          <Clapperboard className="w-5 h-5" />
+                        </div>
+                        <div>
+                          <p className="font-semibold text-white flex items-center gap-2">
+                            Full Movie Mode
+                            <span className="text-[10px] px-2 py-0.5 rounded-full bg-gold-400/20 text-gold-400 border border-gold-400/30 flex items-center gap-1">
+                              <Crown className="w-3 h-3" /> STUDIO
+                            </span>
+                          </p>
+                          <p className="text-xs text-platinum-500">Chain all chapters into one film</p>
+                        </div>
+                        {generatorMode === 'fullmovie' && (
+                          <span className="ml-auto text-xs bg-gold-400/20 text-gold-400 px-2 py-0.5 rounded-full">Active</span>
+                        )}
+                      </div>
+                      <p className="text-sm text-platinum-400">
+                        Generate a <span className="text-gold-400 font-medium">full-length cinematic movie</span> by chaining multiple chapters together. Each chapter gets its own scenes, narration, and visuals — then assembled into one cohesive film. Studio tier exclusive.
+                      </p>
+                    </button>
                   </div>
                 </div>
 
@@ -1116,6 +1182,93 @@ export function BookDetailContent() {
                           </button>
                         </motion.div>
                       )}
+                    </motion.div>
+                  )}
+                  {/* ============ FULL MOVIE MODE ============ */}
+                  {generatorMode === 'fullmovie' && (
+                    <motion.div
+                      key="fullmovie-mode"
+                      initial={{ opacity: 0, y: 10 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -10 }}
+                    >
+                      <div className="bg-[#111111] border border-gold-400/20 rounded-2xl p-6 mb-6">
+                        <div className="flex items-center gap-3 mb-4">
+                          <div className="w-12 h-12 rounded-xl bg-gold-400/10 flex items-center justify-center">
+                            <Clapperboard className="w-6 h-6 text-gold-400" />
+                          </div>
+                          <div>
+                            <h2 className="text-lg font-semibold text-white">Full Movie Mode</h2>
+                            <p className="text-sm text-platinum-500">
+                              Chain {selectedChapters.length > 0 ? selectedChapters.length : 'all'} chapters into one cinematic film
+                            </p>
+                          </div>
+                        </div>
+
+                        {/* Chapter Selection for Full Movie */}
+                        <div className="bg-white/[0.03] rounded-xl p-4 mb-5">
+                          <div className="flex items-center justify-between mb-3">
+                            <p className="text-sm font-medium text-white">Select chapters to include:</p>
+                            <button
+                              onClick={selectedChapters.length === chapters.length ? deselectAllChapters : selectAllChapters}
+                              className="text-xs text-gold-400 hover:text-gold-300 transition-colors"
+                            >
+                              {selectedChapters.length === chapters.length ? 'Deselect All' : `Select All (${chapters.length})`}
+                            </button>
+                          </div>
+                          <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-2 max-h-60 overflow-y-auto">
+                            {chapters.map((ch, i) => (
+                              <button
+                                key={i}
+                                onClick={() => toggleChapter(i)}
+                                className={`p-2.5 rounded-lg text-left text-xs transition-all border ${
+                                  selectedChapters.includes(i)
+                                    ? 'border-gold-400/40 bg-gold-400/10 text-gold-400'
+                                    : 'border-white/5 bg-white/[0.01] text-platinum-500 hover:border-white/15'
+                                }`}
+                              >
+                                <span className="font-medium truncate block">{ch.title || `Ch. ${i + 1}`}</span>
+                              </button>
+                            ))}
+                          </div>
+                        </div>
+
+                        {/* Stats */}
+                        <div className="grid grid-cols-3 gap-4 text-center bg-white/[0.03] rounded-xl p-4 mb-5">
+                          <div>
+                            <p className="text-2xl font-bold text-gold-400">{selectedChapters.length}</p>
+                            <p className="text-xs text-platinum-500">Chapters</p>
+                          </div>
+                          <div>
+                            <p className="text-2xl font-bold text-gold-400">{selectedChapters.length * 6}</p>
+                            <p className="text-xs text-platinum-500">Total Scenes</p>
+                          </div>
+                          <div>
+                            <p className="text-2xl font-bold text-gold-400">~{Math.round(selectedChapters.length * 6 * 0.5)}</p>
+                            <p className="text-xs text-platinum-500">Est. Minutes</p>
+                          </div>
+                        </div>
+
+                        {selectedChapters.length < 2 && (
+                          <p className="text-xs text-amber-400 mb-4">Select at least 2 chapters for Full Movie Mode.</p>
+                        )}
+
+                        <button
+                          onClick={handleFullMovieGenerate}
+                          disabled={creatingMovie || selectedChapters.length < 2}
+                          className="w-full py-3.5 rounded-xl bg-gradient-to-r from-gold-400 to-amber-500 text-black font-bold text-base hover:from-gold-300 hover:to-amber-400 transition-all disabled:opacity-50 disabled:cursor-not-allowed flex items-center justify-center gap-2"
+                        >
+                          {creatingMovie ? (
+                            <><Loader2 className="w-5 h-5 animate-spin" /> Creating Movie...</>
+                          ) : (
+                            <><Clapperboard className="w-5 h-5" /> Create Full Movie ({selectedChapters.length} chapters)</>
+                          )}
+                        </button>
+
+                        <p className="text-xs text-platinum-600 text-center mt-3">
+                          Studio tier exclusive • Each chapter generates individually • AI Motion + Cinematic narration
+                        </p>
+                      </div>
                     </motion.div>
                   )}
                 </AnimatePresence>

@@ -14,6 +14,7 @@ const primaryLinks = [
 ];
 
 const moreLinks = [
+  { href: '/full-movie', label: 'Full Movies', icon: Film, color: 'text-amber-400' },
   { href: '/showcase', label: 'Showcase', icon: Clapperboard, color: 'text-[#D4AF37]' },
   { href: '/animated', label: 'Animated', icon: Wand2, color: 'text-pink-400' },
   { href: '/book-club', label: 'Book Club', icon: Users, color: 'text-platinum-400' },
