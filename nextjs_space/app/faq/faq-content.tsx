@@ -145,7 +145,7 @@ const faqCategories: { title: string; id: string; items: FAQItem[] }[] = [
     items: [
       {
         question: "Who\u2019s Semona?",
-        answer: "Semona is the visionary behind the brand \u2014 the dreamer who imagined a world where every story could become a cinematic experience. The name \u2018Semona\u2019s Dreams\u2019 reflects that founding vision: bridging the written word and the visual world. The golden hummingbird in our logo represents that spirit \u2014 small but powerful, fast-moving, always seeking beauty. It\u2019s a personal brand with a creative soul, not a faceless tech company.",
+        answer: "Semona is the founder\u2019s fianc\u00e9e and the love of his life \u2014 a passionate reader who inspired the entire platform. The name \u201cSemona\u2019s Dreams\u201d reflects that founding vision: bridging the written word and the visual world. The golden hummingbird in our logo represents that spirit and is also one of her favorite animals \u2014 small but powerful, fast-moving, always seeking beauty. It\u2019s a personal brand with a creative soul, not a faceless tech company.",
         icon: HelpCircle,
       },
       {
