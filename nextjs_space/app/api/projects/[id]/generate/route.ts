@@ -293,6 +293,8 @@ Respond ONLY with valid JSON array:
         
         const updatedScenes = await prisma.scene.findMany({ where: { projectId: params.id }, orderBy: { orderIndex: 'asc' } });
         let audioCompleted = 0;
+        // Track audio duration per scene index so video assembly can match
+        const audioDurations = new Map<number, number>();
 
         const audioTasks = updatedScenes.map((scene, i) => async () => {
           if (!scene.narrationText) { audioCompleted++; return; }
@@ -316,8 +318,10 @@ Respond ONLY with valid JSON array:
               await fetch(uploadUrl, { method: 'PUT', headers: uploadHeaders, body: buffer });
               const audioUrl = await getFileUrl(cloud_storage_path, true);
               await prisma.scene.update({ where: { id: scene.id }, data: { audioUrl } });
-              // Fire-and-forget usage log
+              // Calculate and store audio duration for this scene
               const audioDurationSec = buffer.length / (48000 / 8);
+              audioDurations.set(i, audioDurationSec);
+              // Fire-and-forget usage log
               logUsage({ userId, projectId: params.id, operationType: 'tts', model: 'msedge-tts', audioDuration: audioDurationSec, metadata: { sceneIndex: i, voice: selectedVoice } }).catch(() => {});
             }
           } catch (ttsErr) {
@@ -341,22 +345,38 @@ Respond ONLY with valid JSON array:
 
         const inputFiles: Record<string, string> = {};
         const pacingDuration: Record<string, number> = { slow: 12, balanced: 8, fast: 5 };
-        const duration = pacingDuration[project.pacing] || 8; // seconds per scene
+        const defaultDuration = pacingDuration[project.pacing] || 8; // fallback seconds per scene
         const fps = 24;
-        const frames = duration * fps;
         const inputParts: string[] = [];
         const filterParts: string[] = [];
         const n = validScenes.length;
 
-        // Ken Burns effect variations for CINEMATIC motion (PAID non-studio users)
-        const kenBurnsEffects = [
-          `zoompan=z='min(zoom+0.001,1.3)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=1280x720:fps=${fps}`,
-          `zoompan=z='if(lte(zoom,1.0),1.3,max(1.001,zoom-0.001))':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=1280x720:fps=${fps}`,
-          `zoompan=z='min(zoom+0.0005,1.15)':x='if(lte(on,1),0,min(x+2,iw-iw/zoom))':y='ih/2-(ih/zoom/2)':d=${frames}:s=1280x720:fps=${fps}`,
-          `zoompan=z='min(zoom+0.0005,1.15)':x='if(lte(on,1),iw-iw/zoom,max(x-2,0))':y='ih/2-(ih/zoom/2)':d=${frames}:s=1280x720:fps=${fps}`,
-          `zoompan=z='min(zoom+0.0012,1.35)':x='iw/2-(iw/zoom/2)':y='if(lte(on,1),ih/4,min(y+0.5,ih/2-ih/zoom/2))':d=${frames}:s=1280x720:fps=${fps}`,
-          `zoompan=z='min(zoom+0.0008,1.25)':x='if(lte(on,1),0,min(x+1.5,iw/2-iw/zoom/2))':y='if(lte(on,1),0,min(y+0.8,ih/2-ih/zoom/2))':d=${frames}:s=1280x720:fps=${fps}`,
-        ];
+        // Calculate per-scene durations: use audio length if available, otherwise pacing default
+        // Add 1 second of padding so narration doesn't feel rushed at the end
+        const sceneDurations: number[] = [];
+        for (let i = 0; i < n; i++) {
+          const audioDur = audioDurations.get(i);
+          if (audioDur && audioDur > 0) {
+            // Use actual audio duration + 1s buffer, but at least the default duration
+            sceneDurations.push(Math.max(Math.ceil(audioDur + 1), defaultDuration));
+          } else {
+            sceneDurations.push(defaultDuration);
+          }
+        }
+        console.log(`[Video Assembly] Per-scene durations:`, sceneDurations, `default=${defaultDuration}s`);
+
+        // Ken Burns effect builder (per-scene frames)
+        const buildKenBurns = (effectIndex: number, sceneFrames: number) => {
+          const effects = [
+            `zoompan=z='min(zoom+0.001,1.3)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${sceneFrames}:s=1280x720:fps=${fps}`,
+            `zoompan=z='if(lte(zoom,1.0),1.3,max(1.001,zoom-0.001))':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${sceneFrames}:s=1280x720:fps=${fps}`,
+            `zoompan=z='min(zoom+0.0005,1.15)':x='if(lte(on,1),0,min(x+2,iw-iw/zoom))':y='ih/2-(ih/zoom/2)':d=${sceneFrames}:s=1280x720:fps=${fps}`,
+            `zoompan=z='min(zoom+0.0005,1.15)':x='if(lte(on,1),iw-iw/zoom,max(x-2,0))':y='ih/2-(ih/zoom/2)':d=${sceneFrames}:s=1280x720:fps=${fps}`,
+            `zoompan=z='min(zoom+0.0012,1.35)':x='iw/2-(iw/zoom/2)':y='if(lte(on,1),ih/4,min(y+0.5,ih/2-ih/zoom/2))':d=${sceneFrames}:s=1280x720:fps=${fps}`,
+            `zoompan=z='min(zoom+0.0008,1.25)':x='if(lte(on,1),0,min(x+1.5,iw/2-iw/zoom/2))':y='if(lte(on,1),0,min(y+0.8,ih/2-ih/zoom/2))':d=${sceneFrames}:s=1280x720:fps=${fps}`,
+          ];
+          return effects[effectIndex % effects.length];
+        };
 
         // Collect scenes that have audio
         const scenesWithAudio = validScenes.filter(s => s.audioUrl && !s.audioUrl.startsWith('data:'));
@@ -455,32 +475,34 @@ Respond ONLY with valid JSON array:
 
         for (let i = 0; i < n; i++) {
           const lumaUrl = lumaClipUrls[i];
+          const dur = sceneDurations[i];
+          const sceneFrames = dur * fps;
 
           if (lumaUrl) {
             // LUMA AI MOTION: Use the generated video clip directly
             const vidKey = `in_${i + 1}`;
             inputFiles[vidKey] = lumaUrl;
             inputParts.push(`-i {{${vidKey}}}`);
-            // Luma clips are ~5s, scale to target resolution, trim to desired duration, add fades
+            // Luma clips are ~5s — loop if needed to fill audio duration, then trim
             filterParts.push(
-              `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},trim=0:${duration},setpts=PTS-STARTPTS,fade=t=in:st=0:d=0.5,fade=t=out:st=${duration - 0.5}:d=0.5[v${i}]`
+              `[${i}:v]loop=-1:size=${5 * fps}:start=0,scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},trim=0:${dur},setpts=PTS-STARTPTS,fade=t=in:st=0:d=0.5,fade=t=out:st=${dur - 0.5}:d=0.5[v${i}]`
             );
           } else if (isPaidUser) {
             // CINEMATIC KEN BURNS fallback (paid users / studio fallback)
             const imgKey = `in_${i + 1}`;
             inputFiles[imgKey] = validScenes[i].imageUrl!;
             inputParts.push(`-i {{${imgKey}}}`);
-            const kbEffect = kenBurnsEffects[i % kenBurnsEffects.length];
+            const kbEffect = buildKenBurns(i, sceneFrames);
             filterParts.push(
-              `[${i}:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,${kbEffect},fade=t=in:st=0:d=0.8,fade=t=out:st=${duration - 0.8}:d=0.8[v${i}]`
+              `[${i}:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,${kbEffect},fade=t=in:st=0:d=0.8,fade=t=out:st=${dur - 0.8}:d=0.8[v${i}]`
             );
           } else {
             // SLIDESHOW: Static images with fade transitions (FREE users)
             const imgKey = `in_${i + 1}`;
             inputFiles[imgKey] = validScenes[i].imageUrl!;
-            inputParts.push(`-loop 1 -t ${duration} -i {{${imgKey}}}`);
+            inputParts.push(`-loop 1 -t ${dur} -i {{${imgKey}}}`);
             filterParts.push(
-              `[${i}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fade=t=in:st=0:d=1,fade=t=out:st=${duration - 1}:d=1[v${i}]`
+              `[${i}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fade=t=in:st=0:d=1,fade=t=out:st=${dur - 1}:d=1[v${i}]`
             );
           }
         }
@@ -489,13 +511,14 @@ Respond ONLY with valid JSON array:
         if (hasAnyAudio) {
           for (let i = 0; i < n; i++) {
             const scene = validScenes[i];
+            const dur = sceneDurations[i];
             const hasAudio = scene.audioUrl && !scene.audioUrl.startsWith('data:');
             if (hasAudio) {
               const audKey = `in_a${i + 1}`;
               inputFiles[audKey] = scene.audioUrl!;
               inputParts.push(`-i {{${audKey}}}`);
             } else {
-              inputParts.push(`-f lavfi -t ${duration} -i anullsrc=channel_layout=mono:sample_rate=24000`);
+              inputParts.push(`-f lavfi -t ${dur} -i anullsrc=channel_layout=mono:sample_rate=24000`);
             }
           }
         }
@@ -505,7 +528,10 @@ Respond ONLY with valid JSON array:
         let filterComplex: string;
         let mapArgs: string;
         if (hasAnyAudio) {
-          const audioFilters = Array.from({ length: n }, (_, i) => `[${n + i}:a]apad=whole_dur=${duration},atrim=0:${duration},afade=t=in:st=0:d=0.3,afade=t=out:st=${duration - 0.3}:d=0.3[a${i}]`).join('; ');
+          const audioFilters = Array.from({ length: n }, (_, i) => {
+            const dur = sceneDurations[i];
+            return `[${n + i}:a]apad=whole_dur=${dur},atrim=0:${dur},afade=t=in:st=0:d=0.3,afade=t=out:st=${Math.max(dur - 0.3, 0.3)}:d=0.3[a${i}]`;
+          }).join('; ');
           const audioConcatInputs = Array.from({ length: n }, (_, i) => `[a${i}]`).join('');
           filterComplex = filterParts.join('; ') + '; ' + audioFilters +
             `; ${videoConcatInputs}concat=n=${n}:v=1:a=0[outv]; ${audioConcatInputs}concat=n=${n}:v=0:a=1[outa]`;
