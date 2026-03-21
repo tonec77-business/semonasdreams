@@ -275,13 +275,16 @@ export function BookDetailContent() {
 
   // Toggle chapter selection
   const toggleChapter = (index: number) => {
-    setSelectedChapters(prev =>
-      prev.includes(index) ? prev.filter(i => i !== index) : [...prev, index]
-    );
+    setSelectedChapters(prev => {
+      if (prev.includes(index)) return prev.filter(i => i !== index);
+      if (generatorMode === 'fullmovie' && prev.length >= 12) return prev;
+      return [...prev, index];
+    });
   };
 
-  const selectAllChapters = () => {
-    setSelectedChapters(chapters.map((_, i) => i));
+  const selectAllChapters = (maxCount?: number) => {
+    const indices = chapters.map((_, i) => i);
+    setSelectedChapters(maxCount ? indices.slice(0, maxCount) : indices);
   };
 
   const deselectAllChapters = () => {
@@ -830,7 +833,7 @@ export function BookDetailContent() {
 
                     {/* Full Movie Mode Card */}
                     <button
-                      onClick={() => { setGeneratorMode('fullmovie'); if (selectedChapters.length === 0) selectAllChapters(); }}
+                      onClick={() => { setGeneratorMode('fullmovie'); if (selectedChapters.length === 0) selectAllChapters(12); }}
                       className={`p-5 rounded-xl text-left transition-all border-2 md:col-span-2 ${
                         generatorMode === 'fullmovie'
                           ? 'border-gold-400 bg-gold-400/10'
@@ -1210,7 +1213,7 @@ export function BookDetailContent() {
                           <div className="flex items-center justify-between mb-3">
                             <p className="text-sm font-medium text-white">Select chapters to include (max 12):</p>
                             <button
-                              onClick={selectedChapters.length === Math.min(chapters.length, 12) ? deselectAllChapters : selectAllChapters}
+                              onClick={selectedChapters.length === Math.min(chapters.length, 12) ? deselectAllChapters : () => selectAllChapters(12)}
                               className="text-xs text-gold-400 hover:text-gold-300 transition-colors"
                             >
                               {selectedChapters.length === Math.min(chapters.length, 12) ? 'Deselect All' : `Select All (${Math.min(chapters.length, 12)})`}

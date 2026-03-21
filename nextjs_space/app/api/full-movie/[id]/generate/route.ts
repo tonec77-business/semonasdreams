@@ -79,7 +79,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
       if (mc.projectId) continue;
 
       const chIdx = mc.chapterIndex;
-      const chapterText = chapters[chIdx]?.text || '';
+      const chapterText = chapters[chIdx]?.text || chapters[chIdx]?.content || '';
       const chapterTitle = chapters[chIdx]?.title || `Chapter ${chIdx + 1}`;
 
       // Create a Project for this chapter (scene count enforced to Full Movie max)

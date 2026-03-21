@@ -136,23 +136,54 @@ export function FullMovieDetailContent() {
         try {
           // Trigger generation for this chapter's project
           const genRes = await fetch(`/api/projects/${ch.projectId}/generate`, { method: 'POST' });
+          let chapterFailed = false;
+          let chapterVideoUrl: string | null = null;
           if (genRes.ok && genRes.body) {
             const reader = genRes.body.getReader();
             const decoder = new TextDecoder();
-            // Read the stream to completion
+            let buffer = '';
             while (true) {
-              const { done } = await reader.read();
+              const { done, value } = await reader.read();
               if (done) break;
+              buffer += decoder.decode(value, { stream: true });
+              // Parse SSE events
+              const lines = buffer.split('\n');
+              buffer = lines.pop() || '';
+              for (const line of lines) {
+                if (line.startsWith('data: ')) {
+                  try {
+                    const evt = JSON.parse(line.slice(6));
+                    if (evt.status === 'error') chapterFailed = true;
+                    if (evt.status === 'completed' && evt.videoUrl) chapterVideoUrl = evt.videoUrl;
+                    // Update generating status text
+                    if (evt.message) {
+                      setChapterStatuses(prev => {
+                        const updated = [...prev];
+                        const existing = updated.find(s => s.chapterIndex === ch.chapterIndex);
+                        if (existing) existing.status = 'generating';
+                        return updated;
+                      });
+                    }
+                  } catch { }
+                }
+              }
             }
+          } else {
+            chapterFailed = true;
           }
-          // Update chapter status
+          // Update chapter status based on actual result
           setChapterStatuses(prev => {
             const updated = [...prev];
             const existing = updated.find(s => s.chapterIndex === ch.chapterIndex);
-            if (existing) existing.status = 'completed';
-            else updated.push({ id: ch.id, chapterIndex: ch.chapterIndex, chapterTitle: ch.chapterTitle, projectId: ch.projectId, status: 'completed', videoUrl: null, thumbnailUrl: null, error: null });
+            if (chapterFailed) {
+              if (existing) { existing.status = 'failed'; existing.error = 'Generation failed'; }
+            } else {
+              if (existing) { existing.status = 'completed'; existing.videoUrl = chapterVideoUrl; }
+              else updated.push({ id: ch.id, chapterIndex: ch.chapterIndex, chapterTitle: ch.chapterTitle, projectId: ch.projectId, status: 'completed', videoUrl: chapterVideoUrl, thumbnailUrl: null, error: null });
+            }
             return updated;
           });
+          if (chapterFailed) continue;
         } catch (err) {
           console.error(`Chapter ${i + 1} generation failed:`, err);
           setChapterStatuses(prev => {
