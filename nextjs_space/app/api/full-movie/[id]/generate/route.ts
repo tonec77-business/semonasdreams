@@ -65,7 +65,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
     }
 
     // Parse book chapters
-    let chapters: { title: string; text: string }[] = [];
+    let chapters: { title: string; text?: string; content?: string }[] = [];
     try { chapters = JSON.parse(movie.book.chapterData || '[]'); } catch { chapters = []; }
 
     // Update movie status

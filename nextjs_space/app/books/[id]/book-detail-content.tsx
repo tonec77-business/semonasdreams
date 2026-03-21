@@ -1125,7 +1125,7 @@ export function BookDetailContent() {
                           <h2 className="text-lg font-semibold text-white">Select Chapters</h2>
                           <div className="flex items-center gap-2">
                             <button
-                              onClick={selectedChapters.length === chapters.length ? deselectAllChapters : selectAllChapters}
+                              onClick={selectedChapters.length === chapters.length ? deselectAllChapters : () => selectAllChapters()}
                               className="px-3 py-1.5 rounded-lg text-xs font-medium bg-white/5 text-platinum-400 hover:bg-white/10 hover:text-gold-400 transition-all border border-white/10"
                             >
                               {selectedChapters.length === chapters.length ? 'Deselect All' : `Select All (${chapters.length})`}
