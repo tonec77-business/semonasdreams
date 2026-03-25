@@ -33,6 +33,7 @@ interface ProjectData {
   videoUrl?: string;
   thumbnailUrl?: string;
   errorMessage?: string;
+  retryCount?: number;
   isTimeCapsule?: boolean;
   revealDate?: string | null;
   capsuleMessage?: string | null;
@@ -255,6 +256,16 @@ export function ProjectContent() {
               if (data.progress) setProgress(data.progress);
               if (data.message) setProgressMessage(data.message);
               if (data.step) setCurrentStep(data.step);
+              if (data.status === 'retrying') {
+                // Auto-retry signaled by backend — re-trigger generation
+                setProgressMessage(data.message || 'Auto-retrying...');
+                setProgress(0);
+                setCurrentStep('retry');
+                // Wait a moment then re-call generate
+                await new Promise(r => setTimeout(r, 2000));
+                handleGenerate();
+                return;
+              }
               if (data.status === 'completed' || data.status === 'error') {
                 await fetchProject();
                 setGenerating(false);
@@ -590,12 +601,24 @@ export function ProjectContent() {
 
               {/* Error State */}
               {project?.status === 'failed' && !generating && (
-                <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 mb-6 flex items-start gap-3">
-                  <XCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
-                  <div>
-                    <p className="font-medium text-red-400">Generation Failed</p>
-                    <p className="text-sm text-platinum-500">{project?.errorMessage ?? 'An error occurred during processing.'}</p>
+                <div className="bg-red-500/10 border border-red-500/20 rounded-xl p-4 mb-6">
+                  <div className="flex items-start gap-3">
+                    <XCircle className="w-5 h-5 text-red-400 flex-shrink-0 mt-0.5" />
+                    <div className="flex-1">
+                      <p className="font-medium text-red-400">Generation Failed</p>
+                      <p className="text-sm text-platinum-500">{project?.errorMessage ?? 'An error occurred during processing.'}</p>
+                      {(project?.retryCount ?? 0) > 0 && (
+                        <p className="text-xs text-platinum-600 mt-1">Auto-retried {project.retryCount} time{project.retryCount === 1 ? '' : 's'} before failing.</p>
+                      )}
+                    </div>
                   </div>
+                  <button
+                    onClick={() => { handleGenerate(); }}
+                    className="mt-3 w-full py-2.5 rounded-lg bg-gradient-to-r from-amber-500/20 to-amber-600/20 text-amber-400 font-medium text-sm hover:from-amber-500/30 hover:to-amber-600/30 border border-amber-500/20 transition-all flex items-center justify-center gap-2"
+                  >
+                    <RefreshCw className="w-4 h-4" />
+                    Retry Generation
+                  </button>
                 </div>
               )}
 

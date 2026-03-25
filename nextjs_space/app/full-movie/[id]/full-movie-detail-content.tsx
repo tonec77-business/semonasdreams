@@ -127,63 +127,81 @@ export function FullMovieDetailContent() {
       const initData = await initRes.json();
       const chapters = initData.movie?.chapterProjects || [];
 
-      // Step 2: Generate each chapter sequentially
+      // Step 2: Generate each chapter sequentially (with auto-retry)
+      const generateChapter = async (ch: typeof chapters[0], chapterIdx: number): Promise<{ failed: boolean; videoUrl: string | null }> => {
+        const genRes = await fetch(`/api/projects/${ch.projectId}/generate`, { method: 'POST' });
+        let chapterFailed = false;
+        let chapterVideoUrl: string | null = null;
+        let shouldRetry = false;
+
+        if (genRes.ok && genRes.body) {
+          const reader = genRes.body.getReader();
+          const decoder = new TextDecoder();
+          let buffer = '';
+          while (true) {
+            const { done, value } = await reader.read();
+            if (done) break;
+            buffer += decoder.decode(value, { stream: true });
+            const lines = buffer.split('\n');
+            buffer = lines.pop() || '';
+            for (const line of lines) {
+              if (line.startsWith('data: ')) {
+                try {
+                  const evt = JSON.parse(line.slice(6));
+                  if (evt.status === 'error') chapterFailed = true;
+                  if (evt.status === 'retrying') shouldRetry = true;
+                  if (evt.status === 'completed' && evt.videoUrl) chapterVideoUrl = evt.videoUrl;
+                  if (evt.message) {
+                    setChapterStatuses(prev => {
+                      const updated = [...prev];
+                      const existing = updated.find(s => s.chapterIndex === ch.chapterIndex);
+                      if (existing) {
+                        existing.status = evt.status === 'retrying' ? 'generating' : 'generating';
+                      }
+                      return updated;
+                    });
+                  }
+                } catch { }
+              }
+            }
+          }
+        } else {
+          chapterFailed = true;
+        }
+
+        // If the backend signaled auto-retry, call generate again (the backend already incremented retryCount)
+        if (shouldRetry && !chapterVideoUrl) {
+          console.log(`Chapter ${chapterIdx + 1} auto-retrying...`);
+          setChapterStatuses(prev => {
+            const updated = [...prev];
+            const existing = updated.find(s => s.chapterIndex === ch.chapterIndex);
+            if (existing) { existing.status = 'generating'; existing.error = null; }
+            return updated;
+          });
+          return generateChapter(ch, chapterIdx);
+        }
+
+        return { failed: chapterFailed && !chapterVideoUrl, videoUrl: chapterVideoUrl };
+      };
+
       for (let i = 0; i < chapters.length; i++) {
         const ch = chapters[i];
         if (!ch.projectId) continue;
         setGeneratingChapter(i);
 
         try {
-          // Trigger generation for this chapter's project
-          const genRes = await fetch(`/api/projects/${ch.projectId}/generate`, { method: 'POST' });
-          let chapterFailed = false;
-          let chapterVideoUrl: string | null = null;
-          if (genRes.ok && genRes.body) {
-            const reader = genRes.body.getReader();
-            const decoder = new TextDecoder();
-            let buffer = '';
-            while (true) {
-              const { done, value } = await reader.read();
-              if (done) break;
-              buffer += decoder.decode(value, { stream: true });
-              // Parse SSE events
-              const lines = buffer.split('\n');
-              buffer = lines.pop() || '';
-              for (const line of lines) {
-                if (line.startsWith('data: ')) {
-                  try {
-                    const evt = JSON.parse(line.slice(6));
-                    if (evt.status === 'error') chapterFailed = true;
-                    if (evt.status === 'completed' && evt.videoUrl) chapterVideoUrl = evt.videoUrl;
-                    // Update generating status text
-                    if (evt.message) {
-                      setChapterStatuses(prev => {
-                        const updated = [...prev];
-                        const existing = updated.find(s => s.chapterIndex === ch.chapterIndex);
-                        if (existing) existing.status = 'generating';
-                        return updated;
-                      });
-                    }
-                  } catch { }
-                }
-              }
-            }
-          } else {
-            chapterFailed = true;
-          }
-          // Update chapter status based on actual result
+          const result = await generateChapter(ch, i);
           setChapterStatuses(prev => {
             const updated = [...prev];
             const existing = updated.find(s => s.chapterIndex === ch.chapterIndex);
-            if (chapterFailed) {
-              if (existing) { existing.status = 'failed'; existing.error = 'Generation failed'; }
+            if (result.failed) {
+              if (existing) { existing.status = 'failed'; existing.error = 'Generation failed after retry'; }
             } else {
-              if (existing) { existing.status = 'completed'; existing.videoUrl = chapterVideoUrl; }
-              else updated.push({ id: ch.id, chapterIndex: ch.chapterIndex, chapterTitle: ch.chapterTitle, projectId: ch.projectId, status: 'completed', videoUrl: chapterVideoUrl, thumbnailUrl: null, error: null });
+              if (existing) { existing.status = 'completed'; existing.videoUrl = result.videoUrl; }
+              else updated.push({ id: ch.id, chapterIndex: ch.chapterIndex, chapterTitle: ch.chapterTitle, projectId: ch.projectId, status: 'completed', videoUrl: result.videoUrl, thumbnailUrl: null, error: null });
             }
             return updated;
           });
-          if (chapterFailed) continue;
         } catch (err) {
           console.error(`Chapter ${i + 1} generation failed:`, err);
           setChapterStatuses(prev => {

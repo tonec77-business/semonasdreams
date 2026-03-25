@@ -201,6 +201,7 @@ model Project {
   videoPath    String?
   thumbnailUrl String?
   errorMessage String?
+  retryCount   Int      @default(0)   // Number of auto-retries attempted
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
   // Video quality tier - "cinematic" (paid) or "slideshow" (free)

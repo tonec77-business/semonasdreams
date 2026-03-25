@@ -9,8 +9,10 @@ import { getAestheticEngine } from '@/lib/aesthetic-engines';
 import { logUsage, deductCredits } from '@/lib/usage-tracking';
 import { checkVideoGenerationLimit, CREDIT_COSTS } from '@/lib/usage-limits';
 import { generateMotionVideo } from '@/lib/luma';
+import { withRetry } from '@/lib/retry';
 
 export const dynamic = 'force-dynamic';
+const MAX_AUTO_RETRIES = 1; // Auto-retry the entire pipeline once on failure
 export const maxDuration = 300;
 
 /** Run async tasks with limited concurrency */
@@ -161,19 +163,28 @@ ${project.chapterText}
 Respond ONLY with valid JSON array:
 [{"title": "...", "description": "...", "narration": "..."}]`;
 
-        const analyzeRes = await fetch(LLM_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
-          body: JSON.stringify({ model: 'gpt-4.1-mini', messages: [{ role: 'user', content: analyzePrompt }], max_tokens: 4000 }),
+        // Scene analysis with auto-retry on transient failures
+        const scenesArray = await withRetry(async () => {
+          const analyzeRes = await fetch(LLM_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
+            body: JSON.stringify({ model: 'gpt-4.1-mini', messages: [{ role: 'user', content: analyzePrompt }], max_tokens: 4000 }),
+          });
+          if (!analyzeRes.ok) throw new Error('Failed to analyze scenes');
+          const analyzeData = await analyzeRes.json();
+          const rawContent = analyzeData?.choices?.[0]?.message?.content ?? '[]';
+          const jsonMatch = rawContent.match(/\[\s*\{[\s\S]*\}\s*\]/);
+          const parsed = JSON.parse(jsonMatch?.[0] ?? '[]');
+          if (!parsed.length) throw new Error('No scenes generated');
+          return parsed;
+        }, {
+          maxRetries: 2,
+          baseDelay: 2000,
+          onRetry: (attempt, err) => {
+            console.log(`[Retry] Scene analysis attempt ${attempt + 1}: ${err.message}`);
+            sendEvent(controller, { step: 'analyze', message: `Retrying scene analysis (attempt ${attempt + 1})...`, progress: 8 });
+          },
         });
-
-        if (!analyzeRes.ok) throw new Error('Failed to analyze scenes');
-        const analyzeData = await analyzeRes.json();
-        const rawContent = analyzeData?.choices?.[0]?.message?.content ?? '[]';
-        const jsonMatch = rawContent.match(/\[\s*\{[\s\S]*\}\s*\]/);
-        const scenesArray = JSON.parse(jsonMatch?.[0] ?? '[]');
-
-        if (!scenesArray.length) throw new Error('No scenes generated');
 
         // Fire-and-forget scene analysis usage log
         logUsage({
@@ -182,7 +193,7 @@ Respond ONLY with valid JSON array:
           operationType: 'scene_analysis',
           model: 'gpt-4.1-mini',
           inputTokens: Math.round(project.chapterText?.length || 0 / 4),
-          outputTokens: Math.round(rawContent.length / 4),
+          outputTokens: Math.round(JSON.stringify(scenesArray).length / 4),
           metadata: { sceneCount: scenesArray.length },
         }).catch(() => {});
 
@@ -220,7 +231,8 @@ Respond ONLY with valid JSON array:
           if (characterPromptSection) imagePrompt += characterPromptSection;
 
           try {
-            const imgRes = await fetch(LLM_API_URL, {
+            // Image generation with retry on transient failures
+            const imgRes = await withRetry(() => fetch(LLM_API_URL, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
               body: JSON.stringify({
@@ -229,13 +241,13 @@ Respond ONLY with valid JSON array:
                 messages: [{ role: 'user', content: imagePrompt }],
                 image_config: { size: '1792x1024', quality: 'hd' },
               }),
-            });
+            }).then(r => { if (!r.ok) throw new Error(`Image API ${r.status}`); return r; }),
+            { maxRetries: 1, baseDelay: 2000, onRetry: (a, e) => console.log(`[Retry] Image scene ${i} attempt ${a + 1}: ${e.message}`) });
 
-            if (imgRes.ok) {
-              const imgData = await imgRes.json();
-              let imageUrl = imgData?.choices?.[0]?.message?.image_urls?.[0] ?? null;
-              if (!imageUrl) imageUrl = imgData?.choices?.[0]?.message?.images?.[0]?.image_url?.url ?? null;
-              if (imageUrl) {
+            const imgData = await imgRes.json();
+            let imageUrl = imgData?.choices?.[0]?.message?.image_urls?.[0] ?? null;
+            if (!imageUrl) imageUrl = imgData?.choices?.[0]?.message?.images?.[0]?.image_url?.url ?? null;
+            if (imageUrl) {
                 if (imageUrl.startsWith('data:')) {
                   try {
                     const base64Data = imageUrl.split(',')[1] ?? '';
@@ -257,9 +269,6 @@ Respond ONLY with valid JSON array:
                 // Fire-and-forget usage log
                 logUsage({ userId, projectId: params.id, operationType: 'image_generation', model: 'gpt-5.1', imageCount: 1, metadata: { sceneIndex: i, quality: 'hd', size: '1792x1024' } }).catch(() => {});
               }
-            } else {
-              console.error(`Image generation failed for scene ${i}:`, await imgRes.text().catch(() => 'unknown'));
-            }
           } catch (err) {
             console.error(`Image generation error for scene ${i}:`, err);
           }
@@ -546,23 +555,32 @@ Respond ONLY with valid JSON array:
 
         await sendEvent(controller, { step: 'video', message: 'Final video assembly in progress...', progress: hasLumaClips ? 90 : 80 });
 
-        const ffmpegRes = await fetch(FFMPEG_CREATE_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            deployment_token: process.env.ABACUSAI_API_KEY,
-            input_files: inputFiles,
-            output_files: { out_1: 'video.mp4' },
-            ffmpeg_command: ffmpegCommand,
-            max_command_run_seconds: 600,
-          }),
+        // FFmpeg assembly with retry on transient failures
+        const requestId = await withRetry(async () => {
+          const ffmpegRes = await fetch(FFMPEG_CREATE_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              deployment_token: process.env.ABACUSAI_API_KEY,
+              input_files: inputFiles,
+              output_files: { out_1: 'video.mp4' },
+              ffmpeg_command: ffmpegCommand,
+              max_command_run_seconds: 600,
+            }),
+          });
+          if (!ffmpegRes.ok) throw new Error('Failed to create FFmpeg request');
+          const ffmpegData = await ffmpegRes.json();
+          const rid = ffmpegData?.request_id;
+          if (!rid) throw new Error('No request ID from FFmpeg');
+          return rid as string;
+        }, {
+          maxRetries: 2,
+          baseDelay: 3000,
+          onRetry: (attempt, err) => {
+            console.log(`[Retry] FFmpeg assembly attempt ${attempt + 1}: ${err.message}`);
+            sendEvent(controller, { step: 'video', message: `Retrying video assembly (attempt ${attempt + 1})...`, progress: hasLumaClips ? 90 : 80 });
+          },
         });
-
-        if (!ffmpegRes.ok) throw new Error('Failed to create FFmpeg request');
-        const ffmpegData = await ffmpegRes.json();
-        const requestId = ffmpegData?.request_id;
-
-        if (!requestId) throw new Error('No request ID from FFmpeg');
 
         // Poll for completion
         let videoUrl = '';
@@ -625,8 +643,21 @@ Respond ONLY with valid JSON array:
         });
       } catch (err: unknown) {
         const errorMsg = err instanceof Error ? err.message : 'An error occurred';
-        await prisma.project.update({ where: { id: params.id }, data: { status: 'failed', errorMessage: errorMsg } });
-        await sendEvent(controller, { step: 'error', message: errorMsg, status: 'error' });
+        // Get current retry count
+        const currentProject = await prisma.project.findUnique({ where: { id: params.id }, select: { retryCount: true } });
+        const retryCount = currentProject?.retryCount ?? 0;
+
+        if (retryCount < MAX_AUTO_RETRIES) {
+          // Signal the client to auto-retry — the frontend will call generate again
+          console.log(`[AutoRetry] Project ${params.id} failed (attempt ${retryCount + 1}/${MAX_AUTO_RETRIES + 1}): ${errorMsg}. Signaling auto-retry...`);
+          await prisma.project.update({ where: { id: params.id }, data: { status: 'draft', retryCount: retryCount + 1, errorMessage: `Auto-retry ${retryCount + 1}: ${errorMsg}` } });
+          await sendEvent(controller, { step: 'retry', message: `Generation failed, auto-retrying (attempt ${retryCount + 2})...`, status: 'retrying', retryCount: retryCount + 1 });
+        } else {
+          // Max retries exhausted — final failure
+          console.log(`[AutoRetry] Project ${params.id} failed after ${retryCount + 1} attempts: ${errorMsg}`);
+          await prisma.project.update({ where: { id: params.id }, data: { status: 'failed', errorMessage: errorMsg } });
+          await sendEvent(controller, { step: 'error', message: errorMsg, status: 'error', retriesExhausted: true });
+        }
       } finally {
         safeClose(controller);
       }
