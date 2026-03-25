@@ -10,7 +10,7 @@ import {
   Mail, Gift, Shield, ChevronDown, Pencil, Trash2,
   Send, Filter, Eye, CreditCard, Star, Sparkles, Zap,
   UserPlus, Clock, AlertTriangle, RefreshCw, FileText,
-  Download, ExternalLink, BarChart3, Map, BookOpen, Palette,
+  Download, ExternalLink, BarChart3, Map, BookOpen, Palette, Film, Layers,
 } from 'lucide-react';
 
 // ── Types ────────────────────────────────────────────────
@@ -43,7 +43,7 @@ interface Invite {
   redeemedAt: string | null;
 }
 
-type Tab = 'users' | 'invites' | 'files' | 'issues';
+type Tab = 'users' | 'invites' | 'files' | 'issues' | 'errors';
 
 interface IssueReport {
   id: string;
@@ -141,6 +141,21 @@ export default function AdminUsersPage() {
   const [expandedIssue, setExpandedIssue] = useState<string | null>(null);
   const [editingNotes, setEditingNotes] = useState<string | null>(null);
   const [notesValue, setNotesValue] = useState('');
+
+  // Errors dashboard state
+  interface ErrorDashData {
+    stats: { totalProjects: number; totalFailed: number; totalCompleted: number; totalGenerating: number; failureRate: string };
+    failedProjects: Array<{ id: string; title: string; status: string; errorMessage: string | null; videoUrl: string | null; videoQuality: string; createdAt: string; updatedAt: string; totalCost: number; user: { id: string; name: string | null; email: string; subscriptionPlan: string }; book: { id: string; title: string } }>;
+    failedChapters: Array<{ id: string; chapterIndex: number; chapterTitle: string; status: string; errorMessage: string | null; videoUrl: string | null; createdAt: string; fullMovie: { id: string; title: string; status: string; user: { id: string; name: string | null; email: string; subscriptionPlan: string }; book: { id: string; title: string } } }>;
+    topErrors: Array<{ message: string; count: number }>;
+    recentRefunds: Array<{ id: string; amount: number; description: string; createdAt: string; user: { id: string; name: string | null; email: string } }>;
+  }
+  const [errorData, setErrorData] = useState<ErrorDashData | null>(null);
+  const [errorsLoading, setErrorsLoading] = useState(false);
+  const [errorDays, setErrorDays] = useState(7);
+  const [expandedError, setExpandedError] = useState<string | null>(null);
+  const [refunding, setRefunding] = useState<string | null>(null);
+  const [retrying, setRetrying] = useState<string | null>(null);
 
   useEffect(() => {
     if (status === 'loading') return;
@@ -261,6 +276,72 @@ export default function AdminUsersPage() {
       }
     } catch (error) {
       console.error('Error deleting issue:', error);
+    }
+  };
+
+  // ── Error Dashboard functions ──
+  const fetchErrors = useCallback(async () => {
+    try {
+      setErrorsLoading(true);
+      const res = await fetch(`/api/admin/errors?days=${errorDays}`);
+      if (res.ok) {
+        const data = await res.json();
+        setErrorData(data);
+      }
+    } catch (error) {
+      console.error('Error fetching error dashboard:', error);
+    } finally {
+      setErrorsLoading(false);
+    }
+  }, [errorDays]);
+
+  useEffect(() => {
+    if (tab === 'errors' && session) fetchErrors();
+  }, [tab, fetchErrors, session]);
+
+  const handleRefund = async (id: string, type: 'project' | 'chapter') => {
+    if (!confirm(`Refund 50 credits and DELETE the video for this ${type}? This cannot be undone.`)) return;
+    setRefunding(id);
+    try {
+      const res = await fetch(`/api/admin/errors/${id}/refund`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type, deleteVideo: true }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        alert(`Refunded ${data.refundAmount} credits. New balance: ${data.newBalance}. Video deleted: ${data.videoDeleted}`);
+        fetchErrors();
+      } else {
+        const err = await res.json();
+        alert(`Refund failed: ${err.error}`);
+      }
+    } catch {
+      alert('Refund request failed');
+    } finally {
+      setRefunding(null);
+    }
+  };
+
+  const handleRetry = async (id: string, type: 'project' | 'chapter') => {
+    if (!confirm(`Reset this ${type} so the user can retry generation?`)) return;
+    setRetrying(id);
+    try {
+      const res = await fetch(`/api/admin/errors/${id}/retry`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ type }),
+      });
+      if (res.ok) {
+        fetchErrors();
+      } else {
+        const err = await res.json();
+        alert(`Retry reset failed: ${err.error}`);
+      }
+    } catch {
+      alert('Retry request failed');
+    } finally {
+      setRetrying(null);
     }
   };
 
@@ -409,6 +490,22 @@ export default function AdminUsersPage() {
             {issues.filter(i => i.status === 'open').length > 0 && (
               <span className="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-red-500 text-white font-bold">
                 {issues.filter(i => i.status === 'open').length}
+              </span>
+            )}
+          </button>
+          <button
+            onClick={() => setTab('errors')}
+            className={`px-5 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-all ${
+              tab === 'errors'
+                ? 'bg-gradient-to-r from-red-500 to-red-600 text-white'
+                : 'bg-white/5 text-white/60 border border-white/10 hover:border-red-500/30'
+            }`}
+          >
+            <BarChart3 className="w-4 h-4" />
+            Error Dashboard
+            {errorData && parseInt(errorData.stats.failureRate) > 10 && (
+              <span className="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-red-500 text-white font-bold">
+                !
               </span>
             )}
           </button>
@@ -1054,6 +1151,215 @@ export default function AdminUsersPage() {
                 <span className="text-white/80 font-medium">6 documents</span> — Market analysis, legal documents, IP filings, and brand assets. All PDFs are downloadable.
               </p>
             </div>
+          </div>
+        )}
+
+        {/* ═══════════ ERRORS DASHBOARD TAB ═══════════ */}
+        {tab === 'errors' && (
+          <div className="space-y-6">
+            {/* Time range + refresh */}
+            <div className="flex items-center gap-3 flex-wrap">
+              {[1, 3, 7, 14, 30].map(d => (
+                <button
+                  key={d}
+                  onClick={() => setErrorDays(d)}
+                  className={`px-3 py-1.5 rounded-lg text-xs font-medium transition-all ${
+                    errorDays === d
+                      ? 'bg-red-500/20 text-red-400 border border-red-500/30'
+                      : 'bg-white/5 text-white/60 border border-white/10 hover:border-white/20'
+                  }`}
+                >
+                  {d === 1 ? '24h' : `${d}d`}
+                </button>
+              ))}
+              <button
+                onClick={fetchErrors}
+                className="ml-auto px-3 py-1.5 rounded-lg text-xs bg-white/5 text-white/60 border border-white/10 hover:border-red-500/30 transition-all flex items-center gap-1"
+              >
+                <RefreshCw className={`w-3 h-3 ${errorsLoading ? 'animate-spin' : ''}`} />
+                Refresh
+              </button>
+            </div>
+
+            {errorsLoading && !errorData ? (
+              <div className="text-center py-12 text-white/40">Loading error data...</div>
+            ) : errorData ? (
+              <>
+                {/* Stats cards */}
+                <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+                  {[
+                    { label: 'Total Projects', value: errorData.stats.totalProjects, color: 'text-white', bg: 'bg-white/5' },
+                    { label: 'Failed', value: errorData.stats.totalFailed, color: 'text-red-400', bg: 'bg-red-500/10' },
+                    { label: 'Completed', value: errorData.stats.totalCompleted, color: 'text-green-400', bg: 'bg-green-500/10' },
+                    { label: 'Failure Rate', value: `${errorData.stats.failureRate}%`, color: parseFloat(errorData.stats.failureRate) > 15 ? 'text-red-400' : 'text-amber-400', bg: parseFloat(errorData.stats.failureRate) > 15 ? 'bg-red-500/10' : 'bg-amber-500/10' },
+                  ].map(s => (
+                    <div key={s.label} className={`${s.bg} border border-white/10 rounded-xl p-4 text-center`}>
+                      <p className={`text-2xl font-bold ${s.color}`}>{s.value}</p>
+                      <p className="text-white/40 text-xs mt-1">{s.label}</p>
+                    </div>
+                  ))}
+                </div>
+
+                {/* Top Error Patterns */}
+                {errorData.topErrors.length > 0 && (
+                  <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+                    <h3 className="text-white font-semibold text-sm mb-3 flex items-center gap-2">
+                      <AlertTriangle className="w-4 h-4 text-red-400" />
+                      Top Error Patterns
+                    </h3>
+                    <div className="space-y-2">
+                      {errorData.topErrors.map((e, i) => (
+                        <div key={i} className="flex items-center gap-3">
+                          <span className="text-red-400 font-bold text-sm w-8">{e.count}×</span>
+                          <span className="text-white/60 text-xs font-mono truncate flex-1">{e.message}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
+                {/* Failed Projects */}
+                <div>
+                  <h3 className="text-white font-semibold text-sm mb-3 flex items-center gap-2">
+                    <Film className="w-4 h-4 text-red-400" />
+                    Failed Projects ({errorData.failedProjects.length})
+                  </h3>
+                  {errorData.failedProjects.length === 0 ? (
+                    <p className="text-white/30 text-sm py-4 text-center">No failed projects in this period 🎉</p>
+                  ) : (
+                    <div className="space-y-2">
+                      {errorData.failedProjects.map(p => {
+                        const isExp = expandedError === p.id;
+                        return (
+                          <div key={p.id} className="bg-white/5 border border-white/10 rounded-xl overflow-hidden hover:border-red-500/20 transition-all">
+                            <button onClick={() => setExpandedError(isExp ? null : p.id)} className="w-full flex items-center gap-3 p-3 text-left">
+                              <div className="w-2 h-2 rounded-full bg-red-500 flex-shrink-0" />
+                              <div className="flex-1 min-w-0">
+                                <p className="text-white text-sm font-medium truncate">{p.title}</p>
+                                <p className="text-white/40 text-xs mt-0.5">{p.user?.name || p.user?.email} · {p.book?.title} · {new Date(p.updatedAt).toLocaleString()}</p>
+                              </div>
+                              <span className="px-2 py-0.5 rounded-full text-[10px] border bg-white/5 text-white/40 border-white/10 flex-shrink-0">{p.videoQuality}</span>
+                              {p.videoUrl && <span className="px-2 py-0.5 rounded-full text-[10px] border bg-amber-500/10 text-amber-400 border-amber-500/20 flex-shrink-0">has video</span>}
+                              <ChevronDown className={`w-4 h-4 text-white/30 transition-transform flex-shrink-0 ${isExp ? 'rotate-180' : ''}`} />
+                            </button>
+                            {isExp && (
+                              <div className="px-3 pb-3 border-t border-white/5 pt-3 space-y-3">
+                                <div className="bg-red-500/5 border border-red-500/10 rounded-lg p-3">
+                                  <p className="text-red-300/80 text-xs font-mono whitespace-pre-wrap">{p.errorMessage || 'No error message recorded'}</p>
+                                </div>
+                                <div className="flex items-center gap-4 text-xs text-white/50">
+                                  <span>📧 {p.user?.email}</span>
+                                  <span className="px-1.5 py-0.5 rounded bg-white/10 capitalize">{p.user?.subscriptionPlan}</span>
+                                  <span>Cost: {p.totalCost}¢</span>
+                                </div>
+                                <div className="flex items-center gap-2 pt-1">
+                                  <button
+                                    onClick={() => handleRefund(p.id, 'project')}
+                                    disabled={refunding === p.id}
+                                    className="px-3 py-1.5 rounded-lg text-xs bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 font-medium disabled:opacity-50 flex items-center gap-1"
+                                  >
+                                    {refunding === p.id ? <RefreshCw className="w-3 h-3 animate-spin" /> : <CreditCard className="w-3 h-3" />}
+                                    Refund + Delete Video
+                                  </button>
+                                  <button
+                                    onClick={() => handleRetry(p.id, 'project')}
+                                    disabled={retrying === p.id}
+                                    className="px-3 py-1.5 rounded-lg text-xs bg-green-500/20 text-green-400 hover:bg-green-500/30 font-medium disabled:opacity-50 flex items-center gap-1"
+                                  >
+                                    {retrying === p.id ? <RefreshCw className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
+                                    Reset for Retry
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  )}
+                </div>
+
+                {/* Failed Full Movie Chapters */}
+                {errorData.failedChapters.length > 0 && (
+                  <div>
+                    <h3 className="text-white font-semibold text-sm mb-3 flex items-center gap-2">
+                      <Layers className="w-4 h-4 text-red-400" />
+                      Failed Full Movie Chapters ({errorData.failedChapters.length})
+                    </h3>
+                    <div className="space-y-2">
+                      {errorData.failedChapters.map(c => {
+                        const cId = `ch-${c.id}`;
+                        const isExp = expandedError === cId;
+                        return (
+                          <div key={c.id} className="bg-white/5 border border-white/10 rounded-xl overflow-hidden hover:border-red-500/20 transition-all">
+                            <button onClick={() => setExpandedError(isExp ? null : cId)} className="w-full flex items-center gap-3 p-3 text-left">
+                              <div className="w-2 h-2 rounded-full bg-orange-500 flex-shrink-0" />
+                              <div className="flex-1 min-w-0">
+                                <p className="text-white text-sm font-medium truncate">Ch.{c.chapterIndex}: {c.chapterTitle}</p>
+                                <p className="text-white/40 text-xs mt-0.5">{c.fullMovie?.user?.name || c.fullMovie?.user?.email} · {c.fullMovie?.title} · {new Date(c.createdAt).toLocaleString()}</p>
+                              </div>
+                              <ChevronDown className={`w-4 h-4 text-white/30 transition-transform flex-shrink-0 ${isExp ? 'rotate-180' : ''}`} />
+                            </button>
+                            {isExp && (
+                              <div className="px-3 pb-3 border-t border-white/5 pt-3 space-y-3">
+                                <div className="bg-red-500/5 border border-red-500/10 rounded-lg p-3">
+                                  <p className="text-red-300/80 text-xs font-mono whitespace-pre-wrap">{c.errorMessage || 'No error message recorded'}</p>
+                                </div>
+                                <div className="flex items-center gap-4 text-xs text-white/50">
+                                  <span>📧 {c.fullMovie?.user?.email}</span>
+                                  <span className="px-1.5 py-0.5 rounded bg-white/10 capitalize">{c.fullMovie?.user?.subscriptionPlan}</span>
+                                  <span>Movie: {c.fullMovie?.title}</span>
+                                </div>
+                                <div className="flex items-center gap-2 pt-1">
+                                  <button
+                                    onClick={() => handleRefund(c.id, 'chapter')}
+                                    disabled={refunding === c.id}
+                                    className="px-3 py-1.5 rounded-lg text-xs bg-amber-500/20 text-amber-400 hover:bg-amber-500/30 font-medium disabled:opacity-50 flex items-center gap-1"
+                                  >
+                                    {refunding === c.id ? <RefreshCw className="w-3 h-3 animate-spin" /> : <CreditCard className="w-3 h-3" />}
+                                    Refund + Delete Video
+                                  </button>
+                                  <button
+                                    onClick={() => handleRetry(c.id, 'chapter')}
+                                    disabled={retrying === c.id}
+                                    className="px-3 py-1.5 rounded-lg text-xs bg-green-500/20 text-green-400 hover:bg-green-500/30 font-medium disabled:opacity-50 flex items-center gap-1"
+                                  >
+                                    {retrying === c.id ? <RefreshCw className="w-3 h-3 animate-spin" /> : <RefreshCw className="w-3 h-3" />}
+                                    Reset for Retry
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
+                )}
+
+                {/* Recent Refunds */}
+                {errorData.recentRefunds.length > 0 && (
+                  <div className="bg-white/5 border border-white/10 rounded-xl p-4">
+                    <h3 className="text-white font-semibold text-sm mb-3 flex items-center gap-2">
+                      <CreditCard className="w-4 h-4 text-green-400" />
+                      Recent Refunds
+                    </h3>
+                    <div className="space-y-2">
+                      {errorData.recentRefunds.map(r => (
+                        <div key={r.id} className="flex items-center gap-3 text-xs">
+                          <span className="text-green-400 font-bold">+{r.amount}</span>
+                          <span className="text-white/60 truncate flex-1">{r.description}</span>
+                          <span className="text-white/30">{r.user?.name || r.user?.email}</span>
+                          <span className="text-white/20">{new Date(r.createdAt).toLocaleDateString()}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                )}
+              </>
+            ) : (
+              <div className="text-center py-12 text-white/40">Select a time range and hit Refresh</div>
+            )}
           </div>
         )}
 
