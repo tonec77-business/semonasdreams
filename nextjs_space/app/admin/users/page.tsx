@@ -52,6 +52,8 @@ interface IssueReport {
   subject: string;
   description: string;
   pageUrl: string | null;
+  screenshotPath: string | null;
+  browserInfo: string | null;
   status: string;
   adminNotes: string | null;
   createdAt: string;
@@ -1455,6 +1457,34 @@ export default function AdminUsersPage() {
                             <div className="bg-black/30 rounded-lg p-3">
                               <p className="text-white/70 text-sm whitespace-pre-wrap leading-relaxed">{issue.description}</p>
                             </div>
+
+                            {/* Screenshot */}
+                            {issue.screenshotPath && (
+                              <div>
+                                <p className="text-white/40 text-xs mb-1.5">📎 Screenshot attached</p>
+                                <a
+                                  href={`/api/issues/screenshot?path=${encodeURIComponent(issue.screenshotPath)}`}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="text-amber-400 text-xs hover:underline"
+                                >
+                                  View Screenshot →
+                                </a>
+                              </div>
+                            )}
+
+                            {/* Browser info */}
+                            {issue.browserInfo && (() => {
+                              try {
+                                const info = JSON.parse(issue.browserInfo);
+                                return (
+                                  <div className="bg-black/20 rounded-lg p-2 text-[10px] text-white/30 font-mono space-y-0.5">
+                                    <p>Screen: {info.screen} · Viewport: {info.viewport}</p>
+                                    <p className="truncate">UA: {info.userAgent}</p>
+                                  </div>
+                                );
+                              } catch { return null; }
+                            })()}
 
                             {/* Status actions */}
                             <div className="flex items-center gap-2">

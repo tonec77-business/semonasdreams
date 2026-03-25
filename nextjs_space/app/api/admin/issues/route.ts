@@ -23,7 +23,7 @@ export async function GET() {
           select: { id: true, name: true, email: true, subscriptionPlan: true },
         },
       },
-      take: 100,
+      take: 200,
     });
 
     return NextResponse.json(reports);
