@@ -77,6 +77,7 @@ export async function POST(req: Request) {
           'sci-fi': `Create a thought-provoking science fiction narrative with innovative concepts, futuristic technology, and exploration of human themes.`,
           'horror': `Write atmospheric horror with building tension, psychological depth, and genuinely unsettling moments. Focus on dread over gore.`,
           'adventure': `Create an action-packed adventure with thrilling sequences, brave protagonists, and high stakes.`,
+          'comic': `Write in a visual, cinematic comic book script style. Each chapter is an "issue" with vivid panel-by-panel descriptions. Use short, punchy dialogue with dramatic narration boxes. Include sound effects (WHAM!, CRASH!, WHOOSH!). Focus on visual storytelling — describe character poses, dramatic angles, splash pages, and action sequences. Use cliffhangers at the end of each chapter. Structure writing as: narration text, [Panel descriptions], and character dialogue.`,
         };
 
         const audienceGuide: Record<string, string> = {
@@ -175,10 +176,20 @@ Start directly with the chapter content, no headers or metadata.`;
           const chapterData = await chapterRes.json();
           const chapterText = chapterData?.choices?.[0]?.message?.content ?? '';
 
-          // Generate illustration prompt for kids books
+          // Generate illustration prompt for kids books and comic books
           let illustrationPrompt = '';
           if (genre.startsWith('kids') && illustrationStyle) {
             illustrationPrompt = `${illustrationStyle} illustration for children's book: Key scene from "${chapter.title}" - ${chapter.summary.slice(0, 100)}`;
+          } else if (genre === 'comic' && illustrationStyle) {
+            const comicStyleMap: Record<string, string> = {
+              'superhero': 'dynamic superhero comic book art, bold ink lines, vivid colors, dramatic lighting, Marvel/DC style',
+              'manga': 'Japanese manga style, expressive eyes, speed lines, screentone shading, black and white with accent colors',
+              'graphic-novel': 'indie graphic novel art, painterly textures, muted palette, atmospheric and moody',
+              'pop-art': 'pop art comic style, halftone dots, bold primary colors, thick black outlines, Roy Lichtenstein inspired',
+              'noir': 'noir comic art, high contrast black and white, deep shadows, dramatic chiaroscuro, Sin City style',
+            };
+            const styleDesc = comicStyleMap[illustrationStyle] || 'comic book illustration, bold lines and vibrant colors';
+            illustrationPrompt = `${styleDesc}, comic book panel: Key scene from "${chapter.title}" - ${chapter.summary.slice(0, 100)}`;
           }
 
           chapters.push({
@@ -198,7 +209,7 @@ Start directly with the chapter content, no headers or metadata.`;
         // Step 3: Generate cover image
         let coverImageUrl = '';
         try {
-          const coverStyle = genre.startsWith('kids') ? (illustrationStyle || 'whimsical children\'s book') : 'professional book cover';
+          const coverStyle = genre.startsWith('kids') ? (illustrationStyle || 'whimsical children\'s book') : genre === 'comic' ? `${illustrationStyle || 'superhero'} comic book cover, dramatic composition, bold typography` : 'professional book cover';
           const coverPrompt = `${coverStyle} cover art for "${title}": ${outline.synopsis?.slice(0, 150)}. High quality, appealing, commercial book cover design.`;
 
           const coverRes = await fetch(LLM_API_URL, {

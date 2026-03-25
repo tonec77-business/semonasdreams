@@ -8,7 +8,7 @@ import { HummingbirdBackground } from '../components/hummingbird-bg';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   Sparkles, BookOpen, Wand2, Palette, Users, ChevronRight, ChevronLeft,
-  Loader2, CheckCircle, X, Baby, BookHeart, Skull, Rocket, Sword, Heart, Search, Zap, ArrowLeft, Lock
+  Loader2, CheckCircle, X, Baby, BookHeart, Skull, Rocket, Sword, Heart, Search, Zap, ArrowLeft, Lock, PenTool
 } from 'lucide-react';
 import Link from 'next/link';
 import Image from 'next/image';
@@ -23,6 +23,7 @@ const GENRES = [
   { id: 'sci-fi', label: 'Science Fiction', icon: Rocket, desc: 'Future worlds & technology', color: 'from-emerald-500 to-teal-400' },
   { id: 'horror', label: 'Horror', icon: Skull, desc: 'Thrills & chills', color: 'from-red-600 to-rose-500' },
   { id: 'adventure', label: 'Adventure', icon: Zap, desc: 'Action & excitement', color: 'from-amber-500 to-yellow-400' },
+  { id: 'comic', label: 'Comic Book', icon: PenTool, desc: 'Panels, action & visual storytelling', color: 'from-yellow-500 to-red-500' },
 ];
 
 const AUDIENCES = [
@@ -37,6 +38,14 @@ const ILLUSTRATION_STYLES = [
   { id: 'whimsical', label: 'Whimsical Fantasy', preview: '✨' },
   { id: 'realistic', label: 'Realistic', preview: '📷' },
   { id: 'minimalist', label: 'Minimalist', preview: '⚪' },
+];
+
+const COMIC_ART_STYLES = [
+  { id: 'superhero', label: 'Superhero', preview: '💥', desc: 'Bold, dynamic Marvel/DC style' },
+  { id: 'manga', label: 'Manga', preview: '⛩️', desc: 'Japanese manga aesthetic' },
+  { id: 'graphic-novel', label: 'Graphic Novel', preview: '📖', desc: 'Indie, moody & artistic' },
+  { id: 'pop-art', label: 'Pop Art', preview: '🎨', desc: 'Retro halftone comic style' },
+  { id: 'noir', label: 'Noir', preview: '🌑', desc: 'Dark, high-contrast shadows' },
 ];
 
 const ALLOWED_PLANS = ['visionary', 'studio'];
@@ -93,6 +102,9 @@ export function CreateBookContent() {
     if (genre.startsWith('kids')) {
       setAudience('children');
       if (!illustrationStyle) setIllustrationStyle('whimsical');
+    }
+    if (genre === 'comic') {
+      if (!illustrationStyle) setIllustrationStyle('superhero');
     }
   }, [genre, illustrationStyle]);
 
@@ -177,6 +189,7 @@ export function CreateBookContent() {
   };
 
   const isKidsGenre = genre.startsWith('kids');
+  const isComicGenre = genre === 'comic';
   const canProceedStep2 = genre !== '';
   const canProceedStep3 = title.trim() !== '' && prompt.trim() !== '';
 
@@ -356,6 +369,32 @@ export function CreateBookContent() {
                   </div>
                 )}
 
+                {/* Comic Art Style */}
+                {isComicGenre && (
+                  <div className="bg-[#111111] border border-white/5 rounded-2xl p-6 mb-6">
+                    <h3 className="text-sm font-medium text-platinum-400 mb-4 flex items-center gap-2">
+                      <PenTool className="w-4 h-4" /> Comic Art Style
+                    </h3>
+                    <div className="grid grid-cols-2 sm:grid-cols-5 gap-3">
+                      {COMIC_ART_STYLES.map((s) => (
+                        <button
+                          key={s.id}
+                          onClick={() => setIllustrationStyle(s.id)}
+                          className={`p-4 rounded-xl text-center transition-all border-2 ${
+                            illustrationStyle === s.id
+                              ? 'border-gold-400 bg-gold-400/10'
+                              : 'border-white/5 bg-white/[0.02] hover:bg-white/[0.04]'
+                          }`}
+                        >
+                          <div className="text-2xl mb-1">{s.preview}</div>
+                          <p className="text-xs font-medium text-platinum-300">{s.label}</p>
+                          <p className="text-[10px] text-platinum-500 mt-0.5">{s.desc}</p>
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                )}
+
                 {/* Chapter Count */}
                 <div className="bg-[#111111] border border-white/5 rounded-2xl p-6 mb-8">
                   <h3 className="text-sm font-medium text-platinum-400 mb-4">Number of Chapters</h3>
@@ -408,7 +447,7 @@ export function CreateBookContent() {
                       type="text"
                       value={title}
                       onChange={(e) => setTitle(e.target.value)}
-                      placeholder={isKidsGenre ? "e.g., The Magical Moonlight Adventure" : "e.g., Shadows of the Forgotten Kingdom"}
+                      placeholder={isKidsGenre ? "e.g., The Magical Moonlight Adventure" : isComicGenre ? "e.g., Neon Samurai: Rise of the Shadow Clan" : "e.g., Shadows of the Forgotten Kingdom"}
                       className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-platinum-600 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 outline-none transition-all"
                     />
                   </div>
@@ -421,6 +460,8 @@ export function CreateBookContent() {
                       rows={5}
                       placeholder={isKidsGenre
                         ? "Describe your children's book idea... e.g., A curious little rabbit named Luna discovers a hidden garden where flowers sing and butterflies tell stories. She must help the garden's guardian find a lost magical seed before winter arrives."
+                        : isComicGenre
+                        ? "Describe your comic book idea... e.g., In Neo-Tokyo 2099, a rogue hacker with cybernetic arms discovers she's the last descendant of an ancient samurai clan. When shadow creatures invade the city, she must master both code and blade to save her world."
                         : "Describe your story idea... e.g., In a world where dreams can be harvested and sold, a young dream-weaver discovers her creations are becoming reality, threatening to blur the line between imagination and existence."
                       }
                       className="w-full px-4 py-3 rounded-xl bg-white/5 border border-white/10 text-white placeholder:text-platinum-600 focus:border-gold-400 focus:ring-1 focus:ring-gold-400 outline-none transition-all resize-none"
@@ -480,6 +521,12 @@ export function CreateBookContent() {
                       <div className="flex justify-between py-3 border-b border-white/5">
                         <dt className="text-platinum-400">Illustration Style</dt>
                         <dd className="text-white font-medium capitalize">{illustrationStyle}</dd>
+                      </div>
+                    )}
+                    {isComicGenre && illustrationStyle && (
+                      <div className="flex justify-between py-3 border-b border-white/5">
+                        <dt className="text-platinum-400">Comic Art Style</dt>
+                        <dd className="text-white font-medium capitalize">{COMIC_ART_STYLES.find(s => s.id === illustrationStyle)?.label || illustrationStyle}</dd>
                       </div>
                     )}
                     <div className="py-3">
