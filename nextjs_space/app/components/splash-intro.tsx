@@ -2,22 +2,13 @@
 import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
-const SPLASH_VIDEOS = ['/intro-video.mp4', '/intro-video-2.mp4'];
-
 /**
- * Cinematic splash intro that randomly plays one of the uploaded videos,
+ * Cinematic splash intro that plays the uploaded video,
  * then auto-advances to the landing page.
  */
 export function SplashIntro({ onComplete }: { onComplete: () => void }) {
   const [visible, setVisible] = useState(true);
   const videoRef = useRef<HTMLVideoElement>(null);
-
-  // Pick a random video on mount (client-only to avoid hydration mismatch)
-  const [videoSrc, setVideoSrc] = useState<string | null>(null);
-  useEffect(() => {
-    const idx = Math.floor(Math.random() * SPLASH_VIDEOS.length);
-    setVideoSrc(SPLASH_VIDEOS[idx]);
-  }, []);
 
   const handleFinish = useCallback(() => {
     setVisible(false);
@@ -49,18 +40,16 @@ export function SplashIntro({ onComplete }: { onComplete: () => void }) {
           exit={{ opacity: 0 }}
           transition={{ duration: 0.8 }}
         >
-          {/* Video — randomly selected */}
-          {videoSrc && (
-            <video
-              ref={videoRef}
-              src={videoSrc}
-              autoPlay
-              muted
-              playsInline
-              className="w-full h-full object-contain"
-              style={{ background: '#000' }}
-            />
-          )}
+          {/* Video */}
+          <video
+            ref={videoRef}
+            src="/intro-video.mp4"
+            autoPlay
+            muted
+            playsInline
+            className="w-full h-full object-contain"
+            style={{ background: '#000' }}
+          />
 
           {/* Skip button */}
           <motion.button
