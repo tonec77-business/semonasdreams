@@ -1628,4 +1628,934 @@ export const publicDomainBooks = [
     genre: 'Adventure / Historical Fiction',
     description: 'A young officer branded a coward after resigning his commission before a Sudan campaign sets out alone to redeem himself through acts of extraordinary bravery in the desert war.'
   },
+
+  // === SCANDINAVIAN LITERATURE (10) ===
+  {
+    title: 'Miss Julie',
+    author: 'August Strindberg',
+    genre: 'Drama / Naturalism',
+    description: 'A provocative one-act play about a forbidden encounter between an aristocratic woman and her father\'s valet on Midsummer\'s Eve.'
+  },
+  {
+    title: 'Hunger',
+    author: 'Knut Hamsun',
+    genre: 'Psychological Fiction',
+    description: 'A young writer wanders through Christiania (Oslo) in a state of increasing starvation, exploring the psychology of deprivation and creativity.'
+  },
+  {
+    title: 'The Growth of the Soil',
+    author: 'Knut Hamsun',
+    genre: 'Literary Fiction',
+    description: 'A Nobel Prize-winning novel following a rugged pioneer who carves a homestead from the Norwegian wilderness.'
+  },
+  {
+    title: 'Niels Lyhne',
+    author: 'Jens Peter Jacobsen',
+    genre: 'Literary Fiction',
+    description: 'A Danish novel tracing the life of a young atheist idealist who repeatedly confronts the tension between romanticism and reality.'
+  },
+  {
+    title: 'The People of Hemsö',
+    author: 'August Strindberg',
+    genre: 'Comic Fiction',
+    description: 'A satirical novel about a scheming farmhand who arrives on a Swedish archipelago island and upends the local community.'
+  },
+  {
+    title: 'Pelle the Conqueror',
+    author: 'Martin Andersen Nexø',
+    genre: 'Social Realism',
+    description: 'An epic Danish novel following a young Swedish immigrant boy and his father through poverty, labor struggles, and resilience.'
+  },
+  {
+    title: 'The Saga of Gösta Berling',
+    author: 'Selma Lagerlöf',
+    genre: 'Romantic Fiction',
+    description: 'A defrocked priest joins a band of cavaliers at a Swedish manor, leading to adventures blending folklore and social commentary.'
+  },
+  {
+    title: 'The Wonderful Adventures of Nils',
+    author: 'Selma Lagerlöf',
+    genre: 'Children\'s Fantasy',
+    description: 'A mischievous Swedish boy is shrunk by an elf and flies across Sweden on the back of a goose, learning geography and compassion.'
+  },
+  {
+    title: 'Peer Gynt',
+    author: 'Henrik Ibsen',
+    genre: 'Drama / Fantasy',
+    description: 'A Norwegian dramatic poem following the wild adventures of the boastful Peer Gynt across continents and through fantastical encounters.'
+  },
+  {
+    title: 'Brand',
+    author: 'Henrik Ibsen',
+    genre: 'Drama / Tragedy',
+    description: 'An uncompromising Norwegian priest demands total moral commitment from himself and his community, with devastating consequences.'
+  },
+
+  // === CHINESE CLASSICS (10) ===
+  {
+    title: 'Dream of the Red Chamber',
+    author: 'Cao Xueqin',
+    genre: 'Classic Chinese Fiction',
+    description: 'One of China\'s Four Great Classical Novels, depicting the rise and decline of a powerful aristocratic family during the Qing dynasty.'
+  },
+  {
+    title: 'Water Margin (Outlaws of the Marsh)',
+    author: 'Shi Nai\'an',
+    genre: 'Classic Chinese Fiction',
+    description: 'One hundred and eight outlaws gather at Mount Liang to form a righteous army against corrupt government officials in Song dynasty China.'
+  },
+  {
+    title: 'Romance of the Three Kingdoms',
+    author: 'Luo Guanzhong',
+    genre: 'Historical Fiction',
+    description: 'An epic historical novel dramatizing the turbulent years near the end of the Han dynasty and the Three Kingdoms period of China.'
+  },
+  {
+    title: 'Strange Stories from a Chinese Studio',
+    author: 'Pu Songling',
+    genre: 'Fantasy / Supernatural',
+    description: 'A collection of nearly 500 tales of ghosts, fox spirits, and supernatural encounters from Qing dynasty China.'
+  },
+  {
+    title: 'The Scholars (Rulin Waishi)',
+    author: 'Wu Jingzi',
+    genre: 'Satirical Fiction',
+    description: 'A satirical novel mocking the corruption and hypocrisy of the Chinese imperial examination system and scholar-official class.'
+  },
+  {
+    title: 'The Peach Blossom Fan',
+    author: 'Kong Shangren',
+    genre: 'Drama / Historical',
+    description: 'A Qing dynasty drama intertwining a love story with the fall of the Ming dynasty and the chaos of dynastic transition.'
+  },
+  {
+    title: 'Six Records of a Floating Life',
+    author: 'Shen Fu',
+    genre: 'Memoir / Autobiography',
+    description: 'An intimate Qing dynasty memoir recounting the author\'s marriage, travels, and reflections on life\'s joys and sorrows.'
+  },
+  {
+    title: 'The Travels of Lao Can',
+    author: 'Liu E',
+    genre: 'Social Fiction',
+    description: 'A late Qing novel following a wandering physician who witnesses corruption and injustice across China.'
+  },
+  {
+    title: 'Erta the Unfortunate (The Flowers in the Mirror)',
+    author: 'Li Ruzhen',
+    genre: 'Fantasy / Satire',
+    description: 'A Qing dynasty novel blending fantasy, wordplay, and social satire as characters visit imaginary kingdoms with inverted customs.'
+  },
+  {
+    title: 'The Classic of Mountains and Seas',
+    author: 'Anonymous (Chinese)',
+    genre: 'Mythology / Geography',
+    description: 'An ancient Chinese text cataloging mythical geography, creatures, and gods across mountains and seas of the known world.'
+  },
+
+  // === KOREAN & SOUTHEAST ASIAN (8) ===
+  {
+    title: 'The Cloud Dream of the Nine',
+    author: 'Kim Man-jung',
+    genre: 'Korean Classic Fiction',
+    description: 'A Buddhist monk dreams of living as a Confucian scholar with eight wives, exploring themes of desire, illusion, and enlightenment.'
+  },
+  {
+    title: 'The Story of Hong Gildong',
+    author: 'Heo Gyun',
+    genre: 'Korean Classic Fiction',
+    description: 'Often called the Korean Robin Hood, this tale follows the illegitimate son of a nobleman who becomes a righteous bandit.'
+  },
+  {
+    title: 'Chunhyang',
+    author: 'Anonymous (Korean)',
+    genre: 'Korean Romance',
+    description: 'Korea\'s most beloved love story about the faithful Chunhyang who endures punishment rather than betray her love for a nobleman\'s son.'
+  },
+  {
+    title: 'The Tale of Kieu',
+    author: 'Nguyen Du',
+    genre: 'Vietnamese Epic Poetry',
+    description: 'Vietnam\'s national poem telling the story of a talented young woman who sacrifices herself for her family through fifteen years of suffering.'
+  },
+  {
+    title: 'Inao',
+    author: 'King Rama II of Siam',
+    genre: 'Thai Epic Poetry',
+    description: 'A Thai dramatic poem adapted from a Javanese tale of Prince Inao\'s romantic adventures and battles across Southeast Asian kingdoms.'
+  },
+  {
+    title: 'Noli Me Tangere (Touch Me Not)',
+    author: 'José Rizal',
+    genre: 'Political Fiction',
+    description: 'A Filipino novel exposing the corruption of Spanish colonial rule and the Catholic friars in the Philippines.'
+  },
+  {
+    title: 'El Filibusterismo (The Reign of Greed)',
+    author: 'José Rizal',
+    genre: 'Political Fiction',
+    description: 'The sequel to Noli Me Tangere, following Simoun\'s dark plan for revolutionary revenge against Spanish colonial oppression.'
+  },
+  {
+    title: 'Serat Centhini',
+    author: 'Anonymous (Javanese)',
+    genre: 'Javanese Epic',
+    description: 'A massive Javanese literary encyclopedia covering Sufi mysticism, romance, culture, and encyclopedic knowledge of Java.'
+  },
+
+  // === CARIBBEAN & BLACK DIASPORA (8) ===
+  {
+    title: 'The Colonel\'s Dream',
+    author: 'Charles W. Chesnutt',
+    genre: 'Political Fiction',
+    description: 'A retired Northern colonel returns to his Southern hometown hoping to reform it, only to encounter entrenched racism and resistance to change.'
+  },
+  {
+    title: 'Iola Leroy',
+    author: 'Frances Ellen Watkins Harper',
+    genre: 'African-American Fiction',
+    description: 'A mixed-race woman discovers her Black heritage, joins the Union cause during the Civil War, and fights for racial uplift.'
+  },
+  {
+    title: 'Contending Forces',
+    author: 'Pauline Hopkins',
+    genre: 'African-American Fiction',
+    description: 'A multigenerational novel exploring racial injustice, lynching, and the aspirations of Black Americans in post-Reconstruction Boston.'
+  },
+  {
+    title: 'The Quest of the Silver Fleece',
+    author: 'W. E. B. Du Bois',
+    genre: 'Social Fiction',
+    description: 'Du Bois\'s first novel following two young Black Southerners navigating the cotton economy, education, and political power.'
+  },
+  {
+    title: 'Banjo: A Story Without a Plot',
+    author: 'Claude McKay',
+    genre: 'Harlem Renaissance Fiction',
+    description: 'A vibrant novel about Black dockworkers and drifters in Marseille\'s waterfront, celebrating Pan-African identity and jazz culture.'
+  },
+  {
+    title: 'Home to Harlem',
+    author: 'Claude McKay',
+    genre: 'Harlem Renaissance Fiction',
+    description: 'A World War I veteran returns to Harlem and plunges into the vibrant nightlife and culture of the 1920s Black community.'
+  },
+  {
+    title: 'The Autobiography of an Ex-Coloured Man',
+    author: 'James Weldon Johnson',
+    genre: 'African-American Fiction',
+    description: 'A biracial man navigates Black and white worlds in turn-of-the-century America, ultimately choosing to pass as white.'
+  },
+  {
+    title: 'Cane',
+    author: 'Jean Toomer',
+    genre: 'Modernist Fiction / Poetry',
+    description: 'A groundbreaking experimental work blending poetry, prose, and drama to portray Black life in the rural South and urban North.'
+  },
+
+  // === INDIGENOUS & NATIVE NARRATIVES (8) ===
+  {
+    title: 'Popol Vuh',
+    author: 'Anonymous (K\'iche\' Maya)',
+    genre: 'Mythology / Creation Epic',
+    description: 'The sacred creation narrative of the K\'iche\' Maya people, telling of the Hero Twins and the gods\' attempts to create humanity.'
+  },
+  {
+    title: 'The Iroquois Book of Rites',
+    author: 'Horatio Hale',
+    genre: 'Anthropology / Native American',
+    description: 'A compilation of Iroquois ceremonial texts, speeches, and rituals documenting the political and spiritual traditions of the Haudenosaunee.'
+  },
+  {
+    title: 'Black Elk Speaks',
+    author: 'Black Elk (as told to John G. Neihardt)',
+    genre: 'Autobiography / Native American',
+    description: 'An Oglala Lakota holy man recounts his spiritual visions and the tragic history of the Sioux people through Wounded Knee.'
+  },
+  {
+    title: 'The Song of Hiawatha',
+    author: 'Henry Wadsworth Longfellow',
+    genre: 'Epic Poetry',
+    description: 'An epic poem drawing on Native American legends to tell the story of an Ojibwe warrior and his journey among his people.'
+  },
+  {
+    title: 'Indian Boyhood',
+    author: 'Charles Eastman (Ohiyesa)',
+    genre: 'Memoir / Native American',
+    description: 'A Dakota Sioux author recounts his early childhood living the traditional ways of his people on the Great Plains.'
+  },
+  {
+    title: 'The Soul of the Indian',
+    author: 'Charles Eastman (Ohiyesa)',
+    genre: 'Philosophy / Native American',
+    description: 'An exploration of the spiritual philosophy and religious consciousness of Native Americans by a Dakota physician and author.'
+  },
+  {
+    title: 'Chilam Balam',
+    author: 'Anonymous (Yucatec Maya)',
+    genre: 'Prophecy / Mythology',
+    description: 'Sacred Mayan texts recording prophecies, history, and mythology of the Yucatec Maya, blending pre-Columbian and colonial traditions.'
+  },
+  {
+    title: 'Legends of the Iroquois',
+    author: 'William W. Canfield',
+    genre: 'Folklore / Native American',
+    description: 'A collection of traditional Iroquois legends including tales of creation, trickster figures, and the origins of natural phenomena.'
+  },
+
+  // === EARLY FEMINIST & SUFFRAGIST WORKS (10) ===
+  {
+    title: 'A Vindication of the Rights of Woman',
+    author: 'Mary Wollstonecraft',
+    genre: 'Philosophy / Feminism',
+    description: 'A foundational feminist text arguing that women are not naturally inferior to men and deserve equal education and opportunities.'
+  },
+  {
+    title: 'The Subjection of Women',
+    author: 'John Stuart Mill',
+    genre: 'Philosophy / Feminism',
+    description: 'A philosophical essay arguing that the legal subordination of women is wrong and a barrier to human improvement.'
+  },
+  {
+    title: 'Woman in the Nineteenth Century',
+    author: 'Margaret Fuller',
+    genre: 'Philosophy / Feminism',
+    description: 'An early American feminist work calling for women\'s intellectual independence and equal participation in all of life.'
+  },
+  {
+    title: 'Women and Economics',
+    author: 'Charlotte Perkins Gilman',
+    genre: 'Social Theory / Feminism',
+    description: 'A groundbreaking analysis arguing that women\'s economic dependence on men is the root cause of gender inequality.'
+  },
+  {
+    title: 'Suffragette: My Own Story',
+    author: 'Emmeline Pankhurst',
+    genre: 'Autobiography / Political',
+    description: 'The autobiography of the leader of the British suffragette movement, recounting her militant campaign for women\'s voting rights.'
+  },
+  {
+    title: 'A Room of One\'s Own',
+    author: 'Virginia Woolf',
+    genre: 'Essay / Feminism',
+    description: 'A landmark essay arguing that women need financial independence and a private space to create literature and art.'
+  },
+  {
+    title: 'The Story of My Life',
+    author: 'Helen Keller',
+    genre: 'Autobiography',
+    description: 'The inspiring autobiography of a deaf-blind woman who overcame extraordinary obstacles to become an author and activist.'
+  },
+  {
+    title: 'My Bondage and My Freedom',
+    author: 'Frederick Douglass',
+    genre: 'Autobiography',
+    description: 'Douglass\'s expanded autobiography offering deeper reflections on slavery, freedom, and his intellectual development as an abolitionist.'
+  },
+  {
+    title: 'Twenty Years at Hull-House',
+    author: 'Jane Addams',
+    genre: 'Autobiography / Social Reform',
+    description: 'The memoir of a pioneering social worker and Nobel Peace Prize winner who founded the Chicago settlement house movement.'
+  },
+  {
+    title: 'The Awakening of Women (Die Frau und der Sozialismus)',
+    author: 'August Bebel',
+    genre: 'Political Theory / Feminism',
+    description: 'A hugely influential socialist-feminist work linking women\'s liberation to broader social and economic transformation.'
+  },
+
+  // === GOTHIC & SUPERNATURAL DEEP CUTS (10) ===
+  {
+    title: 'The Castle of Otranto',
+    author: 'Horace Walpole',
+    genre: 'Gothic Fiction',
+    description: 'The first Gothic novel, featuring a tyrannical prince, mysterious prophecies, and supernatural events in a medieval Italian castle.'
+  },
+  {
+    title: 'Vathek',
+    author: 'William Beckford',
+    genre: 'Gothic Fantasy',
+    description: 'An Arabian tale of a powerful caliph who sells his soul for forbidden knowledge and descends into the halls of Eblis.'
+  },
+  {
+    title: 'The Mysteries of Udolpho',
+    author: 'Ann Radcliffe',
+    genre: 'Gothic Fiction',
+    description: 'A young Frenchwoman is imprisoned in a sinister Italian castle by her villainous guardian amid seemingly supernatural terrors.'
+  },
+  {
+    title: 'The Monk',
+    author: 'Matthew Gregory Lewis',
+    genre: 'Gothic Horror',
+    description: 'A virtuous Spanish monk falls into temptation, lust, and murder in this scandalous and influential Gothic horror novel.'
+  },
+  {
+    title: 'Melmoth the Wanderer',
+    author: 'Charles Maturin',
+    genre: 'Gothic Fiction',
+    description: 'A man who sold his soul for 150 extra years of life wanders the world seeking someone to take his bargain in this complex Gothic masterpiece.'
+  },
+  {
+    title: 'The Vampyre',
+    author: 'John William Polidori',
+    genre: 'Gothic Horror',
+    description: 'The first published modern vampire story, introducing the aristocratic vampire Lord Ruthven who preys on his companions.'
+  },
+  {
+    title: 'Carmilla',
+    author: 'Sheridan Le Fanu',
+    genre: 'Gothic Horror',
+    description: 'A young woman becomes the prey of a mysterious female vampire in this influential novella that predates Dracula by 25 years.'
+  },
+  {
+    title: 'The King in Yellow',
+    author: 'Robert W. Chambers',
+    genre: 'Weird Fiction / Horror',
+    description: 'A collection of interconnected stories centered on a forbidden play that drives its readers to madness and despair.'
+  },
+  {
+    title: 'The Marble Faun',
+    author: 'Nathaniel Hawthorne',
+    genre: 'Gothic Romance',
+    description: 'Four artists in Rome become entangled in a web of guilt and mystery after a mysterious crime involving a faun-like Italian count.'
+  },
+  {
+    title: 'Wieland; or, The Transformation',
+    author: 'Charles Brockden Brown',
+    genre: 'Gothic Fiction',
+    description: 'America\'s first major Gothic novel, featuring mysterious voices, spontaneous combustion, and religious fanaticism on a Pennsylvania estate.'
+  },
+
+  // === NATURALISM & SOCIAL REALISM (12) ===
+  {
+    title: 'Germinal',
+    author: 'Émile Zola',
+    genre: 'Naturalism / Social Fiction',
+    description: 'A powerful novel about a coal miners\' strike in northern France, depicting the brutal conditions of industrial labor.'
+  },
+  {
+    title: 'Nana',
+    author: 'Émile Zola',
+    genre: 'Naturalism',
+    description: 'The rise and fall of a Parisian courtesan whose beauty and allure corrupt and destroy the men around her.'
+  },
+  {
+    title: 'Thérèse Raquin',
+    author: 'Émile Zola',
+    genre: 'Naturalism / Psychological',
+    description: 'Two lovers murder the woman\'s husband, only to be consumed by guilt and paranoia in this unflinching psychological study.'
+  },
+  {
+    title: 'Sister Carrie',
+    author: 'Theodore Dreiser',
+    genre: 'Naturalism',
+    description: 'A young country girl moves to Chicago and rises through the world of entertainment while her lover descends into poverty.'
+  },
+  {
+    title: 'McTeague',
+    author: 'Frank Norris',
+    genre: 'Naturalism',
+    description: 'A San Francisco dentist\'s life unravels after his wife wins the lottery, leading to greed, murder, and a deadly desert chase.'
+  },
+  {
+    title: 'The Octopus: A Story of California',
+    author: 'Frank Norris',
+    genre: 'Naturalism / Epic',
+    description: 'California wheat farmers battle the powerful railroad monopoly in this sweeping novel about economic forces and human struggle.'
+  },
+  {
+    title: 'Maggie: A Girl of the Streets',
+    author: 'Stephen Crane',
+    genre: 'Naturalism',
+    description: 'A young woman in the New York slums struggles against poverty and moral hypocrisy in this pioneering naturalist novella.'
+  },
+  {
+    title: 'The Red Badge of Courage',
+    author: 'Stephen Crane',
+    genre: 'War Fiction / Naturalism',
+    description: 'A young Union soldier faces the psychological turmoil of combat during the American Civil War in this landmark war novel.'
+  },
+  {
+    title: 'Bel-Ami',
+    author: 'Guy de Maupassant',
+    genre: 'Social Realism',
+    description: 'An ambitious and unscrupulous young man climbs Parisian society through seduction and manipulation of powerful women.'
+  },
+  {
+    title: 'Pierre and Jean',
+    author: 'Guy de Maupassant',
+    genre: 'Psychological Realism',
+    description: 'Two brothers are torn apart when a mysterious inheritance raises questions about their mother\'s fidelity.'
+  },
+  {
+    title: 'The Iron Heel',
+    author: 'Jack London',
+    genre: 'Dystopian / Political Fiction',
+    description: 'A prophetic novel depicting the rise of an oligarchic tyranny in the United States and the revolutionary movement against it.'
+  },
+  {
+    title: 'Martin Eden',
+    author: 'Jack London',
+    genre: 'Autobiographical Fiction',
+    description: 'A self-educated sailor struggles to become a writer, achieving fame only to find it hollow in this deeply personal novel.'
+  },
+
+  // === WORLD POETRY (10) ===
+  {
+    title: 'Songs of Innocence and of Experience',
+    author: 'William Blake',
+    genre: 'Poetry / Romanticism',
+    description: 'Blake\'s illuminated poetry collection contrasting the innocent joy of childhood with the corruption and suffering of adult experience.'
+  },
+  {
+    title: 'Prufrock and Other Observations',
+    author: 'T. S. Eliot',
+    genre: 'Modernist Poetry',
+    description: 'Eliot\'s debut collection featuring "The Love Song of J. Alfred Prufrock," a revolutionary interior monologue of modern alienation.'
+  },
+  {
+    title: 'Sonnets from the Portuguese',
+    author: 'Elizabeth Barrett Browning',
+    genre: 'Poetry / Romance',
+    description: 'A sequence of 44 love sonnets including the famous "How Do I Love Thee?" written during the poet\'s courtship with Robert Browning.'
+  },
+  {
+    title: 'Les Fleurs du Mal (The Flowers of Evil)',
+    author: 'Charles Baudelaire',
+    genre: 'Poetry / Symbolism',
+    description: 'A provocative collection exploring beauty, decay, eroticism, and urban life that scandalized Paris and transformed modern poetry.'
+  },
+  {
+    title: 'A Shropshire Lad',
+    author: 'A. E. Housman',
+    genre: 'Poetry / Pastoral',
+    description: 'A beloved collection of pastoral poems about youth, mortality, and the English countryside, tinged with melancholy and loss.'
+  },
+  {
+    title: 'Poems of Emily Dickinson',
+    author: 'Emily Dickinson',
+    genre: 'Poetry / American',
+    description: 'The collected works of the reclusive genius whose compressed, enigmatic verses revolutionized American poetry.'
+  },
+  {
+    title: 'The Prophet',
+    author: 'Kahlil Gibran',
+    genre: 'Poetry / Philosophy',
+    description: 'A philosophical masterpiece in which a prophet offers wisdom on love, freedom, work, and death before departing his adopted city.'
+  },
+  {
+    title: 'Odes of John Keats',
+    author: 'John Keats',
+    genre: 'Poetry / Romanticism',
+    description: 'The great odes including "Ode to a Nightingale" and "Ode on a Grecian Urn," exploring beauty, transience, and imagination.'
+  },
+  {
+    title: 'Lyrical Ballads',
+    author: 'William Wordsworth and Samuel Taylor Coleridge',
+    genre: 'Poetry / Romanticism',
+    description: 'The collection that launched the Romantic movement in English poetry, including "Tintern Abbey" and "The Rime of the Ancient Mariner."'
+  },
+  {
+    title: 'Spoon River Anthology',
+    author: 'Edgar Lee Masters',
+    genre: 'Poetry / American',
+    description: 'Dead residents of a small Illinois town speak from the grave, revealing the hidden truths and interconnected stories of their lives.'
+  },
+
+  // === TRAVEL & EXPLORATION LITERATURE (8) ===
+  {
+    title: 'The Travels of Marco Polo',
+    author: 'Marco Polo (with Rustichello da Pisa)',
+    genre: 'Travel Literature',
+    description: 'The Venetian merchant\'s account of his epic 24-year journey through Asia and his time at the court of Kublai Khan.'
+  },
+  {
+    title: 'The Voyage of the Beagle',
+    author: 'Charles Darwin',
+    genre: 'Travel / Natural History',
+    description: 'Darwin\'s vivid account of his five-year voyage around the world that laid the groundwork for his theory of evolution.'
+  },
+  {
+    title: 'Travels with a Donkey in the Cévennes',
+    author: 'Robert Louis Stevenson',
+    genre: 'Travel Literature',
+    description: 'A charming account of Stevenson\'s twelve-day solo hiking journey through the French highlands with a stubborn donkey named Modestine.'
+  },
+  {
+    title: 'A Tramp Abroad',
+    author: 'Mark Twain',
+    genre: 'Travel / Humor',
+    description: 'Twain\'s humorous account of his walking tour through central Europe, filled with comic observations and tall tales.'
+  },
+  {
+    title: 'Personal Narrative of a Pilgrimage to Al-Madinah and Meccah',
+    author: 'Richard Francis Burton',
+    genre: 'Travel / Adventure',
+    description: 'The daring account of a British explorer who disguised himself as a Muslim pilgrim to enter the holy cities of Islam.'
+  },
+  {
+    title: 'Sailing Alone Around the World',
+    author: 'Joshua Slocum',
+    genre: 'Travel / Maritime',
+    description: 'The first person to sail solo around the world recounts his three-year voyage aboard the small sloop Spray.'
+  },
+  {
+    title: 'The Oregon Trail',
+    author: 'Francis Parkman',
+    genre: 'Travel / History',
+    description: 'A young historian\'s account of his 1846 journey along the Oregon Trail, encountering Native Americans and frontier life.'
+  },
+  {
+    title: 'In Darkest Africa',
+    author: 'Henry Morton Stanley',
+    genre: 'Travel / Exploration',
+    description: 'Stanley\'s account of his expedition to rescue Emin Pasha, journeying through the dense and perilous Congo rainforest.'
+  },
+
+  // === PHILOSOPHY & POLITICAL THEORY (10) ===
+  {
+    title: 'Leviathan',
+    author: 'Thomas Hobbes',
+    genre: 'Political Philosophy',
+    description: 'A foundational work of political philosophy arguing for a powerful sovereign authority to prevent the chaos of a "war of all against all."'
+  },
+  {
+    title: 'Two Treatises of Government',
+    author: 'John Locke',
+    genre: 'Political Philosophy',
+    description: 'Locke\'s influential defense of natural rights, consent of the governed, and the right of revolution against tyranny.'
+  },
+  {
+    title: 'The Social Contract',
+    author: 'Jean-Jacques Rousseau',
+    genre: 'Political Philosophy',
+    description: 'Rousseau\'s revolutionary argument that legitimate political authority must be based on a social contract among free citizens.'
+  },
+  {
+    title: 'Critique of Pure Reason',
+    author: 'Immanuel Kant',
+    genre: 'Philosophy / Epistemology',
+    description: 'Kant\'s monumental work examining the limits and possibilities of human knowledge, reshaping Western philosophy forever.'
+  },
+  {
+    title: 'The Phenomenology of Spirit',
+    author: 'Georg Wilhelm Friedrich Hegel',
+    genre: 'Philosophy',
+    description: 'Hegel\'s complex masterwork tracing the development of consciousness from sense-perception to absolute knowledge through dialectical progression.'
+  },
+  {
+    title: 'The Communist Manifesto',
+    author: 'Karl Marx and Friedrich Engels',
+    genre: 'Political Theory',
+    description: 'The revolutionary pamphlet outlining the theory of class struggle and calling for the working class to overthrow capitalism.'
+  },
+  {
+    title: 'Ecce Homo',
+    author: 'Friedrich Nietzsche',
+    genre: 'Philosophy / Autobiography',
+    description: 'Nietzsche\'s provocative autobiographical work reviewing his own writings and declaring "why I am so wise" and "why I am a destiny."'
+  },
+  {
+    title: 'Either/Or',
+    author: 'Søren Kierkegaard',
+    genre: 'Philosophy / Existentialism',
+    description: 'A foundational existentialist work contrasting aesthetic and ethical modes of living through essays, letters, and a seducer\'s diary.'
+  },
+  {
+    title: 'The World as Will and Representation',
+    author: 'Arthur Schopenhauer',
+    genre: 'Philosophy',
+    description: 'Schopenhauer\'s central work arguing that the world is driven by an irrational, blind will, and that art offers temporary escape from suffering.'
+  },
+  {
+    title: 'The Book of Chuang Tzu',
+    author: 'Zhuangzi',
+    genre: 'Philosophy / Taoism',
+    description: 'A foundational Taoist text filled with parables, humor, and paradox, advocating for naturalness and freedom from conventional thinking.'
+  },
+
+  // === RUSSIAN & EASTERN EUROPEAN ADDITIONS (10) ===
+  {
+    title: 'Demons (The Possessed)',
+    author: 'Fyodor Dostoevsky',
+    genre: 'Political Fiction',
+    description: 'A prophetic novel about a group of revolutionaries whose nihilistic ideology leads to chaos and murder in a provincial Russian town.'
+  },
+  {
+    title: 'The Master Builder',
+    author: 'Henrik Ibsen',
+    genre: 'Drama / Symbolism',
+    description: 'An aging architect is challenged by a young woman to climb to the top of his latest creation, confronting ambition, guilt, and mortality.'
+  },
+  {
+    title: 'A Sportsman\'s Sketches',
+    author: 'Ivan Turgenev',
+    genre: 'Short Stories / Social Realism',
+    description: 'A collection of sketches portraying Russian peasant life with such humanity that it influenced Tsar Alexander II to emancipate the serfs.'
+  },
+  {
+    title: 'Mother',
+    author: 'Maxim Gorky',
+    genre: 'Social Realism / Political',
+    description: 'A working-class mother becomes radicalized through her son\'s revolutionary activities in this pioneering socialist realist novel.'
+  },
+  {
+    title: 'The Inspector General',
+    author: 'Nikolai Gogol',
+    genre: 'Comedy / Satire',
+    description: 'A case of mistaken identity sends a corrupt Russian town into hilarious panic when they mistake a minor clerk for a government inspector.'
+  },
+  {
+    title: 'Lady Macbeth of Mtsensk',
+    author: 'Nikolai Leskov',
+    genre: 'Novella / Tragedy',
+    description: 'A merchant\'s wife embarks on a passionate affair that leads to multiple murders in this dark provincial Russian tragedy.'
+  },
+  {
+    title: 'The Diary of a Madman',
+    author: 'Nikolai Gogol',
+    genre: 'Short Fiction / Psychological',
+    description: 'A minor civil servant\'s diary entries reveal his gradual descent into madness as he becomes convinced he is the King of Spain.'
+  },
+  {
+    title: 'My Childhood',
+    author: 'Maxim Gorky',
+    genre: 'Autobiography',
+    description: 'The first volume of Gorky\'s autobiographical trilogy, depicting his harsh upbringing in a dysfunctional Russian household.'
+  },
+  {
+    title: 'The Kreutzer Sonata',
+    author: 'Leo Tolstoy',
+    genre: 'Novella / Psychological',
+    description: 'A man confesses to murdering his wife in a jealous rage, sparked by her music-making with a violinist, questioning love and marriage.'
+  },
+  {
+    title: 'What Is to Be Done?',
+    author: 'Nikolai Chernyshevsky',
+    genre: 'Political Fiction',
+    description: 'A utopian novel about rational egoism and women\'s emancipation that profoundly influenced Russian revolutionary thought.'
+  },
+
+  // === JAPANESE & SOUTH ASIAN ADDITIONS (8) ===
+  {
+    title: 'The Pillow Book',
+    author: 'Sei Shōnagon',
+    genre: 'Japanese Classic / Essay',
+    description: 'A Heian court lady\'s witty and intimate collection of observations, lists, and anecdotes from life in the Japanese imperial court.'
+  },
+  {
+    title: 'The Narrow Road to the Deep North',
+    author: 'Matsuo Bashō',
+    genre: 'Travel Literature / Poetry',
+    description: 'Japan\'s greatest haiku poet recounts his spiritual journey through northern Japan, blending prose and poetry in this literary classic.'
+  },
+  {
+    title: 'In Praise of Shadows',
+    author: 'Jun\'ichirō Tanizaki',
+    genre: 'Essay / Aesthetics',
+    description: 'A meditation on Japanese aesthetics contrasting Western and Eastern approaches to beauty, darkness, and simplicity.'
+  },
+  {
+    title: 'Shakuntala',
+    author: 'Kālidāsa',
+    genre: 'Indian Classical Drama',
+    description: 'The greatest play in Sanskrit literature, telling the love story of King Dushyanta and the forest maiden Shakuntala.'
+  },
+  {
+    title: 'Meghadūta (The Cloud Messenger)',
+    author: 'Kālidāsa',
+    genre: 'Indian Classical Poetry',
+    description: 'An exiled demigod sends a message to his beloved through a passing cloud in this lyrical Sanskrit masterpiece.'
+  },
+  {
+    title: 'The Panchatantra',
+    author: 'Vishnu Sharma',
+    genre: 'Fables / Indian Classic',
+    description: 'An ancient Indian collection of interconnected animal fables teaching political wisdom and practical philosophy.'
+  },
+  {
+    title: 'Kumārasambhava (The Birth of the War God)',
+    author: 'Kālidāsa',
+    genre: 'Epic Poetry / Indian Classic',
+    description: 'A Sanskrit epic poem narrating the love story of Shiva and Parvati and the birth of their son Kartikeya, the god of war.'
+  },
+  {
+    title: 'Thirukkural',
+    author: 'Thiruvalluvar',
+    genre: 'Philosophy / Tamil Classic',
+    description: 'A Tamil classic of 1,330 couplets covering virtue, wealth, and love, considered one of the greatest works of ethics ever written.'
+  },
+
+  // === MISCELLANEOUS WORLD CLASSICS (18) ===
+  {
+    title: 'The Decameron',
+    author: 'Giovanni Boccaccio',
+    genre: 'Italian Classic / Short Stories',
+    description: 'One hundred tales told by ten young people sheltering from the Black Death, ranging from bawdy comedy to tragic romance.'
+  },
+  {
+    title: 'The Lusíads',
+    author: 'Luís de Camões',
+    genre: 'Portuguese Epic Poetry',
+    description: 'Portugal\'s national epic celebrating Vasco da Gama\'s voyage to India and the glories of Portuguese exploration.'
+  },
+  {
+    title: 'Cyrano de Bergerac',
+    author: 'Edmond Rostand',
+    genre: 'French Drama / Romance',
+    description: 'A brilliant swordsman-poet with an enormous nose secretly woos the woman he loves by writing letters for a handsome but inarticulate rival.'
+  },
+  {
+    title: 'The Betrothed (I Promessi Sposi)',
+    author: 'Alessandro Manzoni',
+    genre: 'Italian Historical Fiction',
+    description: 'Two young lovers in 17th-century Lombardy struggle against a tyrannical nobleman, plague, and war to be reunited.'
+  },
+  {
+    title: 'Candide',
+    author: 'Voltaire',
+    genre: 'Satire / Philosophy',
+    description: 'A naive young man\'s disastrous adventures across the world satirize the optimistic philosophy that "all is for the best."'
+  },
+  {
+    title: 'The Sorrows of Young Werther',
+    author: 'Johann Wolfgang von Goethe',
+    genre: 'Romantic Fiction / Epistolary',
+    description: 'A passionate young artist\'s unrequited love drives him to despair in this novel that launched the Romantic movement across Europe.'
+  },
+  {
+    title: 'Faust, Part One',
+    author: 'Johann Wolfgang von Goethe',
+    genre: 'Drama / Tragedy',
+    description: 'A scholar makes a pact with the devil Mephistopheles in exchange for unlimited knowledge and worldly pleasures.'
+  },
+  {
+    title: 'Wilhelm Meister\'s Apprenticeship',
+    author: 'Johann Wolfgang von Goethe',
+    genre: 'Bildungsroman',
+    description: 'The prototypical coming-of-age novel following a young merchant\'s son through theatrical life to self-discovery and maturity.'
+  },
+  {
+    title: 'Dangerous Liaisons',
+    author: 'Pierre Choderlos de Laclos',
+    genre: 'Epistolary Fiction',
+    description: 'Two aristocratic ex-lovers engage in a cruel game of seduction and manipulation through letters in pre-Revolutionary France.'
+  },
+  {
+    title: 'Manon Lescaut',
+    author: 'Abbé Prévost',
+    genre: 'French Classic / Romance',
+    description: 'A young nobleman\'s obsessive love for the beautiful but faithless Manon leads them both to ruin in this influential novel.'
+  },
+  {
+    title: 'The Brothers Grimm Complete Fairy Tales',
+    author: 'Jacob and Wilhelm Grimm',
+    genre: 'Fairy Tales / Folklore',
+    description: 'The complete collection of over 200 fairy tales including Cinderella, Rapunzel, and Hansel and Gretel in their original darker versions.'
+  },
+  {
+    title: 'Confessions',
+    author: 'Jean-Jacques Rousseau',
+    genre: 'Autobiography / Philosophy',
+    description: 'Rousseau\'s groundbreaking autobiography laying bare his life with radical honesty, establishing the modern confessional memoir.'
+  },
+  {
+    title: 'Pensées',
+    author: 'Blaise Pascal',
+    genre: 'Philosophy / Theology',
+    description: 'Pascal\'s fragmentary notes on faith, reason, and human nature, including the famous "Pascal\'s Wager" argument for believing in God.'
+  },
+  {
+    title: 'Maxims',
+    author: 'François de La Rochefoucauld',
+    genre: 'Philosophy / Aphorisms',
+    description: 'Pithy and cynical observations on human nature and self-interest that influenced centuries of French moralist literature.'
+  },
+  {
+    title: 'Letters from a Stoic',
+    author: 'Seneca',
+    genre: 'Philosophy / Letters',
+    description: 'The Roman Stoic philosopher\'s letters to his friend Lucilius offering practical wisdom on how to live a virtuous and fulfilled life.'
+  },
+  {
+    title: 'The Histories',
+    author: 'Herodotus',
+    genre: 'History / Ancient World',
+    description: 'The "Father of History" recounts the Greco-Persian Wars alongside fascinating digressions on cultures and customs of the ancient world.'
+  },
+  {
+    title: 'The Peloponnesian War',
+    author: 'Thucydides',
+    genre: 'History / Political',
+    description: 'A rigorous and analytical account of the devastating war between Athens and Sparta that shaped the ancient Greek world.'
+  },
+  {
+    title: 'The Golden Ass',
+    author: 'Apuleius',
+    genre: 'Roman Fiction / Fantasy',
+    description: 'The only complete Latin novel surviving from antiquity, following a man accidentally transformed into a donkey through misadventures and magic.'
+  },
+
+  // === ADDITIONAL DIVERSE TITLES (10) ===
+  {
+    title: 'The Tragical History of the Life and Death of Doctor Faustus',
+    author: 'Christopher Marlowe',
+    genre: 'Drama / Tragedy',
+    description: 'Marlowe\'s iconic Elizabethan play about a scholar who sells his soul to the devil for twenty-four years of unlimited power and knowledge.'
+  },
+  {
+    title: 'The Autobiography of Benjamin Franklin',
+    author: 'Benjamin Franklin',
+    genre: 'Autobiography',
+    description: 'One of the most influential American autobiographies, chronicling Franklin\'s rise from humble origins to becoming a founding father.'
+  },
+  {
+    title: 'Jacques the Fatalist',
+    author: 'Denis Diderot',
+    genre: 'Philosophical Fiction',
+    description: 'A servant and his master journey together, debating free will and determinism in this wildly inventive proto-postmodern novel.'
+  },
+  {
+    title: 'The Charterhouse of Parma',
+    author: 'Stendhal',
+    genre: 'French Realism',
+    description: 'A young Italian nobleman navigates love, politics, and intrigue in post-Napoleonic Italy in this sweeping romantic adventure.'
+  },
+  {
+    title: 'The Red and the Black',
+    author: 'Stendhal',
+    genre: 'French Realism',
+    description: 'An ambitious young man from a provincial town uses seduction and hypocrisy to climb French society during the Restoration period.'
+  },
+  {
+    title: 'Père Goriot',
+    author: 'Honoré de Balzac',
+    genre: 'French Realism',
+    description: 'An aging father sacrifices everything for his ungrateful daughters in a Parisian boarding house, revealing the cruelty of social ambition.'
+  },
+  {
+    title: 'Eugénie Grandet',
+    author: 'Honoré de Balzac',
+    genre: 'French Realism',
+    description: 'A wealthy miser\'s daughter falls in love with her penniless cousin, leading to a quiet tragedy of devotion and avarice in provincial France.'
+  },
+  {
+    title: 'Erewhon',
+    author: 'Samuel Butler',
+    genre: 'Satirical Fiction / Utopia',
+    description: 'A traveler discovers a hidden civilization where crime is treated as illness and illness as crime, satirizing Victorian society and values.'
+  },
+  {
+    title: 'News from Nowhere',
+    author: 'William Morris',
+    genre: 'Utopian Fiction',
+    description: 'A man wakes in a future socialist utopia where money, private property, and government have been abolished in favor of communal harmony.'
+  },
+  {
+    title: 'Looking Backward: 2000-1887',
+    author: 'Edward Bellamy',
+    genre: 'Utopian Fiction',
+    description: 'A man falls asleep in 1887 and wakes in the year 2000 to find America transformed into a socialist utopia of equality and prosperity.'
+  },
 ];
