@@ -702,12 +702,14 @@ model UserLibrary {
 
 model FamilyInvite {
   id              String    @id @default(cuid())
-  email           String    // Invitee email
+  email           String    @default("")  // Invitee email (optional if sending via text)
+  phone           String?   // Invitee phone number (for text invites)
   tier            String    // 'storyteller', 'visionary', 'studio', 'vip_limited', 'vip_forever'
   discountPercent Int       @default(0)  // 0 = free, 50 = 50% off, etc.
   message         String?   // Personal message from admin
   code            String    @unique  // Unique invite code
   status          String    @default("pending") // 'pending', 'redeemed', 'expired', 'revoked'
+  deliveryMethod  String    @default("email") // 'email', 'text', 'both'
   redeemedAt      DateTime?
   redeemedById    String?   // User who redeemed
   expiresAt       DateTime? // Optional expiration

@@ -11,6 +11,7 @@ import {
   Send, Filter, Eye, CreditCard, Star, Sparkles, Zap,
   UserPlus, Clock, AlertTriangle, RefreshCw, FileText,
   Download, ExternalLink, BarChart3, Map, BookOpen, Palette, Film, Layers,
+  Smartphone, MessageSquare, Copy, Phone,
 } from 'lucide-react';
 
 // ── Types ────────────────────────────────────────────────
@@ -33,11 +34,13 @@ interface UserRecord {
 interface Invite {
   id: string;
   email: string;
+  phone: string | null;
   tier: string;
   discountPercent: number;
   message: string | null;
   code: string;
   status: string;
+  deliveryMethod: string;
   expiresAt: string | null;
   createdAt: string;
   redeemedAt: string | null;
@@ -127,14 +130,20 @@ export default function AdminUsersPage() {
   const [showInviteForm, setShowInviteForm] = useState(false);
   const [inviteForm, setInviteForm] = useState({
     email: '',
+    phone: '',
     tier: 'vip_forever',
     discountPercent: 100,
     message: '',
     expiresInDays: 0,
+    deliveryMethod: 'text' as 'email' | 'text' | 'both',
   });
   const [sendingInvite, setSendingInvite] = useState(false);
   const [inviteSuccess, setInviteSuccess] = useState('');
   const [inviteError, setInviteError] = useState('');
+  const [lastSmsBody, setLastSmsBody] = useState('');
+  const [lastRedeemUrl, setLastRedeemUrl] = useState('');
+  const [showSmsPreview, setShowSmsPreview] = useState(false);
+  const [copiedSms, setCopiedSms] = useState(false);
 
   // Issues state
   const [issues, setIssues] = useState<IssueReport[]>([]);
@@ -389,6 +398,10 @@ export default function AdminUsersPage() {
     setSendingInvite(true);
     setInviteError('');
     setInviteSuccess('');
+    setLastSmsBody('');
+    setLastRedeemUrl('');
+    setShowSmsPreview(false);
+    setCopiedSms(false);
     try {
       const res = await fetch('/api/admin/invites', {
         method: 'POST',
@@ -397,8 +410,14 @@ export default function AdminUsersPage() {
       });
       const data = await res.json();
       if (res.ok) {
-        setInviteSuccess(`Invite sent to ${inviteForm.email}! Code: ${data.invite.code}`);
-        setInviteForm({ email: '', tier: 'vip_forever', discountPercent: 100, message: '', expiresInDays: 0 });
+        const recipient = inviteForm.phone || inviteForm.email;
+        setInviteSuccess(`Invite created for ${recipient}! Code: ${data.invite.code}`);
+        if (data.smsBody) {
+          setLastSmsBody(data.smsBody);
+          setLastRedeemUrl(data.redeemUrl || '');
+          setShowSmsPreview(true);
+        }
+        setInviteForm({ email: '', phone: '', tier: 'vip_forever', discountPercent: 100, message: '', expiresInDays: 0, deliveryMethod: 'text' });
         await fetchInvites();
       } else {
         setInviteError(data.error || 'Failed to send invite');
@@ -409,6 +428,54 @@ export default function AdminUsersPage() {
     } finally {
       setSendingInvite(false);
     }
+  };
+
+  // Copy SMS text to clipboard
+  const handleCopySms = async (text: string) => {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopiedSms(true);
+      setTimeout(() => setCopiedSms(false), 2000);
+    } catch {
+      // Fallback for older browsers
+      const textarea = document.createElement('textarea');
+      textarea.value = text;
+      document.body.appendChild(textarea);
+      textarea.select();
+      document.execCommand('copy');
+      document.body.removeChild(textarea);
+      setCopiedSms(true);
+      setTimeout(() => setCopiedSms(false), 2000);
+    }
+  };
+
+  // Generate SMS URI for native messaging
+  const getSmsUri = (phone: string, body: string) => {
+    const cleanPhone = phone.replace(/\D/g, '');
+    const encodedBody = encodeURIComponent(body);
+    // Use ; for iOS, ? for Android — & is universal fallback
+    return `sms:${cleanPhone}?&body=${encodedBody}`;
+  };
+
+  // Build SMS body for an existing invite
+  const buildSmsForInvite = (inv: Invite) => {
+    const appUrl = typeof window !== 'undefined' ? window.location.origin : 'https://semonasdreams.com';
+    const redeemUrl = `${appUrl}/signup?invite=${inv.code}`;
+    const tierLabels: Record<string, string> = {
+      storyteller: 'Storyteller ($9.99/mo)',
+      visionary: 'Visionary ($24.99/mo)',
+      studio: 'Studio ($49.99/mo)',
+      vip_limited: 'VIP All-Access (Limited Time)',
+      vip_forever: 'VIP All-Access (Lifetime)',
+    };
+    const tierLabel = tierLabels[inv.tier] || inv.tier;
+    const discountText = inv.discountPercent === 100
+      ? '\n🎁 Completely FREE — no payment required!'
+      : inv.discountPercent > 0
+        ? `\n🎁 ${inv.discountPercent}% OFF — a special discount just for you!`
+        : '';
+    const personalNote = inv.message ? `\n\n"${inv.message}"` : '';
+    return `Hey! ✨ It's Tone!\n\nI'm personally inviting you to join Semona's Dreams 🎬 — an amazing AI platform that turns your favorite books into cinematic movie experiences.\n\nYour exclusive access: ${tierLabel}${discountText}${personalNote}\n\nTap here to join: ${redeemUrl}\n\nYour invite code: ${inv.code}\n\nWelcome to the family! 🤗\n— Tone`;
   };
 
   // Revoke invite
@@ -707,18 +774,66 @@ export default function AdminUsersPage() {
                       Friends & Family Invite
                     </h3>
 
-                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      {/* Email */}
-                      <div>
-                        <label className="block text-sm font-medium text-white/80 mb-1">Recipient Email *</label>
-                        <input
-                          type="email"
-                          value={inviteForm.email}
-                          onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
-                          placeholder="friend@example.com"
-                          className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-lg text-white placeholder:text-white/40 focus:outline-none focus:border-amber-500/50"
-                        />
+                    {/* Delivery Method Toggle */}
+                    <div className="mb-5">
+                      <label className="block text-sm font-medium text-white/80 mb-2">How do you want to send it?</label>
+                      <div className="flex gap-2">
+                        {[
+                          { value: 'text', label: 'Text Message', icon: Smartphone },
+                          { value: 'email', label: 'Email', icon: Mail },
+                          { value: 'both', label: 'Both', icon: Send },
+                        ].map(({ value, label, icon: Icon }) => (
+                          <button
+                            key={value}
+                            onClick={() => setInviteForm({ ...inviteForm, deliveryMethod: value as 'email' | 'text' | 'both' })}
+                            className={`flex-1 px-4 py-2.5 rounded-lg flex items-center justify-center gap-2 text-sm font-medium transition-all ${
+                              inviteForm.deliveryMethod === value
+                                ? 'bg-amber-500 text-black'
+                                : 'bg-white/5 text-white/60 border border-white/10 hover:border-amber-500/30'
+                            }`}
+                          >
+                            <Icon className="w-4 h-4" />
+                            {label}
+                          </button>
+                        ))}
                       </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      {/* Phone Number - shown for text and both */}
+                      {(inviteForm.deliveryMethod === 'text' || inviteForm.deliveryMethod === 'both') && (
+                        <div>
+                          <label className="block text-sm font-medium text-white/80 mb-1">
+                            <Phone className="w-3.5 h-3.5 inline mr-1" />
+                            Phone Number *
+                          </label>
+                          <input
+                            type="tel"
+                            value={inviteForm.phone}
+                            onChange={(e) => setInviteForm({ ...inviteForm, phone: e.target.value })}
+                            placeholder="(555) 123-4567"
+                            className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-lg text-white placeholder:text-white/40 focus:outline-none focus:border-amber-500/50"
+                          />
+                          <p className="text-xs text-white/40 mt-1">Include area code</p>
+                        </div>
+                      )}
+
+                      {/* Email - shown for email and both */}
+                      {(inviteForm.deliveryMethod === 'email' || inviteForm.deliveryMethod === 'both') && (
+                        <div>
+                          <label className="block text-sm font-medium text-white/80 mb-1">
+                            <Mail className="w-3.5 h-3.5 inline mr-1" />
+                            Recipient Email *
+                          </label>
+                          <input
+                            type="email"
+                            value={inviteForm.email}
+                            onChange={(e) => setInviteForm({ ...inviteForm, email: e.target.value })}
+                            placeholder="friend@example.com"
+                            className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-lg text-white placeholder:text-white/40 focus:outline-none focus:border-amber-500/50"
+                          />
+                        </div>
+                      )}
 
                       {/* Tier */}
                       <div>
@@ -800,6 +915,12 @@ export default function AdminUsersPage() {
                       </div>
                     </div>
 
+                    {/* Signed by Tone note */}
+                    <div className="mt-3 flex items-center gap-2 text-xs text-amber-400/70">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>All invites are signed with your name — <strong>Tone</strong></span>
+                    </div>
+
                     {inviteSuccess && (
                       <div className="mt-4 p-3 bg-emerald-500/10 border border-emerald-500/30 rounded-lg text-emerald-400 text-sm flex items-center gap-2">
                         <Check className="w-4 h-4" />
@@ -813,14 +934,59 @@ export default function AdminUsersPage() {
                       </div>
                     )}
 
+                    {/* SMS Preview Panel */}
+                    {showSmsPreview && lastSmsBody && (
+                      <div className="mt-4 bg-gradient-to-br from-emerald-500/10 to-teal-900/10 rounded-xl p-5 border border-emerald-500/20">
+                        <h4 className="text-sm font-bold text-white mb-3 flex items-center gap-2">
+                          <MessageSquare className="w-4 h-4 text-emerald-400" />
+                          Text Message Ready to Send
+                        </h4>
+                        <div className="bg-black/40 rounded-lg p-4 mb-3 max-h-48 overflow-y-auto">
+                          <p className="text-white/80 text-sm whitespace-pre-line leading-relaxed">{lastSmsBody}</p>
+                        </div>
+                        <div className="flex flex-wrap gap-2">
+                          <a
+                            href={getSmsUri(inviteForm.phone || '', lastSmsBody)}
+                            className="px-4 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-600 text-white font-bold rounded-lg hover:from-emerald-400 hover:to-teal-500 transition-all flex items-center gap-2 text-sm"
+                          >
+                            <Smartphone className="w-4 h-4" />
+                            Open in Messages App
+                          </a>
+                          <button
+                            onClick={() => handleCopySms(lastSmsBody)}
+                            className="px-4 py-2.5 bg-white/10 text-white rounded-lg hover:bg-white/20 transition-all flex items-center gap-2 text-sm"
+                          >
+                            {copiedSms ? <Check className="w-4 h-4 text-emerald-400" /> : <Copy className="w-4 h-4" />}
+                            {copiedSms ? 'Copied!' : 'Copy Message'}
+                          </button>
+                          <button
+                            onClick={() => { setShowSmsPreview(false); setLastSmsBody(''); }}
+                            className="px-3 py-2 text-white/40 hover:text-white/60 text-sm"
+                          >
+                            Dismiss
+                          </button>
+                        </div>
+                      </div>
+                    )}
+
                     <div className="mt-4 flex gap-3">
                       <button
                         onClick={handleSendInvite}
-                        disabled={sendingInvite || !inviteForm.email || !inviteForm.tier}
+                        disabled={sendingInvite || !inviteForm.tier || (
+                          inviteForm.deliveryMethod === 'email' ? !inviteForm.email
+                          : inviteForm.deliveryMethod === 'text' ? !inviteForm.phone
+                          : !inviteForm.email || !inviteForm.phone
+                        )}
                         className="px-6 py-2.5 bg-gradient-to-r from-amber-500 to-amber-600 text-black font-bold rounded-lg hover:from-amber-400 hover:to-amber-500 transition-all disabled:opacity-50 flex items-center gap-2"
                       >
-                        {sendingInvite ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Send className="w-4 h-4" />}
-                        {sendingInvite ? 'Sending...' : 'Send Invite Email'}
+                        {sendingInvite ? <RefreshCw className="w-4 h-4 animate-spin" /> : (
+                          inviteForm.deliveryMethod === 'text' ? <Smartphone className="w-4 h-4" /> : <Send className="w-4 h-4" />
+                        )}
+                        {sendingInvite ? 'Creating...' : (
+                          inviteForm.deliveryMethod === 'text' ? 'Create Text Invite'
+                          : inviteForm.deliveryMethod === 'both' ? 'Send Email + Create Text'
+                          : 'Send Invite Email'
+                        )}
                       </button>
                       <button
                         onClick={() => setShowInviteForm(false)}
@@ -858,7 +1024,8 @@ export default function AdminUsersPage() {
                   <table className="w-full">
                     <thead>
                       <tr className="border-b border-white/10 text-left">
-                        <th className="px-4 py-3 text-sm font-medium text-white/60">Email</th>
+                        <th className="px-4 py-3 text-sm font-medium text-white/60">Recipient</th>
+                        <th className="px-4 py-3 text-sm font-medium text-white/60">Via</th>
                         <th className="px-4 py-3 text-sm font-medium text-white/60">Tier</th>
                         <th className="px-4 py-3 text-sm font-medium text-white/60">Discount</th>
                         <th className="px-4 py-3 text-sm font-medium text-white/60">Code</th>
@@ -870,7 +1037,19 @@ export default function AdminUsersPage() {
                     <tbody className="divide-y divide-white/5">
                       {invites.map((inv) => (
                         <tr key={inv.id} className="hover:bg-white/[0.03] transition-colors">
-                          <td className="px-4 py-3 text-white text-sm">{inv.email}</td>
+                          <td className="px-4 py-3 text-sm">
+                            {inv.email && <div className="text-white">{inv.email}</div>}
+                            {inv.phone && <div className="text-white/70 text-xs">{inv.phone}</div>}
+                            {!inv.email && !inv.phone && <span className="text-white/40">—</span>}
+                          </td>
+                          <td className="px-4 py-3">
+                            <span className={`inline-flex items-center gap-1 text-xs font-medium ${
+                              inv.deliveryMethod === 'text' ? 'text-emerald-400' : inv.deliveryMethod === 'both' ? 'text-blue-400' : 'text-white/60'
+                            }`}>
+                              {inv.deliveryMethod === 'text' ? <Smartphone className="w-3 h-3" /> : inv.deliveryMethod === 'both' ? <Send className="w-3 h-3" /> : <Mail className="w-3 h-3" />}
+                              {inv.deliveryMethod || 'email'}
+                            </span>
+                          </td>
                           <td className="px-4 py-3">
                             <span className="text-amber-400 text-xs font-medium">{TIER_LABELS[inv.tier] || inv.tier}</span>
                           </td>
@@ -898,15 +1077,35 @@ export default function AdminUsersPage() {
                             {new Date(inv.createdAt).toLocaleDateString()}
                           </td>
                           <td className="px-4 py-3">
-                            {inv.status === 'pending' && (
-                              <button
-                                onClick={() => handleRevokeInvite(inv.id)}
-                                className="px-2 py-1 bg-red-500/20 text-red-400 rounded text-xs hover:bg-red-500/30 transition-colors flex items-center gap-1"
-                              >
-                                <Trash2 className="w-3 h-3" />
-                                Revoke
-                              </button>
-                            )}
+                            <div className="flex items-center gap-1">
+                              {inv.status === 'pending' && (
+                                <>
+                                  <button
+                                    onClick={() => handleCopySms(buildSmsForInvite(inv))}
+                                    className="px-2 py-1 bg-emerald-500/20 text-emerald-400 rounded text-xs hover:bg-emerald-500/30 transition-colors flex items-center gap-1"
+                                    title="Copy text message"
+                                  >
+                                    <Copy className="w-3 h-3" />
+                                    Text
+                                  </button>
+                                  {inv.phone && (
+                                    <a
+                                      href={getSmsUri(inv.phone, buildSmsForInvite(inv))}
+                                      className="px-2 py-1 bg-teal-500/20 text-teal-400 rounded text-xs hover:bg-teal-500/30 transition-colors flex items-center gap-1"
+                                      title="Open in Messages"
+                                    >
+                                      <Smartphone className="w-3 h-3" />
+                                    </a>
+                                  )}
+                                  <button
+                                    onClick={() => handleRevokeInvite(inv.id)}
+                                    className="px-2 py-1 bg-red-500/20 text-red-400 rounded text-xs hover:bg-red-500/30 transition-colors flex items-center gap-1"
+                                  >
+                                    <Trash2 className="w-3 h-3" />
+                                  </button>
+                                </>
+                              )}
+                            </div>
                           </td>
                         </tr>
                       ))}
