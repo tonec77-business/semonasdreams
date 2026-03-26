@@ -58,6 +58,7 @@ export function Header() {
   }, [mobileNavOpen]);
 
   return (
+    <>
     <header className="sticky top-0 z-50 bg-[#0a0a0a]/95 backdrop-blur-xl border-b border-white/5">
       {/* Increased mobile height: h-14 → h-16 on mobile, stays h-16 on desktop */}
       <div className="max-w-6xl mx-auto px-3 sm:px-4 h-16 flex items-center justify-between gap-2">
@@ -191,71 +192,73 @@ export function Header() {
         </div>
       </div>
 
-      {/* Mobile slide-out navigation — top offset matches header height */}
-      {mobileNavOpen && (
-        <div className="md:hidden fixed inset-0 top-16 z-[55] bg-black/60 backdrop-blur-sm" onClick={() => setMobileNavOpen(false)}>
-          <nav 
-            className="bg-[#0a0a0a] border-r border-white/10 w-[85vw] max-w-[320px] h-full overflow-y-auto py-4 shadow-2xl"
-            onClick={(e) => e.stopPropagation()}
-          >
-            {/* User card at top of mobile nav */}
-            <div className="px-5 pb-4 mb-3 border-b border-white/10">
-              <Link
-                href="/profile"
-                onClick={() => setMobileNavOpen(false)}
-                className="flex items-center gap-3 py-2"
-              >
-                <div className="w-12 h-12 rounded-full bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center ring-2 ring-gold-400/40 flex-shrink-0">
-                  <User className="w-6 h-6 text-black" />
-                </div>
-                <div className="min-w-0">
-                  <p className="text-base font-semibold text-white font-formal truncate">{session?.user?.name ?? 'User'}</p>
-                  <p className="text-sm text-gold-400 font-formal">View Profile →</p>
-                </div>
-              </Link>
-            </div>
-
-            {allNavLinks.map((link) => (
-              <Link
-                key={link.href}
-                href={link.href}
-                onClick={() => setMobileNavOpen(false)}
-                className="flex items-center gap-4 px-5 py-4 text-[17px] font-formal font-medium text-platinum-200 hover:bg-white/5 hover:text-gold-400 transition-all active:bg-white/10"
-              >
-                <link.icon className="w-6 h-6 text-gold-400/70 flex-shrink-0" />
-                <span>{link.label}</span>
-              </Link>
-            ))}
-            <div className="mt-4 pt-4 border-t border-white/10 px-5">
-              <Link
-                href="/profile#referrals"
-                onClick={() => setMobileNavOpen(false)}
-                className="flex items-center gap-4 py-4 text-[17px] font-formal font-medium text-platinum-200 hover:text-gold-400 transition-all"
-              >
-                <Gift className="w-6 h-6 text-gold-400/70 flex-shrink-0" />
-                <span>Referrals & Rewards</span>
-              </Link>
-              {(session?.user as { role?: string })?.role === 'admin' && (
-                <Link
-                  href="/admin/users"
-                  onClick={() => setMobileNavOpen(false)}
-                  className="flex items-center gap-4 py-4 text-[17px] font-formal font-medium text-red-400 hover:text-gold-400 transition-all"
-                >
-                  <Shield className="w-6 h-6 text-red-400/70 flex-shrink-0" />
-                  <span>Admin Panel</span>
-                </Link>
-              )}
-              <button
-                onClick={() => { setMobileNavOpen(false); signOut({ callbackUrl: '/' }); }}
-                className="flex items-center gap-4 py-4 text-[17px] font-formal font-medium text-red-400 hover:text-red-300 transition-all w-full"
-              >
-                <LogOut className="w-6 h-6 flex-shrink-0" />
-                <span>Sign Out</span>
-              </button>
-            </div>
-          </nav>
-        </div>
-      )}
     </header>
+
+    {/* Mobile slide-out navigation — OUTSIDE header to avoid stacking context trap */}
+    {mobileNavOpen && (
+      <div className="md:hidden fixed inset-0 top-16 z-[999] bg-black/60 backdrop-blur-sm" onClick={() => setMobileNavOpen(false)}>
+        <nav 
+          className="bg-[#0a0a0a] border-r border-white/10 w-[85vw] max-w-[320px] h-full overflow-y-auto py-4 shadow-2xl animate-slide-in-left"
+          onClick={(e) => e.stopPropagation()}
+        >
+          {/* User card at top of mobile nav */}
+          <div className="px-5 pb-4 mb-3 border-b border-white/10">
+            <Link
+              href="/profile"
+              onClick={() => setMobileNavOpen(false)}
+              className="flex items-center gap-3 py-2"
+            >
+              <div className="w-12 h-12 rounded-full bg-gradient-to-br from-gold-400 to-gold-600 flex items-center justify-center ring-2 ring-gold-400/40 flex-shrink-0">
+                <User className="w-6 h-6 text-black" />
+              </div>
+              <div className="min-w-0">
+                <p className="text-base font-semibold text-white font-formal truncate">{session?.user?.name ?? 'User'}</p>
+                <p className="text-sm text-gold-400 font-formal">View Profile →</p>
+              </div>
+            </Link>
+          </div>
+
+          {allNavLinks.map((link) => (
+            <Link
+              key={link.href}
+              href={link.href}
+              onClick={() => setMobileNavOpen(false)}
+              className="flex items-center gap-4 px-5 py-4 text-[17px] font-formal font-medium text-platinum-200 hover:bg-white/5 hover:text-gold-400 transition-all active:bg-white/10"
+            >
+              <link.icon className="w-6 h-6 text-gold-400/70 flex-shrink-0" />
+              <span>{link.label}</span>
+            </Link>
+          ))}
+          <div className="mt-4 pt-4 border-t border-white/10 px-5">
+            <Link
+              href="/profile#referrals"
+              onClick={() => setMobileNavOpen(false)}
+              className="flex items-center gap-4 py-4 text-[17px] font-formal font-medium text-platinum-200 hover:text-gold-400 transition-all"
+            >
+              <Gift className="w-6 h-6 text-gold-400/70 flex-shrink-0" />
+              <span>Referrals & Rewards</span>
+            </Link>
+            {(session?.user as { role?: string })?.role === 'admin' && (
+              <Link
+                href="/admin/users"
+                onClick={() => setMobileNavOpen(false)}
+                className="flex items-center gap-4 py-4 text-[17px] font-formal font-medium text-red-400 hover:text-gold-400 transition-all"
+              >
+                <Shield className="w-6 h-6 text-red-400/70 flex-shrink-0" />
+                <span>Admin Panel</span>
+              </Link>
+            )}
+            <button
+              onClick={() => { setMobileNavOpen(false); signOut({ callbackUrl: '/' }); }}
+              className="flex items-center gap-4 py-4 text-[17px] font-formal font-medium text-red-400 hover:text-red-300 transition-all w-full"
+            >
+              <LogOut className="w-6 h-6 flex-shrink-0" />
+              <span>Sign Out</span>
+            </button>
+          </div>
+        </nav>
+      </div>
+    )}
+    </>
   );
 }

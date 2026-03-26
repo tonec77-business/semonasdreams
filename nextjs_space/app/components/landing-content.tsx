@@ -2,13 +2,108 @@
 import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
-import { BookOpen, Film, Sparkles, Upload, Play, Download, ArrowRight, Mic, Image as ImageIcon } from 'lucide-react';
+import { BookOpen, Film, Sparkles, Upload, Play, Download, ArrowRight, Mic, Image as ImageIcon, Menu, X } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import Image from 'next/image';
 import { CloudBackground } from './cloud-background';
 import { SplashIntro } from './splash-intro';
 import { HummingbirdBackground } from './hummingbird-bg';
+
+function LandingHeader() {
+  const [mobileOpen, setMobileOpen] = useState(false);
+
+  useEffect(() => {
+    if (mobileOpen) {
+      document.body.style.overflow = 'hidden';
+    } else {
+      document.body.style.overflow = '';
+    }
+    return () => { document.body.style.overflow = ''; };
+  }, [mobileOpen]);
+
+  const navLinks = [
+    { href: '#how-it-works', label: 'How It Works' },
+    { href: '#features', label: 'Features' },
+    { href: '/showcase', label: 'Showcase' },
+    { href: '/pricing', label: 'Pricing' },
+    { href: '/compare', label: 'Compare' },
+    { href: '/faq', label: 'FAQ' },
+    { href: '/for-authors', label: 'For Authors', gold: true },
+    { href: '/early-access', label: 'Early Access', gold: true },
+  ];
+
+  return (
+    <>
+      <header className="sticky top-0 z-50 bg-[#0a0a0a]/90 backdrop-blur-xl border-b border-white/5">
+        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
+          {/* Mobile hamburger */}
+          <button
+            onClick={() => setMobileOpen(!mobileOpen)}
+            className="md:hidden flex items-center justify-center w-12 h-12 rounded-xl hover:bg-white/10 active:bg-white/15 transition-all flex-shrink-0"
+            aria-label="Toggle navigation"
+          >
+            {mobileOpen ? <X className="w-7 h-7 text-gold-400" /> : <Menu className="w-7 h-7 text-platinum-200" />}
+          </button>
+
+          <Link href="/" className="flex items-center gap-2.5">
+            <div className="w-9 h-9 relative flex-shrink-0">
+              <Image src="/hummingbird-logo.png" alt="Semona's Dreams hummingbird logo" fill className="object-contain drop-shadow-[0_0_6px_rgba(212,175,55,0.4)]" sizes="36px" />
+            </div>
+            <span className="text-lg sm:text-xl font-semibold text-white tracking-wide font-formal">Semona&apos;s Dreams</span>
+          </Link>
+          <nav className="hidden md:flex items-center gap-8">
+            {navLinks.map((link) => (
+              link.href.startsWith('#') ? (
+                <a key={link.href} href={link.href} className={`text-sm font-formal font-medium ${link.gold ? 'text-gold-400 hover:text-gold-300' : 'text-platinum-400 hover:text-white'} transition-colors`}>{link.label}</a>
+              ) : (
+                <Link key={link.href} href={link.href} className={`text-sm font-formal font-medium ${link.gold ? 'text-gold-400 hover:text-gold-300' : 'text-platinum-400 hover:text-white'} transition-colors`}>{link.label}</Link>
+              )
+            ))}
+          </nav>
+          <div className="flex items-center gap-3">
+            <Link href="/login" className="text-sm font-formal font-medium text-platinum-300 hover:text-white transition-colors">
+              Login
+            </Link>
+            <Link href="/signup" className="hidden sm:inline-flex px-5 py-2 rounded-lg text-sm font-formal font-medium border border-white/20 text-white hover:bg-white hover:text-black transition-all">
+              Get Started
+            </Link>
+          </div>
+        </div>
+      </header>
+
+      {/* Mobile nav overlay — outside header to avoid stacking context */}
+      {mobileOpen && (
+        <div className="md:hidden fixed inset-0 top-16 z-[999] bg-black/60 backdrop-blur-sm" onClick={() => setMobileOpen(false)}>
+          <nav
+            className="bg-[#0a0a0a] border-r border-white/10 w-[85vw] max-w-[320px] h-full overflow-y-auto py-6 shadow-2xl animate-slide-in-left"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {navLinks.map((link) => (
+              link.href.startsWith('#') ? (
+                <a key={link.href} href={link.href} onClick={() => setMobileOpen(false)}
+                  className={`flex items-center px-6 py-4 text-[17px] font-formal font-medium ${link.gold ? 'text-gold-400' : 'text-platinum-200'} hover:bg-white/5 active:bg-white/10 transition-all`}
+                >{link.label}</a>
+              ) : (
+                <Link key={link.href} href={link.href} onClick={() => setMobileOpen(false)}
+                  className={`flex items-center px-6 py-4 text-[17px] font-formal font-medium ${link.gold ? 'text-gold-400' : 'text-platinum-200'} hover:bg-white/5 active:bg-white/10 transition-all`}
+                >{link.label}</Link>
+              )
+            ))}
+            <div className="border-t border-white/10 mt-4 pt-4 px-6 space-y-3">
+              <Link href="/login" onClick={() => setMobileOpen(false)} className="block w-full text-center py-3.5 rounded-lg text-base font-formal font-medium text-platinum-200 border border-white/10 hover:bg-white/5 transition-all">
+                Login
+              </Link>
+              <Link href="/signup" onClick={() => setMobileOpen(false)} className="block w-full text-center py-3.5 rounded-lg text-base font-formal font-semibold bg-gradient-to-r from-gold-400 to-gold-500 text-black transition-all">
+                Get Started
+              </Link>
+            </div>
+          </nav>
+        </div>
+      )}
+    </>
+  );
+}
 
 export function LandingContent() {
   const { data: session, status } = useSession() || {};
@@ -54,41 +149,14 @@ export function LandingContent() {
         transition={{ duration: 0.8 }}
       >
       {/* Announcement Bar */}
-      <div className="bg-[#111111] border-b border-white/5 py-2">
-        <p className="text-center text-xs text-platinum-400 tracking-wide font-formal font-medium">
+      <div className="bg-[#111111] border-b border-white/5 py-2.5 sm:py-2">
+        <p className="text-center text-[13px] sm:text-xs text-platinum-400 tracking-wide font-formal font-medium px-4">
           AI-Powered Book &amp; Thought Transformation — Illustrations, Narration &amp; Cinematic Videos
         </p>
       </div>
 
       {/* Header */}
-      <header className="sticky top-0 z-50 bg-[#0a0a0a]/90 backdrop-blur-xl border-b border-white/5">
-        <div className="max-w-6xl mx-auto px-4 h-16 flex items-center justify-between">
-          <Link href="/" className="flex items-center gap-2.5">
-            <div className="w-9 h-9 relative flex-shrink-0">
-              <Image src="/hummingbird-logo.png" alt="Semona's Dreams hummingbird logo" fill className="object-contain drop-shadow-[0_0_6px_rgba(212,175,55,0.4)]" sizes="36px" />
-            </div>
-            <span className="text-xl font-semibold text-white tracking-wide font-formal">Semona&apos;s Dreams</span>
-          </Link>
-          <nav className="hidden md:flex items-center gap-8">
-            <a href="#how-it-works" className="text-sm font-formal font-medium text-platinum-400 hover:text-white transition-colors">How It Works</a>
-            <a href="#features" className="text-sm font-formal font-medium text-platinum-400 hover:text-white transition-colors">Features</a>
-            <Link href="/showcase" className="text-sm font-formal font-medium text-platinum-400 hover:text-white transition-colors">Showcase</Link>
-            <Link href="/pricing" className="text-sm font-formal font-medium text-platinum-400 hover:text-white transition-colors">Pricing</Link>
-            <Link href="/compare" className="text-sm font-formal font-medium text-platinum-400 hover:text-white transition-colors">Compare</Link>
-            <Link href="/faq" className="text-sm font-formal font-medium text-platinum-400 hover:text-white transition-colors">FAQ</Link>
-            <Link href="/for-authors" className="text-sm font-formal font-medium text-gold-400 hover:text-gold-300 transition-colors">For Authors</Link>
-            <Link href="/early-access" className="text-sm font-formal font-medium text-[#D4AF37] hover:text-[#F4E5A3] transition-colors flex items-center gap-1">Early Access</Link>
-          </nav>
-          <div className="flex items-center gap-3">
-            <Link href="/login" className="text-sm font-formal font-medium text-platinum-300 hover:text-white transition-colors">
-              Login
-            </Link>
-            <Link href="/signup" className="px-5 py-2 rounded-lg text-sm font-formal font-medium border border-white/20 text-white hover:bg-white hover:text-black transition-all">
-              Get Started
-            </Link>
-          </div>
-        </div>
-      </header>
+      <LandingHeader />
 
       {/* Hero Section — with hummingbird hero illustration */}
       <section className="relative overflow-hidden bg-[#0a0a0a]">
@@ -129,7 +197,7 @@ export function LandingContent() {
           <div className="grid md:grid-cols-2 gap-12 items-center">
             {/* Left — Large Editorial Heading */}
             <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.3 }}>
-              <h1 className="heading-editorial text-5xl md:text-6xl lg:text-7xl text-white">
+              <h1 className="heading-editorial text-4xl sm:text-5xl md:text-6xl lg:text-7xl text-white leading-tight">
                 Turn Your<br />
                 Books Into<br />
                 <em>Cinematic</em><br />
@@ -139,11 +207,11 @@ export function LandingContent() {
 
             {/* Right — Description + CTA */}
             <motion.div initial={{ opacity: 0, y: 30 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.7, delay: 0.5 }}>
-              <p className="text-platinum-400 text-base md:text-lg leading-relaxed mb-8">
+              <p className="text-platinum-400 text-base sm:text-lg leading-relaxed mb-8">
                 Semona&apos;s Dreams transforms your favorite books and thoughts into beautifully animated videos — with AI-generated illustrations, professional narration, and cinematic transitions.
               </p>
-              <Link href="/signup" className="inline-flex items-center gap-2 px-6 py-3 rounded-lg bg-gradient-to-r from-gold-400 to-gold-500 text-black font-semibold text-sm btn-primary-gold">
-                Get Started <ArrowRight className="w-4 h-4" />
+              <Link href="/signup" className="inline-flex items-center gap-2 px-7 py-3.5 rounded-lg bg-gradient-to-r from-gold-400 to-gold-500 text-black font-semibold text-base sm:text-sm btn-primary-gold">
+                Get Started <ArrowRight className="w-5 h-5 sm:w-4 sm:h-4" />
                 <img src="/hummingbird-logo.png" alt="" className="hummingbird-icon" />
               </Link>
             </motion.div>

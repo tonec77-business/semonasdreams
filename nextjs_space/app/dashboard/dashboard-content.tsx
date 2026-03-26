@@ -83,11 +83,11 @@ export function DashboardContent() {
       <HummingbirdBackground variant="dark" />
       <div className="relative z-10">
       <Header />
-      <main className="max-w-6xl mx-auto px-4 py-8">
-        <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-8 gap-4">
+      <main className="max-w-6xl mx-auto px-4 sm:px-6 py-6 sm:py-8">
+        <div className="flex flex-col md:flex-row items-start md:items-center justify-between mb-6 sm:mb-8 gap-4">
           <div>
             <div className="flex items-center gap-3 flex-wrap">
-              <h1 className="text-3xl font-bold text-white">Dashboard</h1>
+              <h1 className="text-2xl sm:text-3xl font-bold text-white">Dashboard</h1>
               {(session?.user as { isVIP?: boolean })?.isVIP && (
                 <motion.div
                   initial={{ opacity: 0, scale: 0.8 }}
@@ -108,38 +108,38 @@ export function DashboardContent() {
                 : 'Manage your video projects and track progress'}
             </p>
           </div>
-          <Link href="/books" className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-gradient-to-r from-gold-400 to-gold-500 text-black font-medium text-sm btn-primary-gold">
-            <Plus className="w-4 h-4" /> New Project
+          <Link href="/books" className="inline-flex items-center justify-center gap-2 px-5 py-3.5 sm:py-3 rounded-lg bg-gradient-to-r from-gold-400 to-gold-500 text-black font-medium text-base sm:text-sm btn-primary-gold w-full sm:w-auto">
+            <Plus className="w-5 h-5 sm:w-4 sm:h-4" /> New Project
             <img src="/hummingbird-logo.png" alt="" className="hummingbird-icon" />
           </Link>
         </div>
 
         {/* Stats */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4 mb-10">
+        <div className="grid grid-cols-3 gap-3 sm:gap-4 mb-8 sm:mb-10">
           {[
             { label: 'Total Projects', value: stats.total, icon: Film, accent: 'gold' },
             { label: 'Completed', value: stats.completed, icon: CheckCircle, accent: 'green' },
             { label: 'Processing', value: stats.processing, icon: Loader2, accent: 'yellow' },
           ].map((s, i) => (
             <motion.div key={i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.1 }}
-              className="bg-[#111111] border border-white/5 rounded-xl p-5 flex items-center gap-4">
-              <div className={`w-12 h-12 rounded-xl flex items-center justify-center ${
+              className="bg-[#111111] border border-white/5 rounded-xl p-3 sm:p-5 flex flex-col sm:flex-row items-center sm:items-center gap-2 sm:gap-4">
+              <div className={`w-10 h-10 sm:w-12 sm:h-12 rounded-xl flex items-center justify-center flex-shrink-0 ${
                 s.accent === 'gold' ? 'bg-gold-400/10' : s.accent === 'green' ? 'bg-green-500/10' : 'bg-yellow-500/10'
               }`}>
-                <s.icon className={`w-6 h-6 ${
+                <s.icon className={`w-5 h-5 sm:w-6 sm:h-6 ${
                   s.accent === 'gold' ? 'text-gold-400' : s.accent === 'green' ? 'text-green-400' : 'text-yellow-400'
                 }`} />
               </div>
-              <div>
-                <p className="text-sm text-platinum-500">{s.label}</p>
-                <p className="text-2xl font-bold text-white">{s.value}</p>
+              <div className="text-center sm:text-left">
+                <p className="text-[11px] sm:text-sm text-platinum-500 leading-tight">{s.label}</p>
+                <p className="text-xl sm:text-2xl font-bold text-white">{s.value}</p>
               </div>
             </motion.div>
           ))}
         </div>
 
         {/* Projects */}
-        <h2 className="text-xl font-semibold mb-4 text-white">Your Projects</h2>
+        <h2 className="text-lg sm:text-xl font-semibold mb-4 text-white">Your Projects</h2>
         {loading ? (
           <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-gold-400" /></div>
         ) : (projects?.length ?? 0) === 0 ? (
@@ -153,7 +153,7 @@ export function DashboardContent() {
             </Link>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {projects?.map?.((p, i) => (
               <motion.div key={p?.id ?? i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
                 className="bg-[#111111] border border-white/5 rounded-xl overflow-hidden hover:border-gold-400/20 transition-all group">
