@@ -21,17 +21,31 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
       };
     }
 
-    const title = `${book.title}${book.author ? ` by ${book.author}` : ''} - Semona's Dreams`;
+    const title = `${book.title}${book.author && book.author !== 'Unknown' ? ` by ${book.author}` : ''} | Watch as AI Movie - Semona's Dreams`;
+    const genreLabel = book.genre ? ` ${book.genre}` : '';
+    const authorLabel = book.author && book.author !== 'Unknown' ? ` by ${book.author}` : '';
     const description = book.description
       ? book.description.slice(0, 160)
-      : `Experience "${book.title}" as a cinematic movie with AI-generated illustrations, narration, and motion on Semona's Dreams.`;
+      : `Watch "${book.title}"${authorLabel} transformed into a cinematic AI movie.${genreLabel ? ` Genre: ${genreLabel.trim()}.` : ''} Experience AI-generated illustrations, narration & motion on Semona's Dreams.`;
     const images = book.coverImageUrl ? [book.coverImageUrl] : ['/og-image.png'];
+
+    const keywords = [
+      book.title,
+      book.author && book.author !== 'Unknown' ? book.author : null,
+      book.genre,
+      'AI movie',
+      'book to movie',
+      'AI storytelling',
+      'cinematic book',
+      "Semona's Dreams",
+    ].filter(Boolean) as string[];
 
     return {
       title,
       description,
+      keywords,
       openGraph: {
-        title: `${book.title}${book.author ? ` by ${book.author}` : ''}`,
+        title: `${book.title}${book.author && book.author !== 'Unknown' ? ` by ${book.author}` : ''}`,
         description,
         images,
         type: 'article',
@@ -50,6 +64,47 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   }
 }
 
-export default function BookDetailPage() {
-  return <BookDetailContent />;
+export default async function BookDetailPage({ params }: Props) {
+  let jsonLd = null;
+  try {
+    const book = await prisma.book.findUnique({
+      where: { id: params.id },
+      select: { title: true, author: true, description: true, coverImageUrl: true, genre: true, createdAt: true, updatedAt: true, totalChapters: true },
+    });
+
+    if (book) {
+      jsonLd = {
+        '@context': 'https://schema.org',
+        '@type': 'Book',
+        name: book.title,
+        author: book.author ? { '@type': 'Person', name: book.author } : undefined,
+        description: book.description || `Experience "${book.title}" as a cinematic movie with AI-generated illustrations and narration.`,
+        genre: book.genre || undefined,
+        image: book.coverImageUrl || 'https://semonasdreams.com/og-image.png',
+        numberOfPages: book.totalChapters > 1 ? book.totalChapters : undefined,
+        url: `https://semonasdreams.com/books/${params.id}`,
+        publisher: {
+          '@type': 'Organization',
+          name: "Semona's Dreams",
+          url: 'https://semonasdreams.com',
+        },
+        datePublished: book.createdAt.toISOString(),
+        dateModified: book.updatedAt.toISOString(),
+      };
+    }
+  } catch {
+    // Skip JSON-LD if DB fails
+  }
+
+  return (
+    <>
+      {jsonLd && (
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(jsonLd) }}
+        />
+      )}
+      <BookDetailContent />
+    </>
+  );
 }

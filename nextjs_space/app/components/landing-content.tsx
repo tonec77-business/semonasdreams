@@ -28,7 +28,7 @@ function LandingHeader() {
     { href: '/showcase', label: 'Showcase' },
     { href: '/pricing', label: 'Pricing' },
     { href: '/compare', label: 'Compare' },
-    { href: '/faq', label: 'FAQ' },
+    { href: '/blog', label: 'Blog' },
     { href: '/for-authors', label: 'For Authors', gold: true },
     { href: '/early-access', label: 'Early Access', gold: true },
   ];

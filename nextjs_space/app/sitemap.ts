@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next';
 import { headers } from 'next/headers';
 import { prisma } from '@/lib/prisma';
+import { getAllBlogPosts } from '@/lib/blog-data';
 
 export const dynamic = 'force-dynamic';
 
@@ -116,5 +117,22 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     console.error('Sitemap: failed to fetch books', e);
   }
 
-  return [...staticPages, ...bookPages];
+  // Blog posts
+  const blogPages: MetadataRoute.Sitemap = getAllBlogPosts().map((post) => ({
+    url: `${siteUrl}/blog/${post.slug}`,
+    lastModified: new Date(post.updatedAt),
+    changeFrequency: 'weekly' as const,
+    priority: 0.7,
+  }));
+
+  const blogIndex: MetadataRoute.Sitemap = [
+    {
+      url: `${siteUrl}/blog`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly',
+      priority: 0.8,
+    },
+  ];
+
+  return [...staticPages, ...blogIndex, ...blogPages, ...bookPages];
 }
