@@ -3,7 +3,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
 /**
- * Cinematic splash intro that plays the uploaded video,
+ * Cinematic splash intro — plays the 10-second hummingbird video,
  * then auto-advances to the landing page.
  */
 export function SplashIntro({ onComplete }: { onComplete: () => void }) {
