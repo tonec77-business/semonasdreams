@@ -1,3 +1,6 @@
+import fs from 'fs';
+import path from 'path';
+
 export interface BlogPost {
   slug: string;
   title: string;
@@ -11,7 +14,24 @@ export interface BlogPost {
   readingTime: string;
 }
 
-export const blogPosts: BlogPost[] = [
+// Try to load from JSON data file first (allows scheduled task updates), fallback to hardcoded
+function loadBlogPosts(): BlogPost[] {
+  try {
+    const dataPath = path.join(process.cwd(), 'public', 'data', 'blog-posts.json');
+    if (fs.existsSync(dataPath)) {
+      const raw = fs.readFileSync(dataPath, 'utf-8');
+      const posts = JSON.parse(raw) as BlogPost[];
+      if (Array.isArray(posts) && posts.length > 0) {
+        return posts;
+      }
+    }
+  } catch (e) {
+    console.error('Failed to load blog posts from JSON, using defaults', e);
+  }
+  return defaultBlogPosts;
+}
+
+const defaultBlogPosts: BlogPost[] = [
   {
     slug: 'how-ai-turns-books-into-cinematic-movies',
     title: 'How AI Turns Books Into Cinematic Movies',
@@ -344,11 +364,13 @@ The future of AI narration includes multi-voice performances (different voices f
 ];
 
 export function getBlogPost(slug: string): BlogPost | undefined {
-  return blogPosts.find((post) => post.slug === slug);
+  const posts = loadBlogPosts();
+  return posts.find((post) => post.slug === slug);
 }
 
 export function getAllBlogPosts(): BlogPost[] {
-  return [...blogPosts].sort(
+  const posts = loadBlogPosts();
+  return [...posts].sort(
     (a, b) => new Date(b.publishedAt).getTime() - new Date(a.publishedAt).getTime()
   );
 }
