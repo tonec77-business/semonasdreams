@@ -1,178 +1,171 @@
 "use client";
-import { useState } from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import Image from 'next/image';
 import { motion } from 'framer-motion';
-import { ArrowRight, Check, X, Minus, Crown, Sparkles, Star, BookOpen } from 'lucide-react';
+import { ArrowRight, Check, X, Minus, Crown, Sparkles, Star, BookOpen, ChevronDown, ChevronUp } from 'lucide-react';
 import { CloudBackground } from '../components/cloud-background';
 import { HummingbirdBackground } from '../components/hummingbird-bg';
 
-interface Competitor {
+/* ───── Data ───── */
+
+interface Platform {
   name: string;
+  shortName: string;
   tagline: string;
-  focus: string;
-  pricing: string;
-  pricingDetail: string;
-  bestFor: string;
-  authorEarnings: string;
-  freeTrial: string;
-  outputType: string;
-  resolution: string;
-  speed: string;
-  characterControl: string;
-  visualStyles: string;
-  cameraMotion: string;
-  voiceNarration: string;
-  contentOwnership: string;
-  commercialRights: string;
   isUs: boolean;
 }
 
-const competitors: Competitor[] = [
-  {
-    name: "Semona's Dreams",
-    tagline: 'AI-powered book-to-cinematic-video platform for authors',
-    focus: 'Chapter-level cinematic videos + Full Movie Mode (Studio tier)',
-    pricing: '$9.99\u2013$49.99/mo',
-    pricingDetail: 'Flat monthly subscription. Storyteller $9.99, Visionary $24.99, Studio $49.99. Annual plans save up to $120/year. Full Movie Mode: chapters use monthly quota + 100-credit assembly fee.',
-    bestFor: 'Authors, faith-based creators, book marketing, social media, ministry content, devotionals, full-length adaptations',
-    authorEarnings: '50% revenue share on reader-created videos',
-    freeTrial: 'First month free for authors (Storyteller tier)',
-    outputType: 'Cinematic chapter videos (3\u201320 scenes per chapter) + Full Movie assembly (Studio)',
-    resolution: '1080p HD (Studio: 4K)',
-    speed: '3\u20138 minutes per chapter video',
-    characterControl: 'Director Suite: face, hair, body, skin tone, outfits, face casting with reference photos, character locking',
-    visualStyles: '10+ aesthetics (cinematic, watercolor, anime, gothic, vintage, fantasy, storybook, etc.)',
-    cameraMotion: 'Ken Burns motion (all tiers) + Luma AI true motion video (Studio)',
-    voiceNarration: '6 voice styles (dramatic, warm, mysterious, epic, gentle, noir) + adjustable pacing',
-    contentOwnership: 'Full ownership \u2014 you own everything you create',
-    commercialRights: 'Visionary and Studio tiers',
-    isUs: true,
-  },
-  {
-    name: 'Creatorwood',
-    tagline: 'AI-powered full-length movie maker for authors',
-    focus: 'Full-length AI movies and shows (90+ minutes)',
-    pricing: 'Pay-per-use ($20/min video)',
-    pricingDetail: 'Coin-based system. Script: $1/1K words. Storyboard: $1/1K words. Characters: $0.10 each. Start frames: $0.20/shot. Video: $20/min. A 90-min film costs ~$1,100\u2013$2,000+.',
-    bestFor: 'Indie filmmakers, authors wanting full-length movie adaptations',
-    authorEarnings: '80% revenue on their streaming platform',
-    freeTrial: 'No free tier',
-    outputType: 'Full-length movies and shows',
-    resolution: 'HD (varies by generation)',
-    speed: 'Hours to days for a full film',
-    characterControl: 'AI-generated characters with editing, voice cloning, script-driven settings',
-    visualStyles: 'Photorealistic, cartoon, anime (selected at upload)',
-    cameraMotion: 'AI-generated camera direction from script analysis',
-    voiceNarration: 'AI character voices with dialogue, music, and sound effects',
-    contentOwnership: '100% creator ownership',
-    commercialRights: 'Yes \u2014 all plans',
-    isUs: false,
-  },
-  {
-    name: 'LTX Studio',
-    tagline: 'AI filmmaking platform by Lightricks',
-    focus: 'Script-to-screen video production for agencies and filmmakers',
-    pricing: '$15\u2013$125/mo',
-    pricingDetail: 'Credit-based tiers. Free: 800 credits. Lite $15/mo: 8K credits. Standard $35/mo: 28K credits. Pro $125/mo: 110K credits. Enterprise: custom.',
-    bestFor: 'Advertising agencies, creative studios, professional filmmakers',
-    authorEarnings: 'None \u2014 not an author platform',
-    freeTrial: 'Free tier with 800 one-time credits (personal use only)',
-    outputType: 'Short-form video clips and storyboards',
-    resolution: 'Up to 4K at 50fps',
-    speed: 'Minutes per clip (3\u201320 sec per shot)',
-    characterControl: 'Character profiles with consistency across scenes (age, ethnicity, hairstyle, wardrobe)',
-    visualStyles: 'Multiple AI models (LTX-2.3, Veo, Kling) with style presets',
-    cameraMotion: 'Advanced keyframe camera controls (crane, orbit, tracking)',
-    voiceNarration: 'SFX and soundtrack generation, voice-over support',
-    contentOwnership: 'Commercial use requires Standard+ plan',
-    commercialRights: 'Standard plan and above',
-    isUs: false,
-  },
-  {
-    name: 'Story.com',
-    tagline: 'AI movie maker with Instamovies and storybooks',
-    focus: 'Instant AI films from scripts + illustrated storybooks',
-    pricing: 'Pay-per-use credits',
-    pricingDetail: 'Credit-based. $10 for 1,000 credits. $20 for 2,000 credits. $50 for 5,000 credits. Credits never expire.',
-    bestFor: 'Social media creators, storybook publishers, quick video content',
-    authorEarnings: 'None \u2014 not an author revenue platform',
-    freeTrial: 'Limited free credits on signup',
-    outputType: 'Short films (Instamovies), illustrated storybooks, storyboards',
-    resolution: '1080p',
-    speed: 'Minutes per short film',
-    characterControl: 'Consistent characters within projects via AI models',
-    visualStyles: 'Multiple genres and visual styles available',
-    cameraMotion: 'AI-driven cinematography via Movie Agent',
-    voiceNarration: 'AI-generated audio with dialogue and ambient sound',
-    contentOwnership: 'Creator retains rights',
-    commercialRights: 'Yes with paid credits',
-    isUs: false,
-  },
-  {
-    name: 'Lore Machine',
-    tagline: 'Story visualization \u2014 text to graphic novels and multimedia',
-    focus: 'Text-to-illustration and graphic novel creation',
-    pricing: '$10\u2013$160/mo',
-    pricingDetail: 'Standard: $10/mo (100K words, 80 images). Enterprise: $160/mo (2.24M words, 1,792 images).',
-    bestFor: 'Authors wanting illustrated graphic novels, storyboards, visual adaptations',
-    authorEarnings: 'None',
-    freeTrial: 'Limited free tier',
-    outputType: 'Illustrated graphics, graphic novels, storyboards (not video)',
-    resolution: 'High-resolution images',
-    speed: 'Minutes per illustration set',
-    characterControl: 'Style consistency across illustration series',
-    visualStyles: 'Manga, watercolor, pulp, and custom styles',
-    cameraMotion: 'N/A \u2014 static illustrations, not video',
-    voiceNarration: 'N/A \u2014 no audio/video output',
-    contentOwnership: 'Creator retains rights',
-    commercialRights: 'Yes on paid plans',
-    isUs: false,
-  },
-  {
-    name: 'Runway',
-    tagline: 'Professional AI video generation and editing suite',
-    focus: 'General-purpose AI video creation for filmmakers and VFX',
-    pricing: '$15\u2013$95/mo',
-    pricingDetail: 'Free plan with limited credits. Standard $15/mo. Pro $35/mo. Unlimited $95/mo.',
-    bestFor: 'Filmmakers, VFX artists, marketing teams, advanced video editors',
-    authorEarnings: 'None \u2014 not an author platform',
-    freeTrial: 'Free plan with limited generations',
-    outputType: 'Short video clips (5\u201310 sec), video editing, VFX',
-    resolution: 'Up to 4K',
-    speed: 'Seconds to minutes per clip',
-    characterControl: 'Limited \u2014 prompt-based, no character profiles',
-    visualStyles: 'AI model-driven (Gen-4.5), custom training available',
-    cameraMotion: 'Precise camera controls (pan, tilt, zoom), Multi-Motion Brush',
-    voiceNarration: 'No built-in narration \u2014 video-only tool',
-    contentOwnership: 'User retains rights to generated content',
-    commercialRights: 'Paid plans',
-    isUs: false,
-  },
+const platforms: Platform[] = [
+  { name: "Semona's Dreams", shortName: "Semona's", tagline: 'Book-to-cinematic-video for authors', isUs: true },
+  { name: 'Creatorwood', shortName: 'Creatorwood', tagline: 'Full-length AI movie maker', isUs: false },
+  { name: 'LTX Studio', shortName: 'LTX Studio', tagline: 'AI filmmaking by Lightricks', isUs: false },
+  { name: 'Story.com', shortName: 'Story.com', tagline: 'Instamovies & storybooks', isUs: false },
+  { name: 'Lore Machine', shortName: 'Lore Machine', tagline: 'Text-to-graphic-novels', isUs: false },
+  { name: 'Runway', shortName: 'Runway', tagline: 'Pro AI video & VFX', isUs: false },
 ];
 
-const comparisonFields: { key: keyof Competitor; label: string }[] = [
-  { key: 'focus', label: 'Primary Focus' },
-  { key: 'pricing', label: 'Pricing' },
-  { key: 'pricingDetail', label: 'Pricing Details' },
-  { key: 'bestFor', label: 'Best For' },
-  { key: 'authorEarnings', label: 'Author Earnings' },
-  { key: 'freeTrial', label: 'Free Trial' },
-  { key: 'outputType', label: 'Output Type' },
-  { key: 'resolution', label: 'Resolution' },
-  { key: 'speed', label: 'Speed' },
-  { key: 'characterControl', label: 'Character Control' },
-  { key: 'visualStyles', label: 'Visual Styles' },
-  { key: 'cameraMotion', label: 'Camera Motion' },
-  { key: 'voiceNarration', label: 'Voice & Narration' },
-  { key: 'contentOwnership', label: 'Content Ownership' },
-  { key: 'commercialRights', label: 'Commercial Rights' },
+type CellValue = 'yes' | 'no' | 'partial' | 'na' | string;
+
+interface FeatureRow {
+  category: string;
+  feature: string;
+  tooltip?: string;
+  values: CellValue[];
+}
+
+const featureRows: FeatureRow[] = [
+  // --- Pricing & Access ---
+  { category: 'Pricing & Access', feature: 'Pricing Model', values: [
+    'Flat monthly ($9.99–$49.99)',
+    'Pay-per-minute (~$20/min)',
+    'Credit tiers ($15–$125/mo)',
+    'Pay-per-use credits',
+    '$10–$160/mo',
+    '$15–$95/mo',
+  ]},
+  { category: 'Pricing & Access', feature: 'Free Trial for Authors', values: ['yes', 'no', 'partial', 'partial', 'partial', 'partial'] },
+  { category: 'Pricing & Access', feature: 'Predictable Monthly Cost', values: ['yes', 'no', 'partial', 'no', 'yes', 'yes'] },
+  // --- Content & Output ---
+  { category: 'Content & Output', feature: 'Book-to-Video Pipeline', tooltip: 'Upload a book and get video automatically', values: ['yes', 'partial', 'no', 'no', 'no', 'no'] },
+  { category: 'Content & Output', feature: 'Chapter-Level Videos', values: ['yes', 'no', 'no', 'no', 'no', 'no'] },
+  { category: 'Content & Output', feature: 'Full Movie Assembly', values: ['yes', 'yes', 'no', 'partial', 'no', 'no'] },
+  { category: 'Content & Output', feature: 'Output Resolution', values: ['1080p / 4K (Studio)', 'HD', 'Up to 4K @ 50fps', '1080p', 'High-res images', 'Up to 4K'] },
+  { category: 'Content & Output', feature: 'Output Type', values: [
+    'Cinematic chapter videos + full movies',
+    'Full-length movies',
+    'Short video clips & storyboards',
+    'Short films & storybooks',
+    'Illustrations & graphic novels (no video)',
+    'Short clips (5–10 sec), VFX',
+  ]},
+  // --- Creative Control ---
+  { category: 'Creative Control', feature: 'Character Face Casting', tooltip: 'Upload a reference photo to cast a face', values: ['yes', 'partial', 'yes', 'no', 'no', 'no'] },
+  { category: 'Creative Control', feature: 'Character Locking', tooltip: 'Keep consistent characters across scenes', values: ['yes', 'partial', 'yes', 'partial', 'partial', 'no'] },
+  { category: 'Creative Control', feature: 'Visual Style Options', values: ['10+ aesthetics', '3 styles', 'Multiple AI models', 'Multiple genres', '4+ styles', 'AI model-driven'] },
+  { category: 'Creative Control', feature: 'Camera Motion / Animation', values: [
+    'Ken Burns + Luma AI true motion',
+    'AI-generated from script',
+    'Keyframe camera controls',
+    'AI-driven cinematography',
+    'na',
+    'Pan, tilt, zoom, Motion Brush',
+  ]},
+  { category: 'Creative Control', feature: 'Voice & Narration', values: [
+    '6 voice styles + adjustable pacing',
+    'AI character voices + SFX',
+    'SFX + soundtrack + voice-over',
+    'AI dialogue + ambient sound',
+    'na',
+    'No built-in narration',
+  ]},
+  // --- Author Features ---
+  { category: 'Author Features', feature: 'Built for Authors / Writers', values: ['yes', 'partial', 'no', 'no', 'partial', 'no'] },
+  { category: 'Author Features', feature: 'Author Revenue Share', values: ['50% revenue share', '80% on their platform', 'no', 'no', 'no', 'no'] },
+  { category: 'Author Features', feature: 'Faith / Ministry Ready', values: ['yes', 'no', 'no', 'no', 'no', 'no'] },
+  // --- Rights & Ownership ---
+  { category: 'Rights & Ownership', feature: 'Content Ownership', values: ['yes', 'yes', 'partial', 'yes', 'yes', 'yes'] },
+  { category: 'Rights & Ownership', feature: 'Commercial Rights Included', values: ['Visionary+ tiers', 'All plans', 'Standard+ plans', 'Paid credits', 'Paid plans', 'Paid plans'] },
 ];
+
+/* ───── Helper Components ───── */
+
+function CellDisplay({ value }: { value: CellValue }) {
+  if (value === 'yes') return <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-green-500/15"><Check className="w-4 h-4 text-green-400" /></span>;
+  if (value === 'no') return <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-red-500/10"><X className="w-4 h-4 text-red-400/70" /></span>;
+  if (value === 'partial') return <span className="inline-flex items-center justify-center w-7 h-7 rounded-full bg-yellow-500/10"><Minus className="w-4 h-4 text-yellow-400/70" /></span>;
+  if (value === 'na') return <span className="text-[13px] text-platinum-600 font-formal">N/A</span>;
+  return <span className="text-[13px] text-platinum-300 leading-snug font-formal">{value}</span>;
+}
+
+/* ───── Mobile Card for one competitor vs us ───── */
+function MobileCompareCard({ platform, rows, index }: { platform: Platform; rows: FeatureRow[]; index: number }) {
+  const [open, setOpen] = useState(index === 0);
+  const pIdx = index + 1; // competitor index in values array
+
+  // Group rows by category
+  const categories = [...new Set(rows.map(r => r.category))];
+
+  return (
+    <motion.div
+      initial={{ opacity: 0, y: 12 }}
+      animate={{ opacity: 1, y: 0 }}
+      transition={{ delay: index * 0.06 }}
+      className="border border-white/[0.06] rounded-2xl overflow-hidden bg-white/[0.01]"
+    >
+      <button
+        onClick={() => setOpen(!open)}
+        className="w-full flex items-center justify-between px-5 py-4 hover:bg-white/[0.02] transition-colors"
+      >
+        <div className="text-left">
+          <h3 className="text-base font-formal font-semibold text-white">{platform.name}</h3>
+          <p className="text-xs text-platinum-500 mt-0.5">{platform.tagline}</p>
+        </div>
+        {open ? <ChevronUp className="w-5 h-5 text-platinum-400 flex-shrink-0" /> : <ChevronDown className="w-5 h-5 text-platinum-400 flex-shrink-0" />}
+      </button>
+
+      {open && (
+        <div className="border-t border-white/[0.04]">
+          {categories.map(cat => (
+            <div key={cat}>
+              <div className="px-5 py-2.5 bg-white/[0.02]">
+                <span className="text-[11px] font-formal font-bold text-[#D4AF37]/70 uppercase tracking-wider">{cat}</span>
+              </div>
+              {rows.filter(r => r.category === cat).map(row => (
+                <div key={row.feature} className="grid grid-cols-[1fr_1fr] border-t border-white/[0.03]">
+                  {/* Us */}
+                  <div className="px-4 py-3 bg-[#D4AF37]/[0.03] border-r border-[#D4AF37]/10">
+                    <p className="text-[11px] text-[#D4AF37]/60 font-formal font-medium mb-1">Semona&apos;s</p>
+                    <CellDisplay value={row.values[0]} />
+                  </div>
+                  {/* Them */}
+                  <div className="px-4 py-3">
+                    <p className="text-[11px] text-platinum-500 font-formal font-medium mb-1">{platform.shortName}</p>
+                    <CellDisplay value={row.values[pIdx]} />
+                  </div>
+                </div>
+              ))}
+            </div>
+          ))}
+
+          {/* Row label header (feature names) — shown as left column on mobile */}
+          <div className="px-5 py-3 bg-white/[0.02] border-t border-white/[0.04]">
+            <p className="text-[11px] text-platinum-500 font-formal">
+              <Check className="w-3.5 h-3.5 text-green-400 inline mr-1" /> = Yes &nbsp;
+              <X className="w-3.5 h-3.5 text-red-400/70 inline mr-1" /> = No &nbsp;
+              <Minus className="w-3.5 h-3.5 text-yellow-400/70 inline mr-1" /> = Partial
+            </p>
+          </div>
+        </div>
+      )}
+    </motion.div>
+  );
+}
+
+/* ───── Main Component ───── */
 
 export function CompareContent() {
-  const [selectedCompetitor, setSelectedCompetitor] = useState(1); // default to Creatorwood
-  const us = competitors[0];
-  const them = competitors[selectedCompetitor];
+  const categories = [...new Set(featureRows.map(r => r.category))];
 
   return (
     <div className="min-h-screen bg-[#0a0a0a] relative overflow-hidden">
@@ -189,111 +182,171 @@ export function CompareContent() {
               <span className="text-xl font-semibold text-white tracking-wide font-formal">Semona&apos;s Dreams</span>
             </Link>
             <div className="flex items-center gap-4">
-              <Link href="/faq" className="text-sm font-formal font-medium text-platinum-400 hover:text-white transition-colors">FAQ</Link>
-              <Link href="/pricing" className="text-sm font-formal font-medium text-platinum-400 hover:text-white transition-colors">Pricing</Link>
-              <Link href="/for-authors" className="text-sm font-formal font-medium text-[#D4AF37] hover:text-[#E8CC5A] transition-colors">For Authors</Link>
+              <Link href="/faq" className="hidden sm:inline text-sm font-formal font-medium text-platinum-400 hover:text-white transition-colors">FAQ</Link>
+              <Link href="/pricing" className="hidden sm:inline text-sm font-formal font-medium text-platinum-400 hover:text-white transition-colors">Pricing</Link>
+              <Link href="/for-authors" className="hidden sm:inline text-sm font-formal font-medium text-[#D4AF37] hover:text-[#E8CC5A] transition-colors">For Authors</Link>
               <Link href="/signup" className="px-5 py-2 rounded-lg text-sm font-formal font-medium border border-white/20 text-white hover:bg-white hover:text-black transition-all">Get Started</Link>
             </div>
           </div>
         </header>
 
         {/* Hero */}
-        <section className="pt-16 pb-10 px-4">
+        <section className="pt-12 sm:pt-16 pb-8 sm:pb-10 px-4">
           <div className="max-w-4xl mx-auto text-center">
             <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: 0.6 }}>
               <span className="inline-block px-4 py-1.5 rounded-full text-xs font-medium bg-[#D4AF37]/10 text-[#D4AF37] border border-[#D4AF37]/20 mb-6">
-                \u2696\ufe0f Side-by-Side Comparison
+                ⚖️ Feature Comparison
               </span>
-              <h1 className="text-4xl md:text-5xl font-formal font-bold text-white mb-4 leading-tight">
-                How We <span className="gradient-text">Compare</span>
+              <h1 className="text-3xl sm:text-4xl md:text-5xl font-formal font-bold text-white mb-4 leading-tight">
+                How We <span className="gradient-text">Stack Up</span>
               </h1>
-              <p className="text-lg text-[#E5E4E2]/60 max-w-2xl mx-auto">
-                We respect every platform in this space. Here\u2019s an honest, side-by-side look at what makes Semona&apos;s Dreams different.
+              <p className="text-base sm:text-lg text-[#E5E4E2]/60 max-w-2xl mx-auto">
+                An honest look at how Semona&apos;s Dreams compares to other platforms. We respect everyone in this space — here are the facts.
               </p>
             </motion.div>
           </div>
         </section>
 
-        {/* Competitor Selector */}
-        <div className="max-w-5xl mx-auto px-4 mb-8">
-          <div className="flex flex-wrap justify-center gap-2">
-            {competitors.slice(1).map((comp, idx) => (
-              <button
-                key={comp.name}
-                onClick={() => setSelectedCompetitor(idx + 1)}
-                className={`px-4 py-2.5 rounded-xl text-sm font-formal font-medium transition-all ${
-                  selectedCompetitor === idx + 1
-                    ? 'bg-white/10 text-white border border-white/20'
-                    : 'bg-white/[0.02] text-platinum-400 border border-white/[0.06] hover:border-white/15 hover:text-white'
-                }`}
-              >
-                {comp.name}
-              </button>
-            ))}
-          </div>
-        </div>
-
-        {/* Side-by-Side Comparison */}
-        <div className="max-w-5xl mx-auto px-4 pb-8">
-          <motion.div
-            key={selectedCompetitor}
-            initial={{ opacity: 0, y: 10 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ duration: 0.3 }}
-          >
-            {/* Header Cards */}
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-6">
-              {/* Us */}
-              <div className="bg-gradient-to-br from-[#D4AF37]/10 to-[#D4AF37]/[0.02] border border-[#D4AF37]/30 rounded-2xl p-6">
-                <div className="flex items-center gap-3 mb-3">
-                  <div className="w-10 h-10 relative flex-shrink-0">
-                    <Image src="/hummingbird-logo.png" alt="Semona's Dreams" fill className="object-contain" sizes="40px" />
-                  </div>
-                  <div>
-                    <h3 className="text-lg font-formal font-bold text-white flex items-center gap-2">
-                      {us.name} <Crown className="w-4 h-4 text-[#D4AF37]" />
-                    </h3>
-                    <p className="text-xs text-[#D4AF37]/70">{us.tagline}</p>
-                  </div>
-                </div>
+        {/* ═══ DESKTOP: Full comparison table ═══ */}
+        <div className="hidden lg:block max-w-[1100px] mx-auto px-4 pb-12">
+          <div className="border border-white/[0.06] rounded-2xl overflow-hidden">
+            {/* Table Header — platform names */}
+            <div className="grid grid-cols-[220px_repeat(6,1fr)] bg-white/[0.02]">
+              <div className="px-5 py-4 border-r border-white/[0.04]">
+                <span className="text-xs font-formal font-semibold text-platinum-500 uppercase tracking-wider">Feature</span>
               </div>
-              {/* Them */}
-              <div className="bg-white/[0.02] border border-white/[0.08] rounded-2xl p-6">
-                <div>
-                  <h3 className="text-lg font-formal font-bold text-white mb-1">{them.name}</h3>
-                  <p className="text-xs text-platinum-500">{them.tagline}</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Comparison Rows */}
-            <div className="space-y-2">
-              {comparisonFields.map((field) => (
-                <div key={field.key} className="grid grid-cols-1 md:grid-cols-[200px_1fr_1fr] gap-0 md:gap-4 bg-white/[0.01] border border-white/[0.04] rounded-xl overflow-hidden">
-                  {/* Label */}
-                  <div className="px-5 py-3 md:py-4 bg-white/[0.02] flex items-center">
-                    <span className="text-xs font-formal font-semibold text-platinum-400 uppercase tracking-wider">{field.label}</span>
-                  </div>
-                  {/* Us */}
-                  <div className="px-5 py-3 md:py-4 border-l border-[#D4AF37]/10 bg-[#D4AF37]/[0.02]">
-                    <p className="text-sm text-platinum-200 leading-relaxed font-formal">{String(us[field.key])}</p>
-                  </div>
-                  {/* Them */}
-                  <div className="px-5 py-3 md:py-4 border-l border-white/[0.04]">
-                    <p className="text-sm text-platinum-400 leading-relaxed font-formal">{String(them[field.key])}</p>
-                  </div>
+              {platforms.map((p, i) => (
+                <div key={p.name} className={`px-3 py-4 text-center border-r border-white/[0.04] last:border-r-0 ${
+                  p.isUs ? 'bg-[#D4AF37]/[0.06]' : ''
+                }`}>
+                  {p.isUs && (
+                    <div className="flex items-center justify-center gap-1.5 mb-1">
+                      <div className="w-5 h-5 relative flex-shrink-0">
+                        <Image src="/hummingbird-logo.png" alt="" fill className="object-contain" sizes="20px" />
+                      </div>
+                      <Crown className="w-3.5 h-3.5 text-[#D4AF37]" />
+                    </div>
+                  )}
+                  <p className={`text-[13px] font-formal font-bold leading-tight ${
+                    p.isUs ? 'text-[#D4AF37]' : 'text-white'
+                  }`}>{p.shortName}</p>
+                  <p className="text-[10px] text-platinum-500 mt-0.5 leading-tight">{p.tagline}</p>
                 </div>
               ))}
             </div>
-          </motion.div>
+
+            {/* Table Body — grouped by category */}
+            {categories.map(cat => (
+              <div key={cat}>
+                {/* Category header */}
+                <div className="grid grid-cols-[220px_repeat(6,1fr)] bg-[#0e0e0e] border-t border-white/[0.04]">
+                  <div className="col-span-7 px-5 py-2.5">
+                    <span className="text-[11px] font-formal font-bold text-[#D4AF37]/60 uppercase tracking-wider">{cat}</span>
+                  </div>
+                </div>
+                {/* Feature rows */}
+                {featureRows.filter(r => r.category === cat).map((row, rIdx) => (
+                  <div key={row.feature} className={`grid grid-cols-[220px_repeat(6,1fr)] border-t border-white/[0.03] ${
+                    rIdx % 2 === 0 ? 'bg-white/[0.005]' : ''
+                  } hover:bg-white/[0.02] transition-colors`}>
+                    <div className="px-5 py-3.5 border-r border-white/[0.04] flex items-center">
+                      <span className="text-[13px] font-formal font-medium text-platinum-300">{row.feature}</span>
+                    </div>
+                    {row.values.map((val, vIdx) => (
+                      <div key={vIdx} className={`px-3 py-3.5 border-r border-white/[0.04] last:border-r-0 flex items-center justify-center text-center ${
+                        vIdx === 0 ? 'bg-[#D4AF37]/[0.03]' : ''
+                      }`}>
+                        <CellDisplay value={val} />
+                      </div>
+                    ))}
+                  </div>
+                ))}
+              </div>
+            ))}
+          </div>
+
+          {/* Legend */}
+          <div className="flex items-center justify-center gap-6 mt-4">
+            <span className="flex items-center gap-1.5 text-xs text-platinum-500 font-formal">
+              <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-green-500/15"><Check className="w-3 h-3 text-green-400" /></span> Yes / Included
+            </span>
+            <span className="flex items-center gap-1.5 text-xs text-platinum-500 font-formal">
+              <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-yellow-500/10"><Minus className="w-3 h-3 text-yellow-400/70" /></span> Partial / Limited
+            </span>
+            <span className="flex items-center gap-1.5 text-xs text-platinum-500 font-formal">
+              <span className="inline-flex items-center justify-center w-5 h-5 rounded-full bg-red-500/10"><X className="w-3 h-3 text-red-400/70" /></span> No / Not Available
+            </span>
+          </div>
+        </div>
+
+        {/* ═══ TABLET: Scrollable table ═══ */}
+        <div className="hidden sm:block lg:hidden max-w-3xl mx-auto px-4 pb-12">
+          <div className="border border-white/[0.06] rounded-2xl overflow-x-auto">
+            <table className="w-full min-w-[700px]">
+              <thead>
+                <tr className="bg-white/[0.02]">
+                  <th className="px-4 py-3 text-left text-xs font-formal font-semibold text-platinum-500 uppercase tracking-wider sticky left-0 bg-[#0a0a0a] z-10 min-w-[160px]">Feature</th>
+                  {platforms.map(p => (
+                    <th key={p.name} className={`px-3 py-3 text-center min-w-[110px] ${
+                      p.isUs ? 'bg-[#D4AF37]/[0.06]' : ''
+                    }`}>
+                      <p className={`text-[12px] font-formal font-bold ${
+                        p.isUs ? 'text-[#D4AF37]' : 'text-white'
+                      }`}>{p.shortName}</p>
+                    </th>
+                  ))}
+                </tr>
+              </thead>
+              <tbody>
+                {categories.map(cat => (
+                  <React.Fragment key={`cat-${cat}`}>
+                    <tr className="bg-[#0e0e0e]">
+                      <td colSpan={7} className="px-4 py-2 text-[11px] font-formal font-bold text-[#D4AF37]/60 uppercase tracking-wider">{cat}</td>
+                    </tr>
+                    {featureRows.filter(r => r.category === cat).map((row, rIdx) => (
+                      <tr key={row.feature} className={`border-t border-white/[0.03] ${rIdx % 2 === 0 ? 'bg-white/[0.005]' : ''}`}>
+                        <td className="px-4 py-3 text-[13px] font-formal font-medium text-platinum-300 sticky left-0 bg-[#0a0a0a] z-10">{row.feature}</td>
+                        {row.values.map((val, vIdx) => (
+                          <td key={vIdx} className={`px-3 py-3 text-center ${
+                            vIdx === 0 ? 'bg-[#D4AF37]/[0.03]' : ''
+                          }`}>
+                            <div className="flex justify-center"><CellDisplay value={val} /></div>
+                          </td>
+                        ))}
+                      </tr>
+                    ))}
+                  </React.Fragment>
+                ))}
+              </tbody>
+            </table>
+          </div>
+          <div className="flex items-center justify-center gap-4 mt-4 flex-wrap">
+            <span className="flex items-center gap-1 text-[11px] text-platinum-500 font-formal">
+              <Check className="w-3.5 h-3.5 text-green-400" /> Yes
+            </span>
+            <span className="flex items-center gap-1 text-[11px] text-platinum-500 font-formal">
+              <Minus className="w-3.5 h-3.5 text-yellow-400/70" /> Partial
+            </span>
+            <span className="flex items-center gap-1 text-[11px] text-platinum-500 font-formal">
+              <X className="w-3.5 h-3.5 text-red-400/70" /> No
+            </span>
+          </div>
+        </div>
+
+        {/* ═══ MOBILE: Accordion cards ═══ */}
+        <div className="sm:hidden max-w-lg mx-auto px-4 pb-12 space-y-3">
+          <p className="text-center text-xs text-platinum-500 font-formal mb-2">Tap a competitor to compare side-by-side</p>
+          {platforms.slice(1).map((p, i) => (
+            <MobileCompareCard key={p.name} platform={p} rows={featureRows} index={i} />
+          ))}
         </div>
 
         {/* Summary Cards */}
         <div className="max-w-5xl mx-auto px-4 pb-8">
-          <h2 className="text-2xl font-formal font-bold text-white text-center mb-6">Why Authors Choose Semona&apos;s Dreams</h2>
+          <h2 className="text-xl sm:text-2xl font-formal font-bold text-white text-center mb-6">Why Authors Choose Semona&apos;s Dreams</h2>
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
             {[
-              { icon: BookOpen, title: 'Built for Authors', desc: 'Purpose-built for writers and storytellers \u2014 not video editors or VFX artists. Upload your book and go.' },
+              { icon: BookOpen, title: 'Built for Authors', desc: 'Purpose-built for writers and storytellers — not video editors or VFX artists. Upload your book and go.' },
               { icon: Sparkles, title: 'Free First Month', desc: 'Authors get a full month of Storyteller free when they upload their first book. No credit card needed.' },
               { icon: Star, title: '50% Revenue Share', desc: 'Earn passive income as readers create videos from your chapters. No other platform matches this for authors.' },
               { icon: Crown, title: 'Director Suite', desc: 'Deep character control with face casting, locking, visual style selection, and voice customization.' },
@@ -324,15 +377,15 @@ export function CompareContent() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ delay: 0.4 }}
-            className="bg-gradient-to-br from-[#D4AF37]/10 to-transparent border border-[#D4AF37]/20 rounded-2xl p-8 text-center"
+            className="bg-gradient-to-br from-[#D4AF37]/10 to-transparent border border-[#D4AF37]/20 rounded-2xl p-6 sm:p-8 text-center"
           >
-            <h3 className="text-2xl font-formal font-bold text-white mb-3">Ready to see it in action?</h3>
-            <p className="text-platinum-400 mb-6 font-formal">Upload your first book and get a full month free. No credit card required.</p>
+            <h3 className="text-xl sm:text-2xl font-formal font-bold text-white mb-3">Ready to see it in action?</h3>
+            <p className="text-sm sm:text-base text-platinum-400 mb-6 font-formal">Upload your first book and get a full month free. No credit card required.</p>
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link href="/faq" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-white/20 text-white font-formal font-medium hover:bg-white/5 transition-all">
+              <Link href="/faq" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl border border-white/20 text-white font-formal font-medium hover:bg-white/5 transition-all w-full sm:w-auto justify-center">
                 Read the FAQ <ArrowRight className="w-4 h-4" />
               </Link>
-              <Link href="/signup?role=author" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#D4AF37] text-black font-formal font-semibold hover:bg-[#E8CC5A] transition-all">
+              <Link href="/signup?role=author" className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#D4AF37] text-black font-formal font-semibold hover:bg-[#E8CC5A] transition-all w-full sm:w-auto justify-center">
                 Start Free Author Trial <ArrowRight className="w-4 h-4" />
               </Link>
             </div>
