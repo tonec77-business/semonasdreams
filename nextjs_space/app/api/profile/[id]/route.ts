@@ -44,7 +44,7 @@ export async function GET(
     }
 
     // Check friendship status if logged in
-    let friendshipStatus = null;
+    let friendshipStatus: string | null = null;
     if (currentUserId && currentUserId !== params.id) {
       const friendship = await prisma.friendship.findFirst({
         where: {

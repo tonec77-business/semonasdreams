@@ -32,7 +32,7 @@ export async function GET() {
     // Enrich with content details
     const enriched = await Promise.all(
       sharedContent.map(async (item) => {
-        let contentDetails = null;
+        let contentDetails: any = null;
         
         if (item.contentType === 'book') {
           const book = await prisma.book.findUnique({

@@ -107,7 +107,7 @@ export async function POST(req: Request) {
     }
 
     // Create a book for each genre with AI-generated starter
-    const createdBooks = [];
+    const createdBooks: any[] = [];
 
     for (const genre of GENRES) {
       const bookData = await generateAIStarter(genre, currentWeek, currentYear);

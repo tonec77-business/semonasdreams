@@ -65,7 +65,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
 }
 
 export default async function BookDetailPage({ params }: Props) {
-  let jsonLd = null;
+  let jsonLd: Record<string, any> | null = null;
   try {
     const book = await prisma.book.findUnique({
       where: { id: params.id },

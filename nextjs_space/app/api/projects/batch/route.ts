@@ -38,7 +38,7 @@ export async function POST(request: Request) {
     }
 
     // Create projects for each chapter
-    const createdProjects = [];
+    const createdProjects: any[] = [];
     for (const ch of chapters) {
       const project = await prisma.project.create({
         data: {
