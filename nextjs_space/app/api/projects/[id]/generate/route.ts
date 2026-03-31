@@ -10,6 +10,7 @@ import { logUsage, deductCredits } from '@/lib/usage-tracking';
 import { checkVideoGenerationLimit, CREDIT_COSTS } from '@/lib/usage-limits';
 import { generateMotionVideo } from '@/lib/luma';
 import { withRetry } from '@/lib/retry';
+import { buildXfadeChain } from '@/lib/video-transitions';
 
 export const dynamic = 'force-dynamic';
 const MAX_AUTO_RETRIES = 1; // Auto-retry the entire pipeline once on failure
@@ -85,9 +86,25 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     // Only block if they're on a credit-only model (future)
   }
 
-  // Luma AI motion video restricted to Studio tier + VIP/admin (most expensive feature)
-  const useLuma = (isStudioTier || isVIP) && !!process.env.LUMA_API_KEY;
-  const videoQuality = useLuma ? 'motion' : isPaidUser ? 'cinematic' : 'slideshow';
+  // Check user's preferred video quality (set via customization panel)
+  const projectPrefs = await prisma.project.findFirst({
+    where: { id: params.id, userId },
+    select: { videoQuality: true },
+  });
+  const preferredQuality = projectPrefs?.videoQuality || 'auto';
+
+  // Determine actual quality based on plan + preference
+  // Users can downgrade (e.g. Studio user picks cinematic for faster results) but never upgrade past their plan
+  const maxQuality = (isStudioTier || isVIP) && !!process.env.LUMA_API_KEY ? 'motion' : isPaidUser ? 'cinematic' : 'slideshow';
+  const qualityRank: Record<string, number> = { slideshow: 0, cinematic: 1, motion: 2 };
+  let videoQuality: string;
+  if (preferredQuality === 'auto' || !qualityRank.hasOwnProperty(preferredQuality)) {
+    videoQuality = maxQuality;
+  } else {
+    // Honor preference but cap at plan maximum
+    videoQuality = qualityRank[preferredQuality] <= qualityRank[maxQuality] ? preferredQuality : maxQuality;
+  }
+  const useLuma = videoQuality === 'motion';
 
   const project = await prisma.project.findFirst({
     where: { id: params.id, userId },
@@ -478,9 +495,11 @@ Respond ONLY with valid JSON array:
           });
         }
 
-        // ---- BUILD FFMPEG COMMAND ----
+        // ---- BUILD FFMPEG COMMAND with cinematic crossfade transitions ----
         // For each scene, use either Luma clip (video), Ken Burns (image), or slideshow (image)
         const hasLumaClips = lumaClipUrls.some(Boolean);
+        // Transition duration between scenes (seconds) - creates smooth crossfades
+        const transitionDur = isPaidUser ? 1.2 : 0.8;
 
         for (let i = 0; i < n; i++) {
           const lumaUrl = lumaClipUrls[i];
@@ -494,24 +513,24 @@ Respond ONLY with valid JSON array:
             inputParts.push(`-i {{${vidKey}}}`);
             // Luma clips are ~5s — loop if needed to fill audio duration, then trim
             filterParts.push(
-              `[${i}:v]loop=-1:size=${5 * fps}:start=0,scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},trim=0:${dur},setpts=PTS-STARTPTS,fade=t=in:st=0:d=0.5,fade=t=out:st=${dur - 0.5}:d=0.5[v${i}]`
+              `[${i}:v]loop=-1:size=${5 * fps}:start=0,scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},trim=0:${dur},setpts=PTS-STARTPTS[v${i}]`
             );
-          } else if (isPaidUser) {
-            // CINEMATIC KEN BURNS fallback (paid users / studio fallback)
+          } else if (videoQuality === 'cinematic') {
+            // CINEMATIC KEN BURNS (paid users / studio fallback)
             const imgKey = `in_${i + 1}`;
             inputFiles[imgKey] = validScenes[i].imageUrl!;
             inputParts.push(`-i {{${imgKey}}}`);
             const kbEffect = buildKenBurns(i, sceneFrames);
             filterParts.push(
-              `[${i}:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,${kbEffect},fade=t=in:st=0:d=0.8,fade=t=out:st=${dur - 0.8}:d=0.8[v${i}]`
+              `[${i}:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,${kbEffect}[v${i}]`
             );
           } else {
-            // SLIDESHOW: Static images with fade transitions (FREE users)
+            // SLIDESHOW: Static images with subtle zoom
             const imgKey = `in_${i + 1}`;
             inputFiles[imgKey] = validScenes[i].imageUrl!;
             inputParts.push(`-loop 1 -t ${dur} -i {{${imgKey}}}`);
             filterParts.push(
-              `[${i}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fade=t=in:st=0:d=1,fade=t=out:st=${dur - 1}:d=1[v${i}]`
+              `[${i}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1[v${i}]`
             );
           }
         }
@@ -532,7 +551,8 @@ Respond ONLY with valid JSON array:
           }
         }
 
-        const videoConcatInputs = Array.from({ length: n }, (_, i) => `[v${i}]`).join('');
+        // Build cinematic xfade transition chain between scenes
+        const xfadeResult = buildXfadeChain(sceneDurations, transitionDur);
 
         let filterComplex: string;
         let mapArgs: string;
@@ -542,12 +562,12 @@ Respond ONLY with valid JSON array:
             return `[${n + i}:a]apad=whole_dur=${dur},atrim=0:${dur},afade=t=in:st=0:d=0.3,afade=t=out:st=${Math.max(dur - 0.3, 0.3)}:d=0.3[a${i}]`;
           }).join('; ');
           const audioConcatInputs = Array.from({ length: n }, (_, i) => `[a${i}]`).join('');
-          filterComplex = filterParts.join('; ') + '; ' + audioFilters +
-            `; ${videoConcatInputs}concat=n=${n}:v=1:a=0[outv]; ${audioConcatInputs}concat=n=${n}:v=0:a=1[outa]`;
-          mapArgs = '-map "[outv]" -map "[outa]" -c:v libx264 -c:a aac -b:a 192k';
+          filterComplex = filterParts.join('; ') + '; ' +
+            xfadeResult.filterChain + '; ' +
+            audioFilters + `; ${audioConcatInputs}concat=n=${n}:v=0:a=1[outa]`;
+          mapArgs = '-map "[outv]" -map "[outa]" -c:v libx264 -c:a aac -b:a 192k -shortest';
         } else {
-          filterComplex = filterParts.join('; ') +
-            `; ${videoConcatInputs}concat=n=${n}:v=1:a=0[outv]`;
+          filterComplex = filterParts.join('; ') + '; ' + xfadeResult.filterChain;
           mapArgs = '-map "[outv]" -c:v libx264';
         }
 

@@ -9,6 +9,7 @@ import Link from 'next/link';
 import { CloudBackground } from '../../components/cloud-background';
 import { HummingbirdBackground } from '../../components/hummingbird-bg';
 import { AESTHETIC_ENGINES } from '@/lib/aesthetic-engines';
+import { VIDEO_QUALITY_TIERS } from '@/lib/video-transitions';
 import ProjectAddOns from './project-addons';
 
 interface SceneItem {
@@ -30,6 +31,7 @@ interface ProjectData {
   sceneCount: number;
   pacing: string;
   aestheticEngine?: string | null;
+  videoQuality?: string;
   videoUrl?: string;
   thumbnailUrl?: string;
   errorMessage?: string;
@@ -97,6 +99,7 @@ export function ProjectContent() {
   const [customPacing, setCustomPacing] = useState('balanced');
   const [customSceneCount, setCustomSceneCount] = useState(6);
   const [customAesthetic, setCustomAesthetic] = useState<string | null>(null);
+  const [customQuality, setCustomQuality] = useState('cinematic');
   const [saving, setSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   // Scene editing
@@ -145,6 +148,7 @@ export function ProjectContent() {
           setCustomPacing(p.pacing || 'balanced');
           setCustomSceneCount(p.sceneCount || 6);
           setCustomAesthetic(p.aestheticEngine || p.book?.aestheticEngine || null);
+          setCustomQuality(p.videoQuality || 'cinematic');
           setHasChanges(false);
         }
       }
@@ -195,9 +199,10 @@ export function ProjectContent() {
     const changed = customVoice !== (project.voiceStyle || 'dramatic') ||
       customPacing !== (project.pacing || 'balanced') ||
       customSceneCount !== (project.sceneCount || 6) ||
-      (customAesthetic || null) !== (project.aestheticEngine || project.book?.aestheticEngine || null);
+      (customAesthetic || null) !== (project.aestheticEngine || project.book?.aestheticEngine || null) ||
+      customQuality !== (project.videoQuality || 'cinematic');
     setHasChanges(changed);
-  }, [customVoice, customPacing, customSceneCount, customAesthetic, project]);
+  }, [customVoice, customPacing, customSceneCount, customAesthetic, customQuality, project]);
 
   const handleSaveCustomization = async () => {
     setSaving(true);
@@ -210,6 +215,7 @@ export function ProjectContent() {
           pacing: customPacing,
           sceneCount: customSceneCount,
           aestheticEngine: customAesthetic,
+          videoQuality: customQuality,
         }),
       });
       if (res.ok) {
@@ -706,6 +712,47 @@ export function ProjectContent() {
                               </div>
                             </div>
 
+                            {/* Video Quality Tier */}
+                            <div>
+                              <label className="flex items-center gap-2 text-sm font-medium text-platinum-300 mb-3">
+                                <Film className="w-4 h-4 text-gold-400" /> Video Quality
+                              </label>
+                              <div className="grid grid-cols-3 gap-3">
+                                {VIDEO_QUALITY_TIERS.map(tier => {
+                                  const planOrder = ['dreamer', 'storyteller', 'visionary', 'studio'];
+                                  const userPlanIndex = planOrder.indexOf(userPlan.toLowerCase());
+                                  const tierPlanIndex = planOrder.indexOf(tier.minPlan);
+                                  const isLocked = userPlanIndex < tierPlanIndex && userPlan.toLowerCase() !== 'admin';
+                                  return (
+                                    <button
+                                      key={tier.id}
+                                      onClick={() => !isLocked && setCustomQuality(tier.id)}
+                                      className={`p-3 rounded-xl border transition-all text-left relative ${
+                                        customQuality === tier.id
+                                          ? 'border-gold-400/50 bg-gold-400/10'
+                                          : isLocked
+                                            ? 'border-white/5 bg-white/[0.01] opacity-50 cursor-not-allowed'
+                                            : 'border-white/10 bg-white/[0.02] hover:border-white/20'
+                                      }`}
+                                      disabled={isLocked}
+                                    >
+                                      {tier.badge && (
+                                        <span className="absolute top-1.5 right-1.5 text-[10px] font-bold px-1.5 py-0.5 rounded-full bg-purple-500/20 text-purple-400 border border-purple-500/30">
+                                          {tier.badge}
+                                        </span>
+                                      )}
+                                      {isLocked && (
+                                        <Lock className="absolute top-2 right-2 w-3.5 h-3.5 text-platinum-600" />
+                                      )}
+                                      <span className="text-lg">{tier.icon}</span>
+                                      <p className="text-sm font-medium text-white mt-1">{tier.label}</p>
+                                      <p className="text-xs text-platinum-500 mt-0.5">{tier.description}</p>
+                                    </button>
+                                  );
+                                })}
+                              </div>
+                            </div>
+
                             {/* Scene Count */}
                             <div>
                               <label className="flex items-center gap-2 text-sm font-medium text-platinum-300 mb-3">
@@ -782,6 +829,7 @@ export function ProjectContent() {
                                 <span className="px-2 py-1 rounded-lg bg-gold-400/10 text-gold-400 text-xs font-medium">{PACING_OPTIONS.find(p => p.value === customPacing)?.label}</span>
                                 <span className="px-2 py-1 rounded-lg bg-gold-400/10 text-gold-400 text-xs font-medium">{VOICE_OPTIONS.find(v => v.value === customVoice)?.label} voice</span>
                                 <span className="px-2 py-1 rounded-lg bg-gold-400/10 text-gold-400 text-xs font-medium">{activeAesthetic?.displayName || 'Cinematic Default'}</span>
+                                <span className="px-2 py-1 rounded-lg bg-purple-400/10 text-purple-400 text-xs font-medium">{VIDEO_QUALITY_TIERS.find(t => t.id === customQuality)?.label || 'Cinematic'} quality</span>
                               </div>
                               {hasChanges && (
                                 <button onClick={handleSaveCustomization} disabled={saving}
@@ -945,6 +993,7 @@ export function ProjectContent() {
                       <span className="px-3 py-1 rounded-full bg-white/5 text-xs text-platinum-400">{PACING_OPTIONS.find(p => p.value === customPacing)?.icon} {PACING_OPTIONS.find(p => p.value === customPacing)?.label}</span>
                       <span className="px-3 py-1 rounded-full bg-white/5 text-xs text-platinum-400">🎞️ {customSceneCount} scenes</span>
                       <span className="px-3 py-1 rounded-full bg-white/5 text-xs text-platinum-400">🎨 {activeAesthetic?.displayName || 'Cinematic Default'}</span>
+                      <span className="px-3 py-1 rounded-full bg-purple-500/10 text-xs text-purple-400">{VIDEO_QUALITY_TIERS.find(t => t.id === customQuality)?.icon} {VIDEO_QUALITY_TIERS.find(t => t.id === customQuality)?.label || 'Cinematic'}</span>
                     </div>
                     <button
                       onClick={handleGenerate}

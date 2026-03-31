@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
 import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
+import { buildXfadeChain } from '@/lib/video-transitions';
 
 function safeSend(controller: ReadableStreamDefaultController, encoder: TextEncoder, data: Record<string, unknown>) {
   try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`)); } catch { /* closed */ }
@@ -81,11 +82,13 @@ export async function POST(request: Request, { params }: { params: { id: string 
           const duration = 10; // seconds per image for slideshow
           const inputParts: string[] = [];
           const filterParts: string[] = [];
+          const sceneDurations: number[] = [];
 
           // Image inputs (indices 0 to numImages-1)
           for (let i = 0; i < numImages; i++) {
             inputParts.push('-loop 1 -t ' + duration + ' -i {{in_' + (i + 1) + '}}');
-            filterParts.push('[' + i + ':v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fade=t=in:st=0:d=1,fade=t=out:st=' + (duration - 1) + ':d=1[v' + i + ']');
+            filterParts.push('[' + i + ':v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1[v' + i + ']');
+            sceneDurations.push(duration);
           }
 
           // Audio inputs (indices numImages to numImages+numAudio-1)
@@ -93,13 +96,14 @@ export async function POST(request: Request, { params }: { params: { id: string 
             inputParts.push('-i {{in_aud_' + (j + 1) + '}}');
           }
 
-          // Build filter complex
-          const concatVideoInputs = Array.from({ length: numImages }, (_, i) => '[v' + i + ']').join('');
-          let filterComplex = filterParts.join('; ') + '; ' + concatVideoInputs + 'concat=n=' + numImages + ':v=1:a=0[outv]';
+          // Build cinematic crossfade transitions between scenes
+          const xfadeResult = buildXfadeChain(sceneDurations, 0.8);
 
-          // If we have audio, concatenate all audio streams
           let mapParts = '-map "[outv]"';
           let codecParts = '-c:v libx264 -pix_fmt yuv420p -r 24 -preset fast -crf 23';
+          let filterComplex = filterParts.join('; ') + '; ' + xfadeResult.filterChain;
+
+          // If we have audio, concatenate all audio streams
           if (hasAudio) {
             const audioStreams = Array.from({ length: numAudio }, (_, j) => '[' + (numImages + j) + ':a]').join('');
             filterComplex += '; ' + audioStreams + 'concat=n=' + numAudio + ':v=0:a=1[outa]';
