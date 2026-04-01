@@ -244,6 +244,12 @@ export default function AdminSocialPage() {
             </h1>
             <p className="text-sm text-white/50 mt-0.5">Auto-generated posts & daily engagement tasks</p>
           </div>
+          <button
+            onClick={() => router.push('/admin/social/assets')}
+            className="px-4 py-2 rounded-lg bg-white/5 hover:bg-white/10 border border-white/10 text-sm text-platinum-300 hover:text-white transition-all flex items-center gap-2"
+          >
+            <Calendar className="w-4 h-4" /> Content Calendar
+          </button>
         </div>
 
         {/* Tabs */}

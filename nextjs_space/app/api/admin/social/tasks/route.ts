@@ -19,7 +19,17 @@ export async function GET(req: NextRequest) {
 
   const { searchParams } = new URL(req.url);
   const dateStr = searchParams.get('date');
+  const all = searchParams.get('all');
   
+  // If ?all=true, return all tasks (for calendar view)
+  if (all === 'true') {
+    const tasks = await prisma.socialTask.findMany({
+      orderBy: [{ dueDate: 'desc' }, { priority: 'asc' }],
+      take: 500,
+    });
+    return NextResponse.json(tasks);
+  }
+
   // Default: today's tasks
   const targetDate = dateStr ? new Date(dateStr) : new Date();
   const startOfDay = new Date(targetDate);
