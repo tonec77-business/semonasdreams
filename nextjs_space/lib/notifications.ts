@@ -255,3 +255,64 @@ export async function notifyAdminBookUpload(authorName: string, authorEmail: str
     htmlBody,
   });
 }
+
+
+/**
+ * Send daily social media tasks email to admin
+ */
+export async function sendDailySocialEmail(tasks: Array<{ title: string; description: string; category: string; priority: string }>, posts: Array<{ caption: string; postType: string; hashtags?: string }>) {
+  const notifId = process.env.NOTIF_ID_DAILY_SOCIAL_MEDIA_TASKS;
+  if (!notifId) return;
+
+  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+  const priorityEmoji: Record<string, string> = { high: '🔴', medium: '🟡', low: '🟢' };
+  const categoryEmoji: Record<string, string> = { engagement: '💬', posting: '📤', growth: '📈', analytics: '📊' };
+
+  const taskRows = tasks.map(t =>
+    `<tr>
+      <td style="padding:10px 12px;border-bottom:1px solid #222;color:#e0e0e0;font-size:14px;">
+        ${priorityEmoji[t.priority] || '🟡'} ${categoryEmoji[t.category] || '📋'} <strong>${t.title}</strong>
+        <br/><span style="color:#999;font-size:12px;">${t.description}</span>
+      </td>
+    </tr>`
+  ).join('');
+
+  const postCards = posts.slice(0, 3).map(p =>
+    `<div style="background:#1a1a1a;border:1px solid #333;border-radius:8px;padding:16px;margin-bottom:12px;">
+      <div style="color:#d4a574;font-size:11px;text-transform:uppercase;margin-bottom:6px;">📸 ${p.postType} post</div>
+      <p style="color:#e0e0e0;font-size:13px;line-height:1.5;margin:0 0 8px;">${p.caption.slice(0, 300)}${p.caption.length > 300 ? '...' : ''}</p>
+      ${p.hashtags ? `<p style="color:#6b8afd;font-size:11px;margin:0;">${p.hashtags.slice(0, 200)}</p>` : ''}
+    </div>`
+  ).join('');
+
+  const htmlBody = `
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0a0a0a;color:#fff;padding:32px;max-width:600px;margin:0 auto;">
+      <div style="text-align:center;margin-bottom:24px;">
+        <h1 style="color:#d4a574;font-size:22px;margin:0;">📱 Daily Social Media Playbook</h1>
+        <p style="color:#888;font-size:13px;margin:4px 0 0;">${today}</p>
+      </div>
+
+      <h2 style="color:#d4a574;font-size:16px;border-bottom:1px solid #333;padding-bottom:8px;">✅ Today's To-Do List</h2>
+      <table style="width:100%;border-collapse:collapse;margin-bottom:24px;">
+        ${taskRows || '<tr><td style="padding:12px;color:#666;">No tasks today</td></tr>'}
+      </table>
+
+      ${posts.length > 0 ? `
+        <h2 style="color:#d4a574;font-size:16px;border-bottom:1px solid #333;padding-bottom:8px;">📝 Ready-to-Post Content</h2>
+        ${postCards}
+        <p style="color:#888;font-size:12px;text-align:center;">Full posts available in your <a href="https://semonasdreams.com/admin/social" style="color:#d4a574;">Social Media Hub</a></p>
+      ` : ''}
+
+      <div style="margin-top:32px;padding-top:16px;border-top:1px solid #222;text-align:center;">
+        <p style="color:#666;font-size:11px;margin:0;">Semona's Dreams \u2022 Social Media Autopilot</p>
+      </div>
+    </div>
+  `;
+
+  await sendNotificationEmail({
+    notificationId: notifId,
+    recipientEmail: 'aclement@semonasdreams.com',
+    subject: `📱 Your Daily Social Playbook \u2013 ${today}`,
+    htmlBody,
+  });
+}

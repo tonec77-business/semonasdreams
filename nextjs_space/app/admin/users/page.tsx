@@ -578,6 +578,13 @@ export default function AdminUsersPage() {
               </span>
             )}
           </button>
+          <a
+            href="/admin/social"
+            className="px-5 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-all bg-white/5 text-pink-400 border border-white/10 hover:border-pink-500/30 hover:bg-pink-500/10"
+          >
+            <Layers className="w-4 h-4" />
+            Social Hub
+          </a>
         </div>
 
         {/* ═══════════ USERS TAB ═══════════ */}

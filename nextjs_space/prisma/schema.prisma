@@ -10,92 +10,78 @@ datasource db {
 }
 
 model User {
-  id                   String          @id @default(cuid())
-  name                 String?
-  email                String          @unique
-  password             String
-  role                 String          @default("user")
-  stripeCustomerId     String?         @unique
-  stripeSubscriptionId String?
-  subscriptionPlan     String          @default("dreamer")
-  subscriptionStatus   String?
-  billingInterval      String          @default("monthly")
-  credits              Int             @default(0)
-  createdAt            DateTime        @default(now())
-  updatedAt            DateTime        @updatedAt
-  bio                  String?
-  isPublicProfile      Boolean         @default(true)
-  profileImagePath     String?
-  profileImageUrl      String?
-  // Enhanced referral system
-  referralCode         String?         @unique
+  id                    String                @id @default(cuid())
+  name                  String?
+  email                 String                @unique
+  password              String
+  role                  String                @default("user")
+  stripeCustomerId      String?               @unique
+  stripeSubscriptionId  String?
+  subscriptionPlan      String                @default("dreamer")
+  subscriptionStatus    String?
+  credits               Int                   @default(0)
+  createdAt             DateTime              @default(now())
+  updatedAt             DateTime              @updatedAt
+  bio                   String?
+  isPublicProfile       Boolean               @default(true)
+  profileImagePath      String?
+  profileImageUrl       String?
+  referralCode          String?               @unique
+  referralDiscount      Int                   @default(0)
+  referredById          String?
+  ambassadorBadge       String?
+  freeMonthsEarned      Int                   @default(0)
+  freeMonthsUsed        Int                   @default(0)
+  referralBonusApplied  Boolean               @default(false)
   referralCodeExpiresAt DateTime?
-  referralDiscount     Int             @default(0)
-  referredById         String?
-  freeMonthsEarned     Int             @default(0)
-  freeMonthsUsed       Int             @default(0)
-  referralBonusApplied Boolean         @default(false)
-  ambassadorBadge      String?         // 'bronze', 'silver', 'gold'
-  // Cash referral rewards (in cents)
-  cashEarned           Int             @default(0) // Total cash earned from referrals
-  cashPaidOut          Int             @default(0) // Total cash paid out
-  payoutRequested      Boolean         @default(false) // Has pending payout request
-  payoutRequestedAt    DateTime?
-  paypalEmail          String?         // For receiving payouts
-  // VIP Access System (admin-controlled)
-  isVIP                Boolean         @default(false)
-  vipType              String?         // 'limited' | 'forever'
-  vipExpiresAt         DateTime?       // null if forever
-  vipGrantedBy         String?         // admin user ID who granted VIP
-  vipReason            String?         // why they were given VIP status
-  // Author First-Month-Free Trial
-  authorTrialUsed      Boolean         @default(false) // Has used the first-month-free offer
-  authorTrialEndsAt    DateTime?       // When the free trial period ends
-  authorTrialPlan      String?         // The plan granted during trial (e.g. 'storyteller')
-  // Relations
-  books                Book[]
-  friendsReceived      Friendship[]    @relation("FriendReceiver")
-  friendsInitiated     Friendship[]    @relation("FriendInitiator")
-  messagesReceived     Message[]       @relation("MessageReceiver")
-  messagesSent         Message[]       @relation("MessageSender")
-  projects             Project[]
-  receivedContent      SharedContent[] @relation("ContentReceiver")
-  sharedContent        SharedContent[] @relation("ContentSharer")
-  referredBy           User?           @relation("Referrals", fields: [referredById], references: [id])
-  referrals            User[]          @relation("Referrals")
-  // Workspace / Collaboration
-  ownedWorkspaces      Workspace[]     @relation("WorkspaceOwner")
-  workspaceMemberships WorkspaceMember[]
-  createdAssets        WorkspaceAsset[] @relation("AssetCreator")
-  approvedAssets       WorkspaceAsset[] @relation("AssetApprover")
-  assetVersions        AssetVersion[]   @relation("VersionCreator")
-  // Credit & Usage tracking
-  usageRecords         UsageRecord[]
-  creditTransactions   CreditTransaction[]
-  // Branching narratives
-  narrativeBranches    NarrativeBranch[]
-  // Author subscriptions
-  authorSubscriptions  AuthorSubscription[] @relation("Subscriber")
-  subscribers          AuthorSubscription[] @relation("Author")
-  // Saved avatars & referrals
-  savedAvatars         SavedAvatar[]
-  referralsSent        Referral[]           @relation("Referrer")
-  referralsReceived    Referral[]           @relation("Referred")
-  // Site Library - books user has added from public collection
-  libraryBooks         UserLibrary[]
-  // Scene Remix & Challenges
-  sceneRemixes         SceneRemix[]
-  challengeSubmissions ChallengeSubmission[]
-  // Animated Projects
-  animatedProjects     AnimatedProject[]
-  animatedCharacters   AnimatedCharacter[]
-  issueReports         IssueReport[]
-  fullMovies           FullMovie[]
-  addOnPurchases       AddOnPurchase[]
-  // Notification preferences
-  phoneNumber          String?
-  notifyEmail          Boolean         @default(true)
-  notifySms            Boolean         @default(false)
+  isVIP                 Boolean               @default(false)
+  vipExpiresAt          DateTime?
+  vipGrantedBy          String?
+  vipReason             String?
+  vipType               String?
+  cashEarned            Int                   @default(0)
+  cashPaidOut           Int                   @default(0)
+  payoutRequested       Boolean               @default(false)
+  payoutRequestedAt     DateTime?
+  paypalEmail           String?
+  billingInterval       String                @default("monthly")
+  notifyEmail           Boolean               @default(true)
+  notifySms             Boolean               @default(false)
+  phoneNumber           String?
+  authorTrialEndsAt     DateTime?
+  authorTrialPlan       String?
+  authorTrialUsed       Boolean               @default(false)
+  addOnPurchases        AddOnPurchase[]
+  animatedCharacters    AnimatedCharacter[]
+  animatedProjects      AnimatedProject[]
+  assetVersions         AssetVersion[]        @relation("VersionCreator")
+  subscribers           AuthorSubscription[]  @relation("Author")
+  authorSubscriptions   AuthorSubscription[]  @relation("Subscriber")
+  books                 Book[]
+  challengeSubmissions  ChallengeSubmission[]
+  creditTransactions    CreditTransaction[]
+  friendsReceived       Friendship[]          @relation("FriendReceiver")
+  friendsInitiated      Friendship[]          @relation("FriendInitiator")
+  fullMovies            FullMovie[]
+  issueReports          IssueReport[]
+  messagesReceived      Message[]             @relation("MessageReceiver")
+  messagesSent          Message[]             @relation("MessageSender")
+  narrativeBranches     NarrativeBranch[]
+  projects              Project[]
+  referralsReceived     Referral[]            @relation("Referred")
+  referralsSent         Referral[]            @relation("Referrer")
+  savedAvatars          SavedAvatar[]
+  sceneRemixes          SceneRemix[]
+  receivedContent       SharedContent[]       @relation("ContentReceiver")
+  sharedContent         SharedContent[]       @relation("ContentSharer")
+  usageRecords          UsageRecord[]
+  referredBy            User?                 @relation("Referrals", fields: [referredById], references: [id])
+  referrals             User[]                @relation("Referrals")
+  libraryBooks          UserLibrary[]
+  ownedWorkspaces       Workspace[]           @relation("WorkspaceOwner")
+  approvedAssets        WorkspaceAsset[]      @relation("AssetApprover")
+  createdAssets         WorkspaceAsset[]      @relation("AssetCreator")
+  workspaceMemberships  WorkspaceMember[]
 }
 
 model Friendship {
@@ -140,99 +126,88 @@ model SharedContent {
 }
 
 model Book {
-  id                String    @id @default(cuid())
-  title             String
-  author            String    @default("Unknown")
-  fileName          String
-  fileType          String
-  cloudStoragePath  String?
-  isPublic          Boolean   @default(false)
-  extractedText     String?
-  totalChapters     Int       @default(1)
-  chapterData       String?
-  status            String    @default("active")
-  description       String?
-  genre             String?
-  coverImageUrl     String?
-  downloadCount     Int       @default(0)
-  userId            String
-  createdAt         DateTime  @default(now())
-  updatedAt         DateTime  @updatedAt
-  generationPrompt  String?
-  illustrationStyle String?
-  isAIGenerated     Boolean   @default(false)
-  targetAudience    String?
-  masterVideoUrl    String?
+  id                 String        @id @default(cuid())
+  title              String
+  author             String        @default("Unknown")
+  fileName           String
+  fileType           String
+  cloudStoragePath   String?
+  isPublic           Boolean       @default(false)
+  extractedText      String?
+  totalChapters      Int           @default(1)
+  chapterData        String?
+  status             String        @default("active")
+  description        String?
+  genre              String?
+  coverImageUrl      String?
+  downloadCount      Int           @default(0)
+  userId             String
+  createdAt          DateTime      @default(now())
+  updatedAt          DateTime      @updatedAt
+  generationPrompt   String?
+  illustrationStyle  String?
+  isAIGenerated      Boolean       @default(false)
+  targetAudience     String?
   masterThumbnailUrl String?
-  // Author control over user video generation
-  allowUserVideos   Boolean   @default(true)  // false = users can only watch author's version
-  userVideoMessage  String?   // Custom message when user videos are disabled
-  // Aesthetic engine / visual theme
-  aestheticEngine   String?   // 'vintage-noir', 'cyberpunk', 'hand-drawn', etc.
-  customLoraPrompt  String?   // Custom style instructions for image generation
-  // Adaptation Score & Book DNA
-  adaptationScore   Int?      // 1-100 cinematic rating
-  adaptationAnalysis String?  // JSON: {visual, dialogue, pacing, emotional, worldbuilding, overall, summary}
-  bookDna           String?   // JSON: {genres, moods, themes, pacing, visualStyle, era, complexity}
-  // Dream Cast Poster
-  posterUrl         String?   // AI-generated movie poster URL
-  posterPrompt      String?   // The prompt used to generate the poster
-  user              User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  projects          Project[]
-  characters        Character[]
-  workspaces        Workspace[]
-  plotPoints        PlotPoint[]
-  chapterDrops      ChapterDrop[]
-  libraryUsers      UserLibrary[]
-  fullMovies        FullMovie[]
+  masterVideoUrl     String?
+  aestheticEngine    String?
+  allowUserVideos    Boolean       @default(true)
+  customLoraPrompt   String?
+  userVideoMessage   String?
+  adaptationAnalysis String?
+  adaptationScore    Int?
+  bookDna            String?
+  posterPrompt       String?
+  posterUrl          String?
+  user               User          @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chapterDrops       ChapterDrop[]
+  characters         Character[]
+  fullMovies         FullMovie[]
+  plotPoints         PlotPoint[]
+  projects           Project[]
+  libraryUsers       UserLibrary[]
+  workspaces         Workspace[]
 }
 
 model Project {
-  id           String   @id @default(cuid())
-  title        String
-  status       String   @default("draft")
-  chapterIndex Int      @default(0)
-  chapterTitle String   @default("Chapter 1")
-  chapterText  String?
-  voiceStyle   String   @default("dramatic")
-  userId       String
-  bookId       String
-  videoUrl     String?
-  videoPath    String?
-  thumbnailUrl String?
-  errorMessage String?
-  retryCount   Int      @default(0)   // Number of auto-retries attempted
-  createdAt    DateTime @default(now())
-  updatedAt    DateTime @updatedAt
-  // Video quality tier - "cinematic" (paid) or "slideshow" (free)
-  videoQuality String   @default("slideshow")
-  // Customization options
-  sceneCount     Int      @default(6)   // Number of scenes to generate (3-10)
-  pacing         String   @default("balanced") // "slow", "balanced", "fast"
-  aestheticEngine String?  // visual style override (from aesthetic-engines.ts)
-  // Time Capsule - locked projects with reveal date
-  isFeatured   Boolean  @default(false)  // Featured in public showcase
-  isTimeCapsule Boolean  @default(false)
-  revealDate    DateTime?
-  capsuleMessage String? // Message shown when capsule is unlocked
-  book         Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
-  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  scenes       Scene[]
-  voiceConfig  VoiceConfig?
-  // Cost tracking
-  totalCost    Int      @default(0)  // total cost in cents
-  usageRecords UsageRecord[]
-  // Branching narrative link
-  narrativeBranch NarrativeBranch?
-  // Scene Remix & Challenges
-  remixes              SceneRemix[]
+  id                   String                @id @default(cuid())
+  title                String
+  status               String                @default("draft")
+  chapterIndex         Int                   @default(0)
+  chapterTitle         String                @default("Chapter 1")
+  chapterText          String?
+  voiceStyle           String                @default("dramatic")
+  userId               String
+  bookId               String
+  videoUrl             String?
+  videoPath            String?
+  thumbnailUrl         String?
+  errorMessage         String?
+  createdAt            DateTime              @default(now())
+  updatedAt            DateTime              @updatedAt
+  videoQuality         String                @default("slideshow")
+  totalCost            Int                   @default(0)
+  capsuleMessage       String?
+  isTimeCapsule        Boolean               @default(false)
+  revealDate           DateTime?
+  aestheticEngine      String?
+  pacing               String                @default("balanced")
+  sceneCount           Int                   @default(6)
+  isFeatured           Boolean               @default(false)
+  retryCount           Int                   @default(0)
   challengeSubmissions ChallengeSubmission[]
-  // Full Movie chapter link
   fullMovieChapter     FullMovieChapter?
+  narrativeBranch      NarrativeBranch?
+  book                 Book                  @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user                 User                  @relation(fields: [userId], references: [id], onDelete: Cascade)
+  scenes               Scene[]
+  remixes              SceneRemix[]
+  usageRecords         UsageRecord[]
+  voiceConfig          VoiceConfig?
 }
 
 model Scene {
-  id            String   @id @default(cuid())
+  id            String       @id @default(cuid())
   projectId     String
   orderIndex    Int
   title         String
@@ -242,129 +217,112 @@ model Scene {
   imagePath     String?
   audioUrl      String?
   audioPath     String?
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  project       Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  // Character references for consistency
-  characterIds  String[]  @default([])
-  // Scene Remix
+  createdAt     DateTime     @default(now())
+  updatedAt     DateTime     @updatedAt
+  characterIds  String[]     @default([])
+  project       Project      @relation(fields: [projectId], references: [id], onDelete: Cascade)
   remixes       SceneRemix[]
 
   @@unique([projectId, orderIndex])
 }
 
-// Character consistency system - stores locked-in visual traits
 model Character {
-  id              String   @id @default(cuid())
-  bookId          String
-  name            String
-  // Visual traits (locked in)
-  faceDescription String?   // "oval face, green eyes, sharp jawline, light freckles"
-  hairDescription String?   // "wavy auburn hair, shoulder-length"
-  bodyType        String?   // "tall and slender", "athletic build", "petite"
-  height          String?   // "tall (6'2\")", "average", "short"
-  age             String?   // "mid-30s", "elderly", "teenage"
-  skinTone        String?   // "fair with olive undertones", "dark brown"
-  // Clothing/style
-  defaultOutfit   String?   // "Victorian dress with lace collar"
-  styleNotes      String?   // "always wears a silver locket"
-  // Reference image (optional - user can upload photo of who they want)
-  referenceImageUrl   String?   // User-uploaded reference photo
-  referenceImagePath  String?   // S3 path for reference image
-  isUserFaceCast      Boolean  @default(false)  // true = user uploaded "I want THIS person as character"
-  faceCastDescription String?   // AI-analyzed description of the uploaded face
-  // AI-generated consistent base image
-  baseImageUrl    String?
-  // Composite prompt for image generation
-  visualPrompt    String?   // Auto-generated from all traits
-  isLocked        Boolean  @default(false)  // Once locked, traits are fixed
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  book            Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  id                  String   @id @default(cuid())
+  bookId              String
+  name                String
+  faceDescription     String?
+  hairDescription     String?
+  bodyType            String?
+  height              String?
+  age                 String?
+  skinTone            String?
+  defaultOutfit       String?
+  styleNotes          String?
+  referenceImageUrl   String?
+  baseImageUrl        String?
+  visualPrompt        String?
+  isLocked            Boolean  @default(false)
+  createdAt           DateTime @default(now())
+  updatedAt           DateTime @updatedAt
+  faceCastDescription String?
+  isUserFaceCast      Boolean  @default(false)
+  referenceImagePath  String?
+  book                Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
 
   @@unique([bookId, name])
   @@index([bookId])
 }
 
-// Voice configuration for multi-language support
 model VoiceConfig {
-  id          String   @id @default(cuid())
-  projectId   String   @unique
-  voiceName   String   // msedge-tts voice name e.g. "en-US-GuyNeural"
-  language    String   // e.g. "en-US", "fr-FR", "ja-JP"
-  style       String?  // e.g. "cheerful", "sad", "angry" (if supported)
-  pitch       String?  // "+10Hz", "-5Hz"
-  rate        String?  // "+20%", "-10%"
-  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  id        String  @id @default(cuid())
+  projectId String  @unique
+  voiceName String
+  language  String
+  style     String?
+  pitch     String?
+  rate      String?
+  project   Project @relation(fields: [projectId], references: [id], onDelete: Cascade)
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// COLLABORATIVE WORKSPACE SYSTEM
-// ═══════════════════════════════════════════════════════════════════════════
-
-// Main workspace for collaborative book projects
 model Workspace {
-  id              String             @id @default(cuid())
-  name            String
-  description     String?
-  bookId          String
-  ownerId         String
-  status          String             @default("active")  // active, archived, completed
-  inviteCode      String?            @unique             // For inviting collaborators
-  createdAt       DateTime           @default(now())
-  updatedAt       DateTime           @updatedAt
-  book            Book               @relation(fields: [bookId], references: [id], onDelete: Cascade)
-  owner           User               @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
-  members         WorkspaceMember[]
-  assets          WorkspaceAsset[]
-  versions        AssetVersion[]
-  
+  id          String            @id @default(cuid())
+  name        String
+  description String?
+  bookId      String
+  ownerId     String
+  status      String            @default("active")
+  inviteCode  String?           @unique
+  createdAt   DateTime          @default(now())
+  updatedAt   DateTime          @updatedAt
+  versions    AssetVersion[]
+  book        Book              @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  owner       User              @relation("WorkspaceOwner", fields: [ownerId], references: [id], onDelete: Cascade)
+  assets      WorkspaceAsset[]
+  members     WorkspaceMember[]
+
   @@index([bookId])
   @@index([ownerId])
 }
 
-// Workspace membership with roles
 model WorkspaceMember {
-  id            String    @id @default(cuid())
-  workspaceId   String
-  userId        String
-  role          String    // 'set_design' | 'casting' | 'score' | 'director' | 'viewer'
-  permissions   String[]  @default([])  // ['edit_backgrounds', 'edit_characters', 'edit_audio', 'approve_changes']
-  joinedAt      DateTime  @default(now())
-  lastActiveAt  DateTime  @default(now())
-  workspace     Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+  id           String    @id @default(cuid())
+  workspaceId  String
+  userId       String
+  role         String
+  permissions  String[]  @default([])
+  joinedAt     DateTime  @default(now())
+  lastActiveAt DateTime  @default(now())
+  user         User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  workspace    Workspace @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
   @@unique([workspaceId, userId])
   @@index([userId])
 }
 
-// Shared assets within a workspace (backgrounds, character models, audio files)
 model WorkspaceAsset {
-  id            String         @id @default(cuid())
-  workspaceId   String
-  type          String         // 'background' | 'character' | 'audio' | 'music' | 'effect'
-  name          String
-  description   String?
-  fileUrl       String?
-  cloudPath     String?
-  metadata      String?        // JSON: dimensions, duration, color palette, etc.
-  status        String         @default("draft")  // draft, pending_review, approved, rejected
-  createdById   String
-  approvedById  String?
-  currentVersion Int           @default(1)
-  createdAt     DateTime       @default(now())
-  updatedAt     DateTime       @updatedAt
-  workspace     Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
-  createdBy     User           @relation("AssetCreator", fields: [createdById], references: [id])
-  approvedBy    User?          @relation("AssetApprover", fields: [approvedById], references: [id])
-  versions      AssetVersion[]
-  
+  id             String         @id @default(cuid())
+  workspaceId    String
+  type           String
+  name           String
+  description    String?
+  fileUrl        String?
+  cloudPath      String?
+  metadata       String?
+  status         String         @default("draft")
+  createdById    String
+  approvedById   String?
+  currentVersion Int            @default(1)
+  createdAt      DateTime       @default(now())
+  updatedAt      DateTime       @updatedAt
+  versions       AssetVersion[]
+  approvedBy     User?          @relation("AssetApprover", fields: [approvedById], references: [id])
+  createdBy      User           @relation("AssetCreator", fields: [createdById], references: [id])
+  workspace      Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
   @@index([workspaceId, type])
   @@index([createdById])
 }
 
-// Version control for assets
 model AssetVersion {
   id          String         @id @default(cuid())
   assetId     String
@@ -376,31 +334,24 @@ model AssetVersion {
   createdById String
   createdAt   DateTime       @default(now())
   asset       WorkspaceAsset @relation(fields: [assetId], references: [id], onDelete: Cascade)
-  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
   createdBy   User           @relation("VersionCreator", fields: [createdById], references: [id])
-  
+  workspace   Workspace      @relation(fields: [workspaceId], references: [id], onDelete: Cascade)
+
   @@unique([assetId, version])
   @@index([workspaceId])
 }
 
-// ═══════════════════════════════════════════════════════════════════════════
-// AESTHETIC ENGINES / VISUAL THEMES
-// ═══════════════════════════════════════════════════════════════════════════
-
 model AestheticEngine {
   id              String   @id @default(cuid())
-  name            String   @unique  // 'vintage-noir', 'cyberpunk', 'hand-drawn-sketch'
-  displayName     String             // "Vintage Noir", "Cyberpunk", "Hand-Drawn Sketch"
+  name            String   @unique
+  displayName     String
   description     String?
-  category        String   @default("standard")  // standard, premium, custom
-  // Style prompts that get injected into image generation
-  stylePrompt     String             // Core style instruction for AI
-  negativePrompt  String?            // What to avoid in generation
-  colorPalette    String?            // JSON: primary/secondary/accent colors
-  // Visual examples
+  category        String   @default("standard")
+  stylePrompt     String
+  negativePrompt  String?
+  colorPalette    String?
   previewImageUrl String?
-  sampleImages    String[]  @default([])
-  // Availability
+  sampleImages    String[] @default([])
   isActive        Boolean  @default(true)
   isPremium       Boolean  @default(false)
   createdAt       DateTime @default(now())
@@ -442,337 +393,241 @@ model CommunityChapter {
   @@unique([communityBookId, chapterNumber])
 }
 
-// ==========================================
-// CREDIT & USAGE TRACKING SYSTEM
-// ==========================================
-
-// Tracks individual API operations and their costs
 model UsageRecord {
   id            String   @id @default(cuid())
   userId        String
   projectId     String?
-  
-  // Operation details
-  operationType String   // 'scene_analysis', 'image_generation', 'tts', 'video_assembly'
-  model         String?  // 'gpt-4.1-mini', 'gpt-5.1', etc.
-  
-  // Token/unit tracking
+  operationType String
+  model         String?
   inputTokens   Int      @default(0)
   outputTokens  Int      @default(0)
   imageCount    Int      @default(0)
-  audioDuration Float    @default(0)  // seconds
-  
-  // Cost calculation (in cents for precision)
-  estimatedCost Int      @default(0)  // cost in cents (e.g., 50 = $0.50)
-  
-  // Metadata
-  metadata      String?  // JSON for additional details
-  status        String   @default("completed")  // 'pending', 'completed', 'failed'
+  audioDuration Float    @default(0)
+  estimatedCost Int      @default(0)
+  metadata      String?
+  status        String   @default("completed")
   errorMessage  String?
-  
   createdAt     DateTime @default(now())
-  
+  project       Project? @relation(fields: [projectId], references: [id])
   user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  project       Project? @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  
+
   @@index([userId, createdAt])
   @@index([projectId])
   @@index([operationType])
 }
 
-// Tracks credit transactions (purchases, usage, bonuses)
 model CreditTransaction {
-  id            String   @id @default(cuid())
-  userId        String
-  
-  // Transaction details
-  type          String   // 'purchase', 'usage', 'bonus', 'refund', 'subscription'
-  amount        Int      // positive for credits added, negative for credits used
-  balanceAfter  Int      // credit balance after this transaction
-  
-  // Reference to what caused this transaction
-  referenceType String?  // 'project', 'subscription', 'referral', 'promo'
-  referenceId   String?  // ID of the related entity
-  
-  // Payment details (for purchases)
+  id              String   @id @default(cuid())
+  userId          String
+  type            String
+  amount          Int
+  balanceAfter    Int
+  referenceType   String?
+  referenceId     String?
   stripePaymentId String?
-  pricePaid       Int?    // in cents
-  
-  description   String?
-  
-  createdAt     DateTime @default(now())
-  
-  user          User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+  pricePaid       Int?
+  description     String?
+  createdAt       DateTime @default(now())
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId, createdAt])
   @@index([type])
 }
 
-// Pricing configuration for different operations
 model PricingTier {
-  id            String   @id @default(cuid())
-  name          String   @unique  // 'scene_analysis', 'image_hd', 'video_cinematic'
-  displayName   String
-  description   String?
-  
-  // Cost per unit (in credits)
-  creditsPerUnit Int     @default(1)
-  
-  // Actual cost to platform (in cents) - for margin tracking
-  costPerUnit   Int      @default(0)
-  
-  // Category for grouping
-  category      String   @default("generation")  // 'generation', 'storage', 'premium'
-  
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
+  id             String   @id @default(cuid())
+  name           String   @unique
+  displayName    String
+  description    String?
+  creditsPerUnit Int      @default(1)
+  costPerUnit    Int      @default(0)
+  category       String   @default("generation")
+  isActive       Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
 }
 
-// ==========================================
-// BRANCHING NARRATIVE SYSTEM ("What If")
-// ==========================================
-
-// Key plot points identified in a book chapter where story can diverge
 model PlotPoint {
-  id            String   @id @default(cuid())
-  bookId        String
-  chapterIndex  Int
-  
-  // Position and context
-  orderIndex    Int      // Order within chapter
-  title         String   // "The Hero's Decision"
-  description   String   // Brief description of the moment
-  originalText  String   // The actual text passage
-  
-  // Decision context
-  decisionType  String   // 'choice', 'conflict', 'revelation', 'turning_point'
-  stakesLevel   String   @default("medium") // 'low', 'medium', 'high', 'critical'
-  
-  // AI-generated alternatives
-  alternatives  String[] @default([]) // JSON array of alternative paths
-  
-  isActive      Boolean  @default(true)
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  
-  book          Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
-  branches      NarrativeBranch[]
-  
+  id           String            @id @default(cuid())
+  bookId       String
+  chapterIndex Int
+  orderIndex   Int
+  title        String
+  description  String
+  originalText String
+  decisionType String
+  stakesLevel  String            @default("medium")
+  alternatives String[]          @default([])
+  isActive     Boolean           @default(true)
+  createdAt    DateTime          @default(now())
+  updatedAt    DateTime          @updatedAt
+  branches     NarrativeBranch[]
+  book         Book              @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
   @@unique([bookId, chapterIndex, orderIndex])
   @@index([bookId, chapterIndex])
 }
 
-// A specific "What If" branch from a plot point
 model NarrativeBranch {
-  id            String   @id @default(cuid())
+  id            String    @id @default(cuid())
   plotPointId   String
   userId        String
-  
-  // Branch definition
-  title         String   // "What if the hero chose to flee?"
-  premise       String   // The alternative scenario description
-  
-  // Rewritten content
-  rewrittenText String?  // LLM-generated alternative narrative
-  scenes        String?  // JSON array of scene data for this branch
-  
-  // Branch metadata
-  status        String   @default("draft") // 'draft', 'generating', 'ready', 'video_ready'
-  
-  // Video generation (uses existing pipeline)
-  projectId     String?  @unique // Links to generated video project
+  title         String
+  premise       String
+  rewrittenText String?
+  scenes        String?
+  status        String    @default("draft")
+  projectId     String?   @unique
   videoUrl      String?
   thumbnailUrl  String?
-  
-  // Ratings and engagement
-  likes         Int      @default(0)
-  views         Int      @default(0)
-  
-  createdAt     DateTime @default(now())
-  updatedAt     DateTime @updatedAt
-  
+  likes         Int       @default(0)
+  views         Int       @default(0)
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
   plotPoint     PlotPoint @relation(fields: [plotPointId], references: [id], onDelete: Cascade)
+  project       Project?  @relation(fields: [projectId], references: [id])
   user          User      @relation(fields: [userId], references: [id], onDelete: Cascade)
-  project       Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  
+
   @@index([plotPointId])
   @@index([userId])
 }
 
-// ==========================================
-// CHAPTER DROPS SYSTEM
-// ==========================================
-
-// Authors can schedule periodic chapter releases for subscribers
 model ChapterDrop {
-  id              String   @id @default(cuid())
-  bookId          String
-  chapterIndex    Int      // Which chapter this drop corresponds to
-  title           String
-  description     String?  // Teaser/announcement text
-  
-  // Scheduling
-  scheduledAt     DateTime // When this chapter becomes available
-  publishedAt     DateTime? // When it actually was published (null if not yet)
-  status          String   @default("scheduled") // 'scheduled', 'published', 'cancelled'
-  
-  // Content
-  previewText     String?  // Short teaser text visible before drop
-  exclusiveHours  Int      @default(0) // Hours subscriber-only before public release
-  
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  
-  book            Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
-  
+  id             String    @id @default(cuid())
+  bookId         String
+  chapterIndex   Int
+  title          String
+  description    String?
+  scheduledAt    DateTime
+  publishedAt    DateTime?
+  status         String    @default("scheduled")
+  previewText    String?
+  exclusiveHours Int       @default(0)
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  book           Book      @relation(fields: [bookId], references: [id], onDelete: Cascade)
+
   @@unique([bookId, chapterIndex])
   @@index([bookId, status])
   @@index([scheduledAt])
 }
 
-// ==========================================
-// AUTHOR SUBSCRIPTION SYSTEM
-// ==========================================
-
-// Users can subscribe to authors to get notified of new book uploads
 model AuthorSubscription {
-  id            String   @id @default(cuid())
-  subscriberId  String   // The user who is subscribing
-  authorId      String   // The author being subscribed to (user with role 'author' or who has books)
-  
-  // Notification preferences
-  notifyOnNewBook     Boolean  @default(true)
-  notifyOnNewVideo    Boolean  @default(true)
-  notifyOnUpdate      Boolean  @default(false)
-  
-  createdAt     DateTime @default(now())
-  
-  subscriber    User     @relation("Subscriber", fields: [subscriberId], references: [id], onDelete: Cascade)
-  author        User     @relation("Author", fields: [authorId], references: [id], onDelete: Cascade)
-  
+  id               String   @id @default(cuid())
+  subscriberId     String
+  authorId         String
+  notifyOnNewBook  Boolean  @default(true)
+  notifyOnNewVideo Boolean  @default(true)
+  notifyOnUpdate   Boolean  @default(false)
+  createdAt        DateTime @default(now())
+  author           User     @relation("Author", fields: [authorId], references: [id], onDelete: Cascade)
+  subscriber       User     @relation("Subscriber", fields: [subscriberId], references: [id], onDelete: Cascade)
+
   @@unique([subscriberId, authorId])
   @@index([authorId])
   @@index([subscriberId])
 }
 
-// Saved character avatars for reuse across projects
 model SavedAvatar {
-  id                String   @id @default(cuid())
-  userId            String
-  name              String   // Friendly name e.g. "My Hero Look" or actor name
-  imageUrl          String   // The face-cast / reference image URL
-  imagePath         String?  // S3 cloud storage path
-  faceDescription   String?  // AI-analyzed face description
-  hairDescription   String?  // Hair details
-  bodyType          String?
-  age               String?
-  skinTone          String?
-  notes             String?  // User notes about this avatar
-  usageCount        Int      @default(0)
-  createdAt         DateTime @default(now())
-  updatedAt         DateTime @updatedAt
-  
-  user              User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+  id              String   @id @default(cuid())
+  userId          String
+  name            String
+  imageUrl        String
+  imagePath       String?
+  faceDescription String?
+  hairDescription String?
+  bodyType        String?
+  age             String?
+  skinTone        String?
+  notes           String?
+  usageCount      Int      @default(0)
+  createdAt       DateTime @default(now())
+  updatedAt       DateTime @updatedAt
+  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId])
 }
 
-// ==========================================
-// USER LIBRARY (site library add-to-profile)
-// ==========================================
-
 model UserLibrary {
-  id        String   @id @default(cuid())
-  userId    String
-  bookId    String
-  addedAt   DateTime @default(now())
-  
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  book      Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
-  
+  id      String   @id @default(cuid())
+  userId  String
+  bookId  String
+  addedAt DateTime @default(now())
+  book    Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user    User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@unique([userId, bookId])
   @@index([userId])
   @@index([bookId])
 }
 
-// ==========================================
-// FRIENDS & FAMILY INVITE SYSTEM
-// ==========================================
-
 model FamilyInvite {
   id              String    @id @default(cuid())
-  email           String    @default("")  // Invitee email (optional if sending via text)
-  phone           String?   // Invitee phone number (for text invites)
-  tier            String    // 'storyteller', 'visionary', 'studio', 'vip_limited', 'vip_forever'
-  discountPercent Int       @default(0)  // 0 = free, 50 = 50% off, etc.
-  message         String?   // Personal message from admin
-  code            String    @unique  // Unique invite code
-  status          String    @default("pending") // 'pending', 'redeemed', 'expired', 'revoked'
-  deliveryMethod  String    @default("email") // 'email', 'text', 'both'
+  email           String    @default("")
+  tier            String
+  discountPercent Int       @default(0)
+  message         String?
+  code            String    @unique
+  status          String    @default("pending")
   redeemedAt      DateTime?
-  redeemedById    String?   // User who redeemed
-  expiresAt       DateTime? // Optional expiration
+  redeemedById    String?
+  expiresAt       DateTime?
   createdAt       DateTime  @default(now())
-  sentById        String    // Admin who sent the invite
+  sentById        String
+  deliveryMethod  String    @default("email")
+  phone           String?
 
   @@index([email])
   @@index([code])
   @@index([status])
 }
 
-// Referral system for paid rewards
-// Scene Remix - alternate versions of a scene with swapped characters/locations
 model SceneRemix {
-  id              String   @id @default(cuid())
-  sceneId         String
-  projectId       String
-  userId          String
-  remixPrompt     String   // User's description of what to change
-  imageUrl        String?
-  imagePath       String?
-  status          String   @default("pending") // pending, generating, completed, failed
-  createdAt       DateTime @default(now())
-
-  scene           Scene    @relation(fields: [sceneId], references: [id], onDelete: Cascade)
-  project         Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id          String   @id @default(cuid())
+  sceneId     String
+  projectId   String
+  userId      String
+  remixPrompt String
+  imageUrl    String?
+  imagePath   String?
+  status      String   @default("pending")
+  createdAt   DateTime @default(now())
+  project     Project  @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  scene       Scene    @relation(fields: [sceneId], references: [id], onDelete: Cascade)
+  user        User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([sceneId])
   @@index([userId])
 }
 
-// Author Challenges - weekly cinematic adaptation prompts
 model AuthorChallenge {
-  id              String   @id @default(cuid())
-  title           String
-  description     String   // The challenge prompt
-  bookGenre       String?  // Optional genre focus
-  difficulty      String   @default("intermediate") // beginner, intermediate, advanced
-  startsAt        DateTime
-  endsAt          DateTime
-  isActive        Boolean  @default(true)
-  bannerImageUrl  String?
-  createdAt       DateTime @default(now())
-
-  submissions     ChallengeSubmission[]
+  id             String                @id @default(cuid())
+  title          String
+  description    String
+  bookGenre      String?
+  difficulty     String                @default("intermediate")
+  startsAt       DateTime
+  endsAt         DateTime
+  isActive       Boolean               @default(true)
+  bannerImageUrl String?
+  createdAt      DateTime              @default(now())
+  submissions    ChallengeSubmission[]
 
   @@index([isActive])
   @@index([startsAt])
 }
 
 model ChallengeSubmission {
-  id              String   @id @default(cuid())
-  challengeId     String
-  userId          String
-  projectId       String?  // Link to the project they created
-  comment         String?  // Optional creator's note
-  likes           Int      @default(0)
-  createdAt       DateTime @default(now())
-
-  challenge       AuthorChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
-  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
-  project         Project?        @relation(fields: [projectId], references: [id], onDelete: SetNull)
+  id          String          @id @default(cuid())
+  challengeId String
+  userId      String
+  projectId   String?
+  comment     String?
+  likes       Int             @default(0)
+  createdAt   DateTime        @default(now())
+  challenge   AuthorChallenge @relation(fields: [challengeId], references: [id], onDelete: Cascade)
+  project     Project?        @relation(fields: [projectId], references: [id])
+  user        User            @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@unique([challengeId, userId])
   @@index([challengeId])
@@ -780,215 +635,203 @@ model ChallengeSubmission {
 }
 
 model Referral {
-  id              String    @id @default(cuid())
-  referrerId      String    // User who referred
-  referredId      String?   // User who signed up (null until they sign up)
-  referredEmail   String    // Email of person referred
-  code            String    @unique // Unique referral code
-  status          String    @default("pending") // pending, signed_up, qualified, paid
-  rewardAmount    Int       @default(0) // Reward in cents
-  rewardPaidAt    DateTime?
-  stripePayoutId  String?
-  createdAt       DateTime  @default(now())
-  updatedAt       DateTime  @updatedAt
-  
-  referrer        User      @relation("Referrer", fields: [referrerId], references: [id], onDelete: Cascade)
-  referred        User?     @relation("Referred", fields: [referredId], references: [id], onDelete: SetNull)
-  
+  id             String    @id @default(cuid())
+  referrerId     String
+  referredId     String?
+  referredEmail  String
+  code           String    @unique
+  status         String    @default("pending")
+  rewardAmount   Int       @default(0)
+  rewardPaidAt   DateTime?
+  stripePayoutId String?
+  createdAt      DateTime  @default(now())
+  updatedAt      DateTime  @updatedAt
+  referred       User?     @relation("Referred", fields: [referredId], references: [id])
+  referrer       User      @relation("Referrer", fields: [referrerId], references: [id], onDelete: Cascade)
+
   @@index([referrerId])
   @@index([referredId])
   @@index([code])
   @@index([referredEmail])
 }
 
-// ==========================================
-// ANIMATED PROJECT SYSTEM ("Book to Animated")
-// ==========================================
-
 model AnimatedProject {
-  id              String   @id @default(cuid())
-  userId          String
-  title           String
-  genre           String   // fantasy, sci-fi, romance, mystery, horror, comedy, adventure, drama
-  status          String   @default("draft") // draft, generating, completed
-  mode            String   @default("custom") // custom | quick
-
-  // Story details
-  plotSummary     String?  // User-written or AI-generated plot
-  setting         String?  // World/location description
-  timePeriod      String?  // "Medieval", "Modern day", "Futuristic 2200", etc.
-  mood            String?  // "dark", "whimsical", "epic", "cozy"
-  targetAudience  String?  // "children", "young-adult", "adult"
-
-  // Visual style
-  artStyle        String   @default("anime") // anime, pixar, watercolor, comic, ghibli, dark-fantasy
-  colorPalette    String?  // "warm", "cool", "pastel", "vibrant", "muted"
-
-  // AI-generated outputs
-  coverImageUrl   String?
-  storyText       String?  // Full generated story text
-  sceneData       String?  // JSON array of scenes [{title, description, imageUrl, narration}]
-  videoUrl        String?
-  thumbnailUrl    String?
-
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  characters      AnimatedCharacter[]
+  id             String              @id @default(cuid())
+  userId         String
+  title          String
+  genre          String
+  status         String              @default("draft")
+  mode           String              @default("custom")
+  plotSummary    String?
+  setting        String?
+  timePeriod     String?
+  mood           String?
+  targetAudience String?
+  artStyle       String              @default("anime")
+  colorPalette   String?
+  coverImageUrl  String?
+  storyText      String?
+  sceneData      String?
+  videoUrl       String?
+  thumbnailUrl   String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+  characters     AnimatedCharacter[]
+  user           User                @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([status])
 }
 
 model AnimatedCharacter {
-  id              String   @id @default(cuid())
-  projectId       String
-  userId          String
-  name            String
-  role            String   @default("main") // main, supporting, antagonist, narrator
-
-  // Visual description
-  appearance      String?  // "tall elf with silver hair and violet eyes"
-  outfit          String?  // "flowing blue robes with gold trim"
-  age             String?  // "young adult", "elderly", "child"
-  personality     String?  // "brave and impulsive", "wise and calm"
-  backstory       String?  // Short character background
-
-  // AI-generated
-  portraitUrl     String?  // AI-generated character portrait
-  visualPrompt    String?  // Composite prompt for consistent generation
-
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  project         AnimatedProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
-  user            User            @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id           String          @id @default(cuid())
+  projectId    String
+  userId       String
+  name         String
+  role         String          @default("main")
+  appearance   String?
+  outfit       String?
+  age          String?
+  personality  String?
+  backstory    String?
+  portraitUrl  String?
+  visualPrompt String?
+  createdAt    DateTime        @default(now())
+  updatedAt    DateTime        @updatedAt
+  project      AnimatedProject @relation(fields: [projectId], references: [id], onDelete: Cascade)
+  user         User            @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([projectId])
   @@index([userId])
 }
 
 model IssueReport {
-  id              String   @id @default(cuid())
-  userId          String
-  category        String   @default("bug") // bug, feature, content, account, other
-  subject         String
-  description     String
-  pageUrl         String?
-  screenshotPath  String?  // S3 cloud_storage_path for optional screenshot
-  browserInfo     String?  // user agent, screen size, etc.
-  status          String   @default("open") // open, in-progress, resolved, closed
-  adminNotes      String?
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  id             String   @id @default(cuid())
+  userId         String
+  category       String   @default("bug")
+  subject        String
+  description    String
+  pageUrl        String?
+  status         String   @default("open")
+  adminNotes     String?
+  createdAt      DateTime @default(now())
+  updatedAt      DateTime @updatedAt
+  browserInfo    String?
+  screenshotPath String?
+  user           User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 
   @@index([userId])
   @@index([status])
 }
 
-// Tracks one-time add-on purchases (book trailers, commercial licenses, premium voices)
 model AddOnPurchase {
-  id              String   @id @default(cuid())
+  id              String    @id @default(cuid())
   userId          String
-  addonType       String   // 'ai_book_trailer', 'commercial_license', 'premium_voice_pack'
-  
-  // What was purchased for
-  bookId          String?  // for book-scoped add-ons (trailer)
-  projectId       String?  // for project-scoped add-ons (license, voice pack)
-  
-  // Payment tracking
+  addonType       String
+  bookId          String?
+  projectId       String?
   stripeSessionId String?
-  status          String   @default("active") // 'pending', 'active', 'refunded'
-  
-  // Delivery
+  status          String    @default("active")
   deliveredAt     DateTime?
-  deliveryData    String?  // JSON: trailer URL, license certificate URL, etc.
-  
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  
+  deliveryData    String?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  user            User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+
   @@index([userId, addonType])
   @@index([bookId])
   @@index([projectId])
 }
 
-// ==========================================
-// WAITLIST (Early Access)
-// ==========================================
-
 model Waitlist {
   id        String   @id @default(cuid())
   email     String   @unique
   name      String?
-  interest  String   @default("author") // author, aspiring-author, publisher, reader, other
+  interest  String   @default("author")
   createdAt DateTime @default(now())
 
   @@index([createdAt])
 }
 
-
-// ==========================================
-// FULL MOVIE MODE (Studio-tier exclusive)
-// ==========================================
-
 model FullMovie {
-  id              String   @id @default(cuid())
-  title           String
-  bookId          String
-  userId          String
-  status          String   @default("draft") // draft, queued, generating, assembling, completed, failed
-  // Chapter selection (stored as JSON array of chapter indices)
-  chapterIndices  String   @default("[]") // JSON array: [0, 1, 2, ...] 
-  totalChapters   Int      @default(0)
-  completedChapters Int    @default(0)
-  // Settings
-  voiceStyle      String   @default("dramatic")
-  pacing          String   @default("balanced")
-  sceneCount      Int      @default(6) // Scenes per chapter
-  aestheticEngine String?
-  // Output
-  videoUrl        String?
-  thumbnailUrl    String?
-  totalDuration   Int?     // Total movie duration in seconds
-  // Error tracking
-  errorMessage    String?
-  currentStep     String?  // e.g. "Generating chapter 3 of 8..."
-  progress        Int      @default(0) // 0-100
-  
-  createdAt       DateTime @default(now())
-  updatedAt       DateTime @updatedAt
-  
-  book            Book     @relation(fields: [bookId], references: [id], onDelete: Cascade)
-  user            User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  // Link to the individual chapter projects created during generation
-  chapterProjects FullMovieChapter[]
-  
+  id                String             @id @default(cuid())
+  title             String
+  bookId            String
+  userId            String
+  status            String             @default("draft")
+  chapterIndices    String             @default("[]")
+  totalChapters     Int                @default(0)
+  completedChapters Int                @default(0)
+  voiceStyle        String             @default("dramatic")
+  pacing            String             @default("balanced")
+  sceneCount        Int                @default(6)
+  aestheticEngine   String?
+  videoUrl          String?
+  thumbnailUrl      String?
+  totalDuration     Int?
+  errorMessage      String?
+  currentStep       String?
+  progress          Int                @default(0)
+  createdAt         DateTime           @default(now())
+  updatedAt         DateTime           @updatedAt
+  book              Book               @relation(fields: [bookId], references: [id], onDelete: Cascade)
+  user              User               @relation(fields: [userId], references: [id], onDelete: Cascade)
+  chapterProjects   FullMovieChapter[]
+
   @@index([userId])
   @@index([bookId])
   @@index([status])
 }
 
 model FullMovieChapter {
-  id              String   @id @default(cuid())
-  fullMovieId     String
-  projectId       String?  @unique // Links to the Project created for this chapter
-  chapterIndex    Int
-  chapterTitle    String
-  status          String   @default("pending") // pending, generating, completed, failed
-  videoUrl        String?
-  orderIndex      Int      @default(0)
-  errorMessage    String?
-  
-  createdAt       DateTime @default(now())
-  
-  fullMovie       FullMovie @relation(fields: [fullMovieId], references: [id], onDelete: Cascade)
-  project         Project?  @relation(fields: [projectId], references: [id], onDelete: SetNull)
-  
+  id           String    @id @default(cuid())
+  fullMovieId  String
+  projectId    String?   @unique
+  chapterIndex Int
+  chapterTitle String
+  status       String    @default("pending")
+  videoUrl     String?
+  orderIndex   Int       @default(0)
+  errorMessage String?
+  createdAt    DateTime  @default(now())
+  fullMovie    FullMovie @relation(fields: [fullMovieId], references: [id], onDelete: Cascade)
+  project      Project?  @relation(fields: [projectId], references: [id])
+
   @@unique([fullMovieId, chapterIndex])
   @@index([fullMovieId])
+}
+
+model SocialPost {
+  id           String    @id @default(cuid())
+  platform     String    @default("instagram")
+  postType     String    @default("feed")
+  caption      String
+  hashtags     String?
+  imagePrompt  String?
+  imageUrl     String?
+  status       String    @default("draft")
+  scheduledFor DateTime?
+  postedAt     DateTime?
+  notes        String?
+  createdAt    DateTime  @default(now())
+  updatedAt    DateTime  @updatedAt
+
+  @@index([status])
+  @@index([scheduledFor])
+}
+
+model SocialTask {
+  id          String    @id @default(cuid())
+  title       String
+  description String
+  category    String    @default("engagement")
+  priority    String    @default("medium")
+  isCompleted Boolean   @default(false)
+  dueDate     DateTime  @default(now())
+  completedAt DateTime?
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([dueDate])
+  @@index([isCompleted])
 }
