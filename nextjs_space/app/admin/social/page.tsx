@@ -62,6 +62,13 @@ const POST_TYPE_ICONS: Record<string, React.ReactNode> = {
   story: <Clock className="w-4 h-4" />,
 };
 
+const POST_TYPE_COLORS: Record<string, string> = {
+  feed: 'text-white/50 bg-white/5',
+  reel: 'text-purple-400 bg-purple-500/15 border border-purple-500/30',
+  carousel: 'text-blue-400 bg-blue-500/15',
+  story: 'text-amber-400 bg-amber-500/15',
+};
+
 const STATUS_COLORS: Record<string, string> = {
   draft: 'text-white/60 bg-white/10',
   scheduled: 'text-blue-400 bg-blue-500/15',
@@ -412,9 +419,9 @@ export default function AdminSocialPage() {
                           <Instagram className="w-4 h-4 text-pink-400" />
                           <span className="text-xs text-white/40">{post.platform}</span>
                         </div>
-                        <span className="flex items-center gap-1 text-xs text-white/50 bg-white/5 px-2 py-0.5 rounded-full">
+                        <span className={`flex items-center gap-1 text-xs px-2 py-0.5 rounded-full font-medium ${POST_TYPE_COLORS[post.postType] || 'text-white/50 bg-white/5'}`}>
                           {POST_TYPE_ICONS[post.postType] || <Image className="w-3 h-3" />}
-                          {post.postType}
+                          {post.postType === 'reel' ? '🎬 Reel' : post.postType}
                         </span>
                         <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_COLORS[post.status] || STATUS_COLORS.draft}`}>
                           {post.status}
