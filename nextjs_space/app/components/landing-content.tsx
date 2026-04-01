@@ -481,7 +481,7 @@ export function LandingContent() {
                 <Image src="/hummingbird-logo.png" alt="" width={20} height={20} className="object-contain opacity-40" sizes="20px" />
               </div>
             </div>
-            <p className="text-xs text-platinum-600 text-center md:text-left font-formal">&copy; 2026 Semona&apos;s Dreams. All rights reserved.</p>
+            <p className="text-xs text-platinum-600 text-center md:text-left font-formal">&copy; 2026 Semona&apos;s Dreams. All rights reserved. <span className="text-platinum-700 ml-1">Patent Pending.</span></p>
           </div>
         </div>
       </footer>

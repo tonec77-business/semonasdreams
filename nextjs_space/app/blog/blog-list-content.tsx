@@ -140,7 +140,7 @@ export function BlogListContent({ posts }: { posts: BlogPost[] }) {
       {/* Footer */}
       <footer className="relative z-10 border-t border-white/5 py-8 mt-16">
         <div className="max-w-5xl mx-auto px-4 text-center text-xs text-platinum-600">
-          © {new Date().getFullYear()} Semona&apos;s Dreams. All rights reserved.
+          © {new Date().getFullYear()} Semona&apos;s Dreams. All rights reserved. Patent Pending.
         </div>
       </footer>
     </div>

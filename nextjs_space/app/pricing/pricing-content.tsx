@@ -554,7 +554,7 @@ export function PricingContent() {
               </div>
               <span className="text-sm text-[#E5E4E2]/50 font-formal">Semona&apos;s Dreams</span>
             </div>
-            <p className="text-xs text-[#E5E4E2]/30">© 2026 Semona&apos;s Dreams. All rights reserved.</p>
+            <p className="text-xs text-[#E5E4E2]/30">© 2026 Semona&apos;s Dreams. All rights reserved. Patent Pending.</p>
           </div>
         </footer>
       </div>

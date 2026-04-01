@@ -387,6 +387,9 @@ export function ForAuthorsContent() {
               <Link href="/signup?role=author" className="text-xs font-formal text-[#E5E4E2]/40 hover:text-white/80 transition-colors">Sign Up</Link>
             </div>
           </div>
+          <div className="max-w-6xl mx-auto mt-4 pt-4 border-t border-white/5">
+            <p className="text-xs text-[#E5E4E2]/20 text-center md:text-left">© 2026 Semona&apos;s Dreams. All rights reserved. Patent Pending.</p>
+          </div>
         </footer>
       </div>
     </div>
