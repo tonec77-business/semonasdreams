@@ -316,3 +316,79 @@ export async function sendDailySocialEmail(tasks: Array<{ title: string; descrip
     htmlBody,
   });
 }
+
+
+export async function sendLinkedInSocialEmail(
+  post: { caption: string; postType: string; hashtags?: string; imagePrompt?: string; notes?: string },
+  dayOfWeek: string
+) {
+  const notifId = process.env.NOTIF_ID_LINKEDIN_CONTENT_READY;
+  if (!notifId) return;
+
+  const today = new Date().toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric', year: 'numeric' });
+
+  const themeLabels: Record<string, string> = {
+    Tuesday: '💡 Thought Leadership',
+    Thursday: '🎬 Platform Showcase',
+    Saturday: '🧡 Founder Story',
+  };
+  const todayTheme = themeLabels[dayOfWeek] || '📝 General Post';
+
+  // Escape HTML in caption for display
+  const escapedCaption = post.caption
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/\n/g, '<br/>');
+
+  const htmlBody = `
+    <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0a0a0a;color:#fff;padding:32px;max-width:600px;margin:0 auto;">
+      <div style="text-align:center;margin-bottom:24px;">
+        <h1 style="color:#0077B5;font-size:22px;margin:0;">💼 LinkedIn Post Ready</h1>
+        <p style="color:#888;font-size:13px;margin:4px 0 0;">${today} • ${todayTheme}</p>
+      </div>
+
+      <div style="background:#1a1a1a;border:1px solid #333;border-radius:8px;padding:20px;margin-bottom:16px;">
+        <div style="color:#0077B5;font-size:11px;text-transform:uppercase;margin-bottom:10px;font-weight:bold;">📋 Post Caption (Ready to Copy & Paste)</div>
+        <p style="color:#e0e0e0;font-size:14px;line-height:1.6;margin:0;white-space:pre-line;">${escapedCaption}</p>
+      </div>
+
+      ${post.hashtags ? `
+        <div style="background:#1a1a1a;border:1px solid #333;border-radius:8px;padding:16px;margin-bottom:16px;">
+          <div style="color:#0077B5;font-size:11px;text-transform:uppercase;margin-bottom:6px;font-weight:bold;"># Hashtags</div>
+          <p style="color:#6b8afd;font-size:13px;margin:0;">${post.hashtags}</p>
+        </div>
+      ` : ''}
+
+      ${post.imagePrompt ? `
+        <div style="background:#1a1a1a;border:1px solid #333;border-radius:8px;padding:16px;margin-bottom:16px;">
+          <div style="color:#D4AF37;font-size:11px;text-transform:uppercase;margin-bottom:6px;font-weight:bold;">🎨 Image / Visual Guide</div>
+          <p style="color:#ccc;font-size:13px;line-height:1.5;margin:0;">${post.imagePrompt}</p>
+        </div>
+      ` : ''}
+
+      ${post.notes ? `
+        <div style="background:#1a1a1a;border:1px solid #333;border-radius:8px;padding:16px;margin-bottom:16px;">
+          <div style="color:#D4AF37;font-size:11px;text-transform:uppercase;margin-bottom:6px;font-weight:bold;">📌 Posting Strategy</div>
+          <p style="color:#ccc;font-size:13px;line-height:1.5;margin:0;">${post.notes}</p>
+        </div>
+      ` : ''}
+
+      <div style="margin-top:24px;padding:16px;background:linear-gradient(135deg,#0a1628,#1a1a2e);border:1px solid #0077B5;border-radius:8px;text-align:center;">
+        <p style="color:#0077B5;font-size:13px;margin:0;font-weight:bold;">Pro Tip: Post between 8-10 AM or 12-1 PM for best LinkedIn engagement</p>
+        <p style="color:#888;font-size:11px;margin:4px 0 0;">Reply to every comment within the first hour to boost visibility</p>
+      </div>
+
+      <div style="margin-top:32px;padding-top:16px;border-top:1px solid #222;text-align:center;">
+        <p style="color:#666;font-size:11px;margin:0;">Semona's Dreams • LinkedIn Content Autopilot</p>
+      </div>
+    </div>
+  `;
+
+  await sendNotificationEmail({
+    notificationId: notifId,
+    recipientEmail: 'aclement@semonasdreams.com',
+    subject: `💼 LinkedIn Post Ready – ${todayTheme} – ${today}`,
+    htmlBody,
+  });
+}
