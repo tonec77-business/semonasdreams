@@ -103,6 +103,11 @@ export async function POST(request: Request) {
       },
     });
 
+    // Auto-extract characters from the book text using AI (fire-and-forget)
+    extractAndCreateCharacters(book.id, extractedText, title).catch((err) => {
+      console.error('Auto character extraction failed (non-blocking):', err);
+    });
+
     // Notify admin about new book upload
     const uploader = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true } });
     notifyAdminBookUpload(
@@ -147,4 +152,115 @@ function splitTextIntoChapters(text: string): { title: string; text: string }[] 
     chunks.push({ title: `Section ${chunks.length + 1}`, text: chunk.trim() });
   }
   return chunks?.length > 0 ? chunks : [{ title: 'Chapter 1', text }];
+}
+
+async function extractAndCreateCharacters(bookId: string, extractedText: string, bookTitle: string) {
+  // Use first ~15k chars for character extraction (enough to identify main characters)
+  const textSample = extractedText.substring(0, 15000);
+
+  const llmRes = await fetch('https://apps.abacus.ai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
+    body: JSON.stringify({
+      model: 'gpt-4.1-mini',
+      messages: [{
+        role: 'system',
+        content: `You are a literary analyst. Extract the main characters from a book excerpt. Return ONLY valid JSON — no markdown, no code fences, no commentary. Return an array of character objects with these fields:
+- name (string, required): The character's full name as used in the text
+- faceDescription (string): Facial features described or implied
+- hairDescription (string): Hair color, style, length
+- bodyType (string): Build, physique
+- age (string): Approximate age or age range
+- skinTone (string): Skin tone if mentioned or implied
+- defaultOutfit (string): Typical clothing/attire
+- styleNotes (string): Any other visual or personality notes useful for creating a visual portrait
+
+Extract up to 8 main characters. If a trait is not mentioned, provide a reasonable creative inference based on context. Focus on characters with significant appearances.`,
+      }, {
+        role: 'user',
+        content: `Book title: "${bookTitle}"\n\nExcerpt:\n${textSample}\n\nExtract the main characters as a JSON array.`,
+      }],
+      max_tokens: 4000,
+      temperature: 0.3,
+    }),
+  });
+
+  if (!llmRes.ok) {
+    console.error('LLM character extraction failed:', llmRes.status);
+    return;
+  }
+
+  const llmData = await llmRes.json();
+  const rawContent = llmData?.choices?.[0]?.message?.content ?? '';
+
+  // Parse JSON from LLM response (strip markdown fences if present)
+  let characters: Array<{
+    name: string;
+    faceDescription?: string;
+    hairDescription?: string;
+    bodyType?: string;
+    age?: string;
+    skinTone?: string;
+    defaultOutfit?: string;
+    styleNotes?: string;
+  }> = [];
+
+  try {
+    const cleaned = rawContent.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+    const parsed = JSON.parse(cleaned);
+    characters = Array.isArray(parsed) ? parsed : (parsed.characters || []);
+  } catch (e) {
+    // Try to find JSON array in the response
+    const match = rawContent.match(/\[[\s\S]*\]/);
+    if (match) {
+      try { characters = JSON.parse(match[0]); } catch { return; }
+    } else {
+      console.error('Could not parse character JSON from LLM response');
+      return;
+    }
+  }
+
+  if (!characters.length) return;
+
+  // Create character records in database
+  for (const char of characters) {
+    if (!char.name) continue;
+
+    const promptParts: string[] = [];
+    if (char.age) promptParts.push(char.age);
+    if (char.skinTone) promptParts.push(`${char.skinTone} skin`);
+    if (char.faceDescription) promptParts.push(char.faceDescription);
+    if (char.hairDescription) promptParts.push(char.hairDescription);
+    if (char.bodyType) promptParts.push(char.bodyType);
+    if (char.defaultOutfit) promptParts.push(`wearing ${char.defaultOutfit}`);
+    if (char.styleNotes) promptParts.push(char.styleNotes);
+
+    const visualPrompt = promptParts.length > 0
+      ? `${char.name}: ${promptParts.join(', ')}`
+      : char.name;
+
+    try {
+      await prisma.character.upsert({
+        where: { bookId_name: { bookId, name: char.name } },
+        update: {},
+        create: {
+          bookId,
+          name: char.name,
+          faceDescription: char.faceDescription || null,
+          hairDescription: char.hairDescription || null,
+          bodyType: char.bodyType || null,
+          age: char.age || null,
+          skinTone: char.skinTone || null,
+          defaultOutfit: char.defaultOutfit || null,
+          styleNotes: char.styleNotes || null,
+          visualPrompt,
+          isLocked: false,
+        },
+      });
+    } catch (err) {
+      console.error(`Failed to create character "${char.name}":`, err);
+    }
+  }
+
+  console.log(`Auto-extracted ${characters.length} characters for book "${bookTitle}" (${bookId})`);
 }

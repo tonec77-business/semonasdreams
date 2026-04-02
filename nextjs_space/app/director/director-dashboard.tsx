@@ -97,6 +97,7 @@ export default function DirectorDashboard() {
   const [showCharacterForm, setShowCharacterForm] = useState(false);
   const [editingCharacter, setEditingCharacter] = useState<Character | null>(null);
   const [lockingId, setLockingId] = useState<string | null>(null);
+  const [extractingCharacters, setExtractingCharacters] = useState(false);
   
   // Character form state
   const [charForm, setCharForm] = useState({
@@ -684,6 +685,54 @@ export default function DirectorDashboard() {
                   <span className="text-platinum-400">Add Character</span>
                 </motion.button>
               </div>
+
+              {/* Auto-Extract Characters Prompt */}
+              {characters.length === 0 && selectedBookId && (
+                <motion.div
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  className="bg-gradient-to-r from-gold-400/10 to-amber-500/10 border border-gold-400/30 rounded-xl p-6 text-center"
+                >
+                  <Sparkles className="w-10 h-10 text-gold-400 mx-auto mb-3" />
+                  <h3 className="text-lg font-semibold text-white mb-2">No Characters Yet</h3>
+                  <p className="text-platinum-400 mb-4 max-w-md mx-auto">
+                    Let AI read your book and automatically identify the main characters with visual descriptions — ready for Face Casting.
+                  </p>
+                  <button
+                    onClick={async () => {
+                      setExtractingCharacters(true);
+                      try {
+                        const res = await fetch(`/api/books/${selectedBookId}/extract-characters`, { method: 'POST' });
+                        const data = await res.json();
+                        if (res.ok && data.characters) {
+                          setCharacters(data.characters);
+                        } else {
+                          alert(data.error || 'Failed to extract characters');
+                        }
+                      } catch (err) {
+                        console.error('Extract characters error:', err);
+                        alert('Failed to extract characters');
+                      } finally {
+                        setExtractingCharacters(false);
+                      }
+                    }}
+                    disabled={extractingCharacters}
+                    className="px-6 py-3 bg-gold-400 text-black rounded-lg font-semibold hover:bg-gold-300 transition-colors disabled:opacity-50 disabled:cursor-not-allowed flex items-center gap-2 mx-auto"
+                  >
+                    {extractingCharacters ? (
+                      <>
+                        <RefreshCw className="w-5 h-5 animate-spin" />
+                        Analyzing Book...
+                      </>
+                    ) : (
+                      <>
+                        <Sparkles className="w-5 h-5" />
+                        Extract Characters with AI
+                      </>
+                    )}
+                  </button>
+                </motion.div>
+              )}
 
               {/* Character Form Modal */}
               <AnimatePresence>
