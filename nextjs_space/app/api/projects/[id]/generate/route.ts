@@ -8,7 +8,7 @@ import { getVoiceById } from '@/lib/voices';
 import { getAestheticEngine } from '@/lib/aesthetic-engines';
 import { logUsage, deductCredits } from '@/lib/usage-tracking';
 import { checkVideoGenerationLimit, CREDIT_COSTS } from '@/lib/usage-limits';
-import { generateMotionVideo } from '@/lib/luma';
+import { generateMotionVideoWithFallback, getAvailableProviders } from '@/lib/video-provider';
 import { withRetry } from '@/lib/retry';
 import { buildXfadeChain } from '@/lib/video-transitions';
 
@@ -94,11 +94,11 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const preferredQuality = projectPrefs?.videoQuality || 'auto';
 
   // Determine actual quality based on plan + preference
-  // Quality tiers: slideshow (free) → cinematic/Ken Burns (paid) → motion/Luma AI (studio+)
-  // Admin/VIP always get at minimum cinematic, and motion if Luma is available
-  const hasLumaKey = !!process.env.LUMA_API_KEY;
+  // Quality tiers: slideshow (free) → cinematic/Ken Burns (paid) → motion/AI video (studio+)
+  // Admin/VIP always get at minimum cinematic, and motion if ANY video provider is available
+  const hasMotionProvider = getAvailableProviders().length > 0;
   let maxQuality: string;
-  if ((isStudioTier || isVIP) && hasLumaKey) {
+  if ((isStudioTier || isVIP) && hasMotionProvider) {
     maxQuality = 'motion';
   } else if (isPaidUser || isVIP) {
     // Paid users and VIP/admin always get cinematic (Ken Burns) at minimum
@@ -106,7 +106,8 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   } else {
     maxQuality = 'slideshow';
   }
-  console.log(`[VideoQuality] userId=${userId} isVIP=${isVIP} isPaid=${isPaidUser} isStudio=${isStudioTier} hasLuma=${hasLumaKey} → maxQuality=${maxQuality} preferredQuality=${preferredQuality}`);
+  const providerList = getAvailableProviders().map(p => p.name).join(', ') || 'none';
+  console.log(`[VideoQuality] userId=${userId} isVIP=${isVIP} isPaid=${isPaidUser} isStudio=${isStudioTier} providers=[${providerList}] → maxQuality=${maxQuality} preferredQuality=${preferredQuality}`);
 
   const qualityRank: Record<string, number> = { slideshow: 0, cinematic: 1, motion: 2 };
   let videoQuality: string;
@@ -422,15 +423,19 @@ Respond ONLY with valid JSON array:
 
         console.log(`[Video Assembly] ${scenesWithAudio.length}/${n} scenes have audio. isPaidUser=${isPaidUser}, useLuma=${useLuma}, videoQuality=${videoQuality}`);
 
-        // ---- LUMA AI: Generate motion videos per scene (paid users + VIP/admin) ----
-        // Track which scenes got Luma clips vs fallback to Ken Burns
-        const lumaClipUrls: (string | null)[] = new Array(n).fill(null);
+        // ---- AI MOTION VIDEO: Multi-provider fallback (Luma → Kling → Ken Burns) ----
+        // Track which scenes got AI motion clips vs fallback to Ken Burns
+        const motionClipUrls: (string | null)[] = new Array(n).fill(null);
 
         if (useLuma) {
-          await sendEvent(controller, { step: 'video', message: `Generating AI motion clips for ${n} scenes...`, progress: 77 });
+          const providers = getAvailableProviders();
+          const providerNames = providers.map(p => p.name).join(' → ');
+          console.log(`[VideoProvider] Available chain: ${providerNames || 'NONE'} (will use Ken Burns if all fail)`);
+
+          await sendEvent(controller, { step: 'video', message: `Generating AI motion clips for ${n} scenes (${providerNames})...`, progress: 77 });
 
           // Build cinematic motion prompts from scene descriptions
-          const lumaMotionPrompts = [
+          const motionPrompts = [
             'Slow cinematic camera push forward with subtle parallax depth',
             'Gentle camera drift to the right with atmospheric particle movement',
             'Slow dramatic zoom revealing scene details with soft lighting shift',
@@ -439,82 +444,81 @@ Respond ONLY with valid JSON array:
             'Slow dolly shot with soft focus transition and volumetric lighting',
           ];
 
-          let lumaCompleted = 0;
-          const lumaTasks = validScenes.map((scene, i) => async () => {
+          let motionCompleted = 0;
+          const motionTasks = validScenes.map((scene, i) => async () => {
             try {
-              // Build a contextual prompt from the scene description + cinematic motion
               const sceneDesc = (scene.description || '').slice(0, 120);
-              const motionStyle = lumaMotionPrompts[i % lumaMotionPrompts.length];
+              const motionStyle = motionPrompts[i % motionPrompts.length];
               const prompt = `${motionStyle}. Scene: ${sceneDesc}`;
 
-              console.log(`[Luma] Starting scene ${i + 1}/${n}: "${prompt.slice(0, 80)}..."`);
+              console.log(`[Motion] Starting scene ${i + 1}/${n}: "${prompt.slice(0, 80)}..."`);
 
-              const videoUrl = await generateMotionVideo({
+              const { videoUrl, provider } = await generateMotionVideoWithFallback({
                 imageUrl: scene.imageUrl!,
                 prompt,
                 aspectRatio: '16:9',
                 maxWaitMs: 240000, // 4 min per clip
-                onProgress: (state, elapsed) => {
-                  if (elapsed % 9000 < 3000) { // Update every ~9s
+                onProgress: (providerName, state, elapsed) => {
+                  if (elapsed % 9000 < 3000) {
                     sendEvent(controller, {
                       step: 'video',
-                      message: `AI motion scene ${i + 1}: ${state}... (${Math.round(elapsed / 1000)}s)`,
-                      progress: 77 + Math.round((lumaCompleted / n) * 10),
+                      message: `AI motion scene ${i + 1} (${providerName}): ${state}... (${Math.round(elapsed / 1000)}s)`,
+                      progress: 77 + Math.round((motionCompleted / n) * 10),
                     });
                   }
                 },
               });
 
-              lumaClipUrls[i] = videoUrl;
-              lumaCompleted++;
-              console.log(`[Luma] Scene ${i + 1} done (${lumaCompleted}/${n})`);
+              motionClipUrls[i] = videoUrl;
+              motionCompleted++;
+              console.log(`[Motion] Scene ${i + 1} done via ${provider} (${motionCompleted}/${n})`);
 
-              // Log Luma usage per clip
+              // Log usage per clip with provider info
               logUsage({
                 userId,
                 projectId: params.id,
                 operationType: 'luma_motion_video',
-                model: 'ray-flash-2',
-                metadata: { sceneIndex: i, promptLength: prompt.length },
+                model: provider.toLowerCase(),
+                metadata: { sceneIndex: i, provider, promptLength: prompt.length },
               }).catch(() => {});
 
               sendEvent(controller, {
                 step: 'video',
-                message: `AI motion clip ${lumaCompleted}/${n} ready`,
-                progress: 77 + Math.round((lumaCompleted / n) * 10),
+                message: `AI motion clip ${motionCompleted}/${n} ready (${provider})`,
+                progress: 77 + Math.round((motionCompleted / n) * 10),
               });
-            } catch (lumaErr) {
-              console.error(`[Luma] Scene ${i + 1} failed, will use Ken Burns fallback:`, lumaErr);
-              lumaClipUrls[i] = null; // Fallback to Ken Burns for this scene
-              lumaCompleted++;
+            } catch (motionErr) {
+              console.error(`[Motion] Scene ${i + 1} — all providers failed, using Ken Burns fallback:`, motionErr);
+              motionClipUrls[i] = null; // Fallback to Ken Burns for this scene
+              motionCompleted++;
               sendEvent(controller, {
                 step: 'video',
                 message: `Scene ${i + 1} AI motion failed, using cinematic fallback...`,
-                progress: 77 + Math.round((lumaCompleted / n) * 10),
+                progress: 77 + Math.round((motionCompleted / n) * 10),
               });
             }
           });
 
-          // Run Luma generations with concurrency of 2 to be kind to the API
-          await parallelLimit(lumaTasks, 2);
+          // Run motion generations with concurrency of 2
+          await parallelLimit(motionTasks, 2);
 
-          const lumaSuccessCount = lumaClipUrls.filter(Boolean).length;
-          console.log(`[Luma] ${lumaSuccessCount}/${n} clips generated successfully`);
+          const motionSuccessCount = motionClipUrls.filter(Boolean).length;
+          console.log(`[Motion] ${motionSuccessCount}/${n} clips generated successfully`);
           await sendEvent(controller, {
             step: 'video',
-            message: `${lumaSuccessCount}/${n} AI motion clips ready. Assembling final video...`,
+            message: `${motionSuccessCount}/${n} AI motion clips ready. Assembling final video...`,
             progress: 88,
           });
         }
 
         // ---- BUILD FFMPEG COMMAND with cinematic crossfade transitions ----
         // For each scene, use either Luma clip (video), Ken Burns (image), or slideshow (image)
-        const hasLumaClips = lumaClipUrls.some(Boolean);
+        const hasLumaClips = motionClipUrls.some(Boolean);
         // Transition duration between scenes (seconds) - creates smooth crossfades
         const transitionDur = isPaidUser ? 1.2 : 0.8;
 
         for (let i = 0; i < n; i++) {
-          const lumaUrl = lumaClipUrls[i];
+          const lumaUrl = motionClipUrls[i];
           const dur = sceneDurations[i];
           const sceneFrames = dur * fps;
 
@@ -648,7 +652,7 @@ Respond ONLY with valid JSON array:
         });
 
         // Fire-and-forget video assembly usage log
-        const lumaSuccessCount = lumaClipUrls.filter(Boolean).length;
+        const lumaSuccessCount = motionClipUrls.filter(Boolean).length;
         logUsage({
           userId,
           projectId: params.id,
