@@ -178,7 +178,10 @@ export function ProjectContent() {
     }
   }, [autoGenerate, project, loading, generating, projectId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Auto-resume: if project is stuck in 'generating' status (e.g. page was closed mid-generation), restart automatically
+  // Auto-resume: if project is in 'generating' status (e.g. page was closed mid-generation),
+  // poll for completion instead of restarting the entire pipeline
+  const pollingRef = useRef<ReturnType<typeof setInterval> | null>(null);
+
   useEffect(() => {
     if (
       !resumeTriggered.current &&
@@ -189,9 +192,79 @@ export function ProjectContent() {
       project.status === 'generating'
     ) {
       resumeTriggered.current = true;
-      handleGenerate();
+      // Show generating UI while we poll for the background process to finish
+      setGenerating(true);
+      setProgressMessage('Your video is still being generated in the background...');
+      setCurrentStep('polling');
+      setProgress(50); // Show midway progress since we don't know exact state
+
+      // Poll the project status every 5 seconds
+      pollingRef.current = setInterval(async () => {
+        try {
+          const res = await fetch(`/api/projects/${projectId}`);
+          if (res.ok) {
+            const data = await res.json();
+            const p = data?.project;
+            if (p) {
+              if (p.status === 'completed') {
+                // Generation finished in background!
+                if (pollingRef.current) clearInterval(pollingRef.current);
+                pollingRef.current = null;
+                setProject(p);
+                setGenerating(false);
+                setProgress(100);
+                setProgressMessage('Video generated successfully!');
+                setCurrentStep('complete');
+              } else if (p.status === 'failed') {
+                // Generation failed in background
+                if (pollingRef.current) clearInterval(pollingRef.current);
+                pollingRef.current = null;
+                setProject(p);
+                setGenerating(false);
+                setProgressMessage(p.errorMessage || 'Generation failed');
+                setCurrentStep('error');
+              } else if (p.status === 'generating') {
+                // Still running — update scene progress based on what's been generated
+                const scenesWithImages = p.scenes?.filter((s: SceneItem) => s.imageUrl)?.length || 0;
+                const scenesWithAudio = p.scenes?.filter((s: SceneItem) => s.audioUrl)?.length || 0;
+                const totalScenes = p.scenes?.length || 1;
+                
+                if (p.videoUrl) {
+                  setProgress(95);
+                  setProgressMessage('Finalizing video...');
+                } else if (scenesWithAudio > 0) {
+                  const pct = 50 + Math.round((scenesWithAudio / totalScenes) * 25);
+                  setProgress(pct);
+                  setProgressMessage(`Generating narration ${scenesWithAudio}/${totalScenes}...`);
+                  setCurrentStep('audio');
+                } else if (scenesWithImages > 0) {
+                  const pct = 15 + Math.round((scenesWithImages / totalScenes) * 35);
+                  setProgress(pct);
+                  setProgressMessage(`Generating images ${scenesWithImages}/${totalScenes}...`);
+                  setCurrentStep('images');
+                } else {
+                  setProgressMessage('Generation in progress...');
+                }
+              } else {
+                // Status changed to something else (draft = retry scenario)
+                if (pollingRef.current) clearInterval(pollingRef.current);
+                pollingRef.current = null;
+                setProject(p);
+                setGenerating(false);
+              }
+            }
+          }
+        } catch { /* network error, keep polling */ }
+      }, 5000);
     }
-  }, [project, loading, generating, autoGenerate]); // eslint-disable-line react-hooks/exhaustive-deps
+
+    return () => {
+      if (pollingRef.current) {
+        clearInterval(pollingRef.current);
+        pollingRef.current = null;
+      }
+    };
+  }, [project, loading, generating, autoGenerate, projectId]); // eslint-disable-line react-hooks/exhaustive-deps
 
   // Track changes
   useEffect(() => {

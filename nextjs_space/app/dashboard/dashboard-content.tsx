@@ -42,7 +42,7 @@ export function DashboardContent() {
         setStats({
           total: list?.length ?? 0,
           completed: list?.filter?.((p: ProjectItem) => p?.status === 'completed')?.length ?? 0,
-          processing: list?.filter?.((p: ProjectItem) => ['analyzing', 'generating_images', 'generating_audio', 'assembling'].includes(p?.status ?? ''))?.length ?? 0,
+          processing: list?.filter?.((p: ProjectItem) => ['analyzing', 'generating', 'generating_images', 'generating_audio', 'assembling'].includes(p?.status ?? ''))?.length ?? 0,
         });
       }
     } catch (err) { console.error(err); }
@@ -69,7 +69,7 @@ export function DashboardContent() {
   };
 
   const statusLabel = (s: string) => {
-    const map: Record<string, string> = { draft: 'Draft', analyzing: 'Analyzing', generating_images: 'Generating Images', generating_audio: 'Generating Audio', assembling: 'Assembling Video', completed: 'Completed', failed: 'Failed' };
+    const map: Record<string, string> = { draft: 'Draft', analyzing: 'Analyzing', generating: 'Generating...', generating_images: 'Generating Images', generating_audio: 'Generating Audio', assembling: 'Assembling Video', completed: 'Completed', failed: 'Failed' };
     return map[s] ?? s;
   };
 
