@@ -88,7 +88,7 @@ export async function POST(request: Request) {
     const book = await prisma.book.create({
       data: {
         title,
-        author: providedAuthor || null,
+        author: providedAuthor || 'Unknown',
         genre: genre || null,
         description: description || null,
         fileName,
