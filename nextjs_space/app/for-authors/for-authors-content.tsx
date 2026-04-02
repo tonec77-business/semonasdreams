@@ -126,7 +126,7 @@ export function ForAuthorsContent() {
                     First Book = First Month Free
                   </h2>
                   <p className="text-[#E5E4E2]/70 mb-4 max-w-xl">
-                    Upload your first complete book and instantly unlock <strong className="text-[#D4AF37]">30 days of Storyteller</strong> — our most popular plan worth $9.99/month. Create up to 5 cinematic videos, get HD output, all voice styles, and zero watermarks.
+                    Upload your first complete book and instantly unlock <strong className="text-[#D4AF37]">30 days of Storyteller</strong> — our most popular plan worth $12.99/month. Create up to 5 cinematic videos, get HD output, all voice styles, and zero watermarks.
                   </p>
                   <div className="flex flex-wrap items-center gap-3 justify-center md:justify-start">
                     <span className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 border border-white/10 text-sm text-white">

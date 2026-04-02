@@ -14,20 +14,20 @@ const tierData = [
   {
     id: 'storyteller',
     name: 'Storyteller',
-    monthlyPrice: '$9.99',
-    annualMonthlyPrice: '$7.99',
-    annualTotalPrice: '$95.88',
-    annualSavings: '$24',
+    monthlyPrice: '$12.99',
+    annualMonthlyPrice: '$9.99',
+    annualTotalPrice: '$119.88',
+    annualSavings: '$36',
     description: 'For passionate readers & creators',
     icon: Sparkles,
     features: [
       '5 projects per month',
       '1080p HD output',
+      'Cinematic Ken Burns motion',
       'No watermark',
       'All voice styles',
       'Up to 15 scenes per project',
       'Download & share videos',
-      'Priority processing',
     ],
     popular: true,
     gradient: 'from-[#D4AF37]/20 to-[#D4AF37]/5',
@@ -38,20 +38,20 @@ const tierData = [
   {
     id: 'visionary',
     name: 'Visionary',
-    monthlyPrice: '$24.99',
-    annualMonthlyPrice: '$19.99',
-    annualTotalPrice: '$239.88',
-    annualSavings: '$60',
+    monthlyPrice: '$29.99',
+    annualMonthlyPrice: '$23.99',
+    annualTotalPrice: '$287.88',
+    annualSavings: '$72',
     description: 'For serious creators & educators',
     icon: Crown,
     features: [
       '20 projects per month',
+      '10 AI Motion videos per month',
       '1080p HD output',
       'All Storyteller features',
       'Up to 20 scenes per project',
       'Custom voice tones',
       'Commercial usage rights',
-      'Early access to new features',
     ],
     popular: false,
     gradient: 'from-purple-500/15 to-purple-500/5',
@@ -62,19 +62,19 @@ const tierData = [
   {
     id: 'studio',
     name: 'Studio',
-    monthlyPrice: '$49.99',
-    annualMonthlyPrice: '$39.99',
-    annualTotalPrice: '$479.88',
-    annualSavings: '$120',
+    monthlyPrice: '$59.99',
+    annualMonthlyPrice: '$47.99',
+    annualTotalPrice: '$575.88',
+    annualSavings: '$144',
     description: 'For professionals & publishers',
     icon: Zap,
     features: [
       'Unlimited projects',
+      'Unlimited AI Motion videos',
       '4K output (when available)',
       'All Visionary features',
-      'Full Movie Mode — chain up to 12 chapters into a film (100 credits)',
-      'API access',
-      'Bulk processing',
+      'Full Movie Mode — up to 12 chapters',
+      'API access & bulk processing',
       'White-label exports',
       'Dedicated support',
     ],
@@ -285,7 +285,7 @@ export function PricingContent() {
                     <div>
                       <h3 className="text-white font-formal font-semibold text-lg">Switch to Annual &amp; Save 20%</h3>
                       <p className="text-[#E5E4E2]/60 text-sm mt-0.5">
-                        You&apos;re currently on a monthly plan. Switch to annual billing and save up to <span className="text-[#D4AF37] font-semibold">$120/year</span> on your subscription.
+                        You&apos;re currently on a monthly plan. Switch to annual billing and save up to <span className="text-[#D4AF37] font-semibold">$144/year</span> on your subscription.
                       </p>
                     </div>
                   </div>

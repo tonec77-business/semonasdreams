@@ -133,9 +133,9 @@ export async function POST(request: Request) {
     const redeemUrl = `${appUrl}/signup?invite=${code}`;
 
     const tierLabels: Record<string, string> = {
-      storyteller: 'Storyteller ($9.99/mo)',
-      visionary: 'Visionary ($24.99/mo)',
-      studio: 'Studio ($49.99/mo)',
+      storyteller: 'Storyteller ($12.99/mo)',
+      visionary: 'Visionary ($29.99/mo)',
+      studio: 'Studio ($59.99/mo)',
       vip_limited: 'VIP All-Access (Limited Time)',
       vip_forever: 'VIP All-Access (Lifetime)',
     };

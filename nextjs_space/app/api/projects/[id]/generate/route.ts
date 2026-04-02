@@ -7,7 +7,7 @@ import { edgeTtsToBuffer, EDGE_TTS_OUTPUT_FORMAT } from '@/lib/edge-tts';
 import { getVoiceById } from '@/lib/voices';
 import { getAestheticEngine } from '@/lib/aesthetic-engines';
 import { logUsage, deductCredits } from '@/lib/usage-tracking';
-import { checkVideoGenerationLimit, CREDIT_COSTS } from '@/lib/usage-limits';
+import { checkVideoGenerationLimit, checkMotionVideoLimit, CREDIT_COSTS } from '@/lib/usage-limits';
 import { generateMotionVideoWithFallback, getAvailableProviders } from '@/lib/video-provider';
 import { withRetry } from '@/lib/retry';
 import { buildXfadeChain } from '@/lib/video-transitions';
@@ -67,6 +67,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const access = await getUserAccess(userId);
   const isVIP = access.isVIP || access.isAdmin;
   const isPaidUser = access.isPaidUser;
+  const hasMotionAccess = access.hasMotionAccess; // visionary+ or admin/VIP
   const isStudioTier = access.isStudioTier;
 
   // ── USAGE LIMIT CHECK ──
@@ -93,21 +94,25 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   });
   const preferredQuality = projectPrefs?.videoQuality || 'auto';
 
-  // Determine actual quality based on plan + preference
-  // Quality tiers: slideshow (free) → cinematic/Ken Burns (paid) → motion/AI video (studio+)
-  // Admin/VIP always get at minimum cinematic, and motion if ANY video provider is available
+  // Determine actual quality based on plan + preference + motion limit
+  // Quality tiers: slideshow (free) → cinematic/Ken Burns (paid/storyteller) → motion/AI video (visionary+)
+  // Storyteller: cinematic max. Visionary: motion with monthly cap. Studio/VIP/Admin: unlimited motion.
   const hasMotionProvider = getAvailableProviders().length > 0;
+
+  // Check if user has motion videos remaining (for Visionary with monthly cap)
+  const motionLimitCheck = hasMotionAccess ? await checkMotionVideoLimit(userId) : { allowed: false };
+
   let maxQuality: string;
-  if ((isStudioTier || isVIP) && hasMotionProvider) {
+  if (hasMotionAccess && hasMotionProvider && motionLimitCheck.allowed) {
     maxQuality = 'motion';
   } else if (isPaidUser || isVIP) {
-    // Paid users and VIP/admin always get cinematic (Ken Burns) at minimum
+    // Paid users (including Storyteller) and VIP/admin always get cinematic (Ken Burns) at minimum
     maxQuality = 'cinematic';
   } else {
     maxQuality = 'slideshow';
   }
   const providerList = getAvailableProviders().map(p => p.name).join(', ') || 'none';
-  console.log(`[VideoQuality] userId=${userId} isVIP=${isVIP} isPaid=${isPaidUser} isStudio=${isStudioTier} providers=[${providerList}] → maxQuality=${maxQuality} preferredQuality=${preferredQuality}`);
+  console.log(`[VideoQuality] userId=${userId} isVIP=${isVIP} isPaid=${isPaidUser} hasMotion=${hasMotionAccess} isStudio=${isStudioTier} motionAllowed=${motionLimitCheck.allowed} providers=[${providerList}] → maxQuality=${maxQuality} preferredQuality=${preferredQuality}`);
 
   const qualityRank: Record<string, number> = { slideshow: 0, cinematic: 1, motion: 2 };
   let videoQuality: string;

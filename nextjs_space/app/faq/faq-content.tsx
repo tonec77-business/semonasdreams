@@ -46,7 +46,7 @@ const faqCategories: { title: string; id: string; items: FAQItem[] }[] = [
     items: [
       {
         question: 'How does Semona\u2019s Dreams make money? Ads? Commercials?',
-        answer: "No ads. No commercials. Ever. The model is straightforward subscriptions: Storyteller at $9.99/mo (5 projects, 1080p HD), Visionary at $24.99/mo (20 projects, commercial rights), and Studio at $49.99/mo (unlimited projects, 4K output, API access). Annual plans save up to $120/year. Clean, subscription-driven \u2014 no ads cluttering anyone\u2019s experience.",
+        answer: "No ads. No commercials. Ever. The model is straightforward subscriptions: Storyteller at $12.99/mo (5 projects, 1080p HD, cinematic Ken Burns), Visionary at $29.99/mo (20 projects, 10 AI motion videos, commercial rights), and Studio at $59.99/mo (unlimited projects, unlimited AI motion, 4K output, API access). Annual plans save up to $144/year. Clean, subscription-driven \u2014 no ads cluttering anyone\u2019s experience.",
         icon: DollarSign,
       },
       {
@@ -61,7 +61,7 @@ const faqCategories: { title: string; id: string; items: FAQItem[] }[] = [
       },
       {
         question: 'What\u2019s included in each subscription tier?',
-        answer: "Storyteller ($9.99/mo) includes 5 projects per month, 1080p HD output, no watermark, all voice styles, up to 15 scenes per project, and priority processing. Visionary ($24.99/mo) adds 20 projects, up to 20 scenes, custom voice tones, and commercial usage rights. Studio ($49.99/mo) gives unlimited projects, 4K output when available, API access, bulk processing, white-label exports, and dedicated support.",
+        answer: "Storyteller ($12.99/mo) includes 5 projects per month, 1080p HD output, cinematic Ken Burns motion, no watermark, all voice styles, and up to 15 scenes per project. Visionary ($29.99/mo) adds 20 projects, 10 AI motion videos/month, up to 20 scenes, custom voice tones, and commercial usage rights. Studio ($59.99/mo) gives unlimited projects, unlimited AI motion videos, 4K output when available, Full Movie Mode, API access, bulk processing, and white-label exports.",
         icon: DollarSign,
       },
     ],

@@ -164,8 +164,8 @@ export const VIDEO_QUALITY_TIERS = [
     id: 'motion',
     label: 'AI Motion',
     icon: '✨',
-    description: 'AI-generated motion video per scene (Luma AI)',
-    minPlan: 'studio',
+    description: 'AI-generated motion video per scene (Luma/Kling)',
+    minPlan: 'visionary',
     badge: 'PREMIUM',
   },
 ] as const;

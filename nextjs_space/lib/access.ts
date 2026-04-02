@@ -6,13 +6,17 @@ export const PAID_PLANS = ['storyteller', 'visionary', 'studio', 'creator', 'pro
 // Premium plans (higher tier)
 export const PREMIUM_PLANS = ['visionary', 'studio', 'creator', 'pro', 'premium', 'enterprise'];
 
-// Studio+ plans - get AI motion video (Luma)
+// Plans that get AI motion video access (Visionary gets capped, Studio unlimited)
+export const MOTION_PLANS = ['visionary', 'studio', 'creator', 'pro', 'premium', 'enterprise'];
+
+// Studio+ plans — unlimited AI motion video
 export const STUDIO_PLANS = ['studio', 'premium', 'enterprise'];
 
 export interface UserAccess {
   isPaidUser: boolean;
   isPremiumUser: boolean;
-  isStudioTier: boolean; // studio+ plans — get AI motion video
+  hasMotionAccess: boolean; // visionary+ plans — get AI motion video (may be capped)
+  isStudioTier: boolean; // studio+ plans — unlimited AI motion video
   isVIP: boolean;
   isAdmin: boolean;
   hasFullAccess: boolean; // admin or VIP — gets everything
@@ -43,6 +47,7 @@ export async function getUserAccess(userId: string): Promise<UserAccess> {
     return {
       isPaidUser: false,
       isPremiumUser: false,
+      hasMotionAccess: false,
       isStudioTier: false,
       isVIP: false,
       isAdmin: false,
@@ -71,6 +76,7 @@ export async function getUserAccess(userId: string): Promise<UserAccess> {
   const isVIP = user.isVIP === true;
   const hasPaidPlan = PAID_PLANS.includes(plan);
   const hasPremiumPlan = PREMIUM_PLANS.includes(plan);
+  const hasMotionPlan = MOTION_PLANS.includes(plan);
   const hasStudioPlan = STUDIO_PLANS.includes(plan);
 
   // Admin and VIP both get full access — admin is the highest tier
@@ -79,6 +85,7 @@ export async function getUserAccess(userId: string): Promise<UserAccess> {
   return {
     isPaidUser: hasPaidPlan || hasFullAccess,
     isPremiumUser: hasPremiumPlan || hasFullAccess,
+    hasMotionAccess: hasMotionPlan || hasFullAccess, // visionary+ or admin/VIP
     isStudioTier: hasStudioPlan || hasFullAccess, // admin & VIP always get studio features
     isVIP,
     isAdmin,

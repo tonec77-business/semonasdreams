@@ -51,8 +51,8 @@ export const PLANS = {
     name: 'Storyteller',
     priceId: PRICE_IDS.storyteller_monthly,
     annualPriceId: PRICE_IDS.storyteller_annual,
-    priceAmount: 999, // $9.99/mo in cents
-    annualPriceAmount: 9588, // $95.88/yr ($7.99/mo × 12) — 20% off
+    priceAmount: 1299, // $12.99/mo in cents
+    annualPriceAmount: 11988, // $119.88/yr ($9.99/mo × 12) — ~23% off
     projectsPerMonth: 5,
     maxScenes: 15,
     resolution: '1080p',
@@ -62,8 +62,8 @@ export const PLANS = {
     name: 'Visionary',
     priceId: PRICE_IDS.visionary_monthly,
     annualPriceId: PRICE_IDS.visionary_annual,
-    priceAmount: 2499, // $24.99/mo in cents
-    annualPriceAmount: 23988, // $239.88/yr ($19.99/mo × 12) — 20% off
+    priceAmount: 2999, // $29.99/mo in cents
+    annualPriceAmount: 28788, // $287.88/yr ($23.99/mo × 12) — 20% off
     projectsPerMonth: 20,
     maxScenes: 20,
     resolution: '1080p',
@@ -73,8 +73,8 @@ export const PLANS = {
     name: 'Studio',
     priceId: PRICE_IDS.studio_monthly,
     annualPriceId: PRICE_IDS.studio_annual,
-    priceAmount: 4999, // $49.99/mo in cents
-    annualPriceAmount: 47988, // $479.88/yr ($39.99/mo × 12) — 20% off
+    priceAmount: 5999, // $59.99/mo in cents
+    annualPriceAmount: 57588, // $575.88/yr ($47.99/mo × 12) — 20% off
     projectsPerMonth: -1, // Unlimited
     maxScenes: 30,
     resolution: '4K',

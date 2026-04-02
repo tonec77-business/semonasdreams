@@ -350,9 +350,9 @@ export function MarketingContent() {
                 <div className="space-y-4">
                   {[
                     { tier: 'Dreamer (Free)', pct: 60, users: '12,000', revenue: '$0', barColor: 'bg-white/10' },
-                    { tier: 'Storyteller ($9.99/mo)', pct: 22, users: '4,400', revenue: '$527K ARR', barColor: 'bg-blue-500/60' },
-                    { tier: 'Visionary ($24.99/mo)', pct: 13, users: '2,600', revenue: '$780K ARR', barColor: 'bg-gold-500/60' },
-                    { tier: 'Studio ($49.99/mo)', pct: 5, users: '1,000', revenue: '$600K ARR', barColor: 'bg-emerald-500/60' },
+                    { tier: 'Storyteller ($12.99/mo)', pct: 22, users: '4,400', revenue: '$686K ARR', barColor: 'bg-blue-500/60' },
+                    { tier: 'Visionary ($29.99/mo)', pct: 13, users: '2,600', revenue: '$936K ARR', barColor: 'bg-gold-500/60' },
+                    { tier: 'Studio ($59.99/mo)', pct: 5, users: '1,000', revenue: '$720K ARR', barColor: 'bg-emerald-500/60' },
                   ].map((item) => (
                     <div key={item.tier}>
                       <div className="flex justify-between text-sm mb-1">

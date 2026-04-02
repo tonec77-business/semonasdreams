@@ -6,7 +6,7 @@ export const metadata: Metadata = {
   description: 'Choose the perfect plan to turn your books into cinematic movies. From Storyteller to Studio, find the right fit for your creative vision.',
   openGraph: {
     title: "Pricing Plans | Semona's Dreams",
-    description: 'Affordable plans to transform books into AI-powered cinematic experiences. Start with Storyteller at $9.99/month.',
+    description: 'Affordable plans to transform books into AI-powered cinematic experiences. Start with Storyteller at $12.99/month.',
     images: ['/og-image.png'],
   },
   twitter: {

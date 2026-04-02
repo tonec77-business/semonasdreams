@@ -53,14 +53,30 @@ export const AI_BOOK_LIMITS: Record<string, number> = {
  * These represent what the USER pays (not our cost).
  */
 export const CREDIT_COSTS = {
-  video_generation: 50,     // 50 credits per chapter video ($0.50)
+  video_generation: 75,     // 75 credits per chapter video ($0.75)
   image_reroll: 15,         // 15 credits per image re-roll ($0.15)
   scene_remix: 15,          // 15 credits per scene remix ($0.15)
   dream_poster: 20,         // 20 credits per dream poster ($0.20)
   ai_book_creation: 100,    // 100 credits per AI book ($1.00)
   animated_story: 30,       // 30 credits per animated story ($0.30)
-  branch_video: 50,         // 50 credits per branch video ($0.50)
+  branch_video: 75,         // 75 credits per branch video ($0.75)
   full_movie_assembly: 100, // 100 credits flat fee to assemble chapters into a full movie
+};
+
+/**
+ * Monthly AI Motion video limits per plan.
+ * Storyteller = 0 (cinematic only), Visionary = 10, Studio = unlimited.
+ * VIP/Admin = unlimited.
+ */
+export const MONTHLY_MOTION_LIMITS: Record<string, number> = {
+  dreamer: 0,
+  storyteller: 0,     // Cinematic (Ken Burns) only — no AI motion
+  visionary: 10,      // 10 AI motion videos per month, rest cinematic
+  studio: -1,         // Unlimited AI motion
+  creator: 10,
+  pro: 10,
+  premium: -1,
+  enterprise: -1,
 };
 
 /**
@@ -69,7 +85,7 @@ export const CREDIT_COSTS = {
  * Hybrid pricing model:
  * - Each chapter counts as 1 video against the user's monthly subscription quota
  * - A flat assembly fee (in credits) is charged to stitch chapters into a movie
- * - This makes Full Movie ~$50/mo subscription + $100 assembly = ~$150 total
+ * - This makes Full Movie ~$60/mo subscription + $100 assembly = ~$160 total
  *   vs. Creatorwood's $600–$2,000 for the same output
  * 
  * Guardrails:
@@ -83,6 +99,73 @@ export const FULL_MOVIE_CONFIG = {
   minChapters: 2,
   assemblyFeeCreditCost: CREDIT_COSTS.full_movie_assembly,
 };
+
+/**
+ * Count AI motion video generations for a user this calendar month.
+ * (Projects completed with videoQuality = 'motion')
+ */
+export async function getMonthlyMotionVideoCount(userId: string): Promise<number> {
+  const now = new Date();
+  const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+
+  const count = await prisma.project.count({
+    where: {
+      userId,
+      status: 'completed',
+      videoQuality: 'motion',
+      updatedAt: { gte: startOfMonth },
+      videoUrl: { not: null },
+    },
+  });
+
+  return count;
+}
+
+/**
+ * Check if a user can use AI motion quality for their next video.
+ * Returns true if allowed, false if they've hit their monthly motion cap.
+ */
+export async function checkMotionVideoLimit(userId: string): Promise<UsageLimitCheck> {
+  const access = await getUserAccess(userId);
+
+  // Admin and VIP get unlimited
+  if (access.hasFullAccess) {
+    return { allowed: true, plan: access.subscriptionPlan };
+  }
+
+  const plan = access.subscriptionPlan.toLowerCase();
+  const limit = MONTHLY_MOTION_LIMITS[plan] ?? 0;
+
+  // Plan doesn't include AI motion at all
+  if (limit === 0) {
+    return {
+      allowed: false,
+      reason: `AI Motion videos require Visionary or Studio plan. Your ${access.subscriptionPlan} plan includes Cinematic (Ken Burns) quality.`,
+      currentCount: 0,
+      limit: 0,
+      plan,
+    };
+  }
+
+  // Unlimited motion
+  if (limit === -1) {
+    return { allowed: true, plan };
+  }
+
+  const currentCount = await getMonthlyMotionVideoCount(userId);
+
+  if (currentCount >= limit) {
+    return {
+      allowed: false,
+      reason: `You've used all ${limit} AI Motion video${limit === 1 ? '' : 's'} this month on the ${access.subscriptionPlan} plan. Remaining videos will use Cinematic quality. Upgrade to Studio for unlimited AI Motion.`,
+      currentCount,
+      limit,
+      plan,
+    };
+  }
+
+  return { allowed: true, currentCount, limit, plan };
+}
 
 /**
  * Count completed video generations for a user this calendar month.
@@ -312,10 +395,12 @@ export async function getUserQuota(userId: string) {
   const isUnlimited = access.hasFullAccess;
 
   const videoLimit = isUnlimited ? -1 : (MONTHLY_VIDEO_LIMITS[plan] ?? 0);
+  const motionLimit = isUnlimited ? -1 : (MONTHLY_MOTION_LIMITS[plan] ?? 0);
   const rerollLimit = isUnlimited ? -1 : (REROLL_LIMITS[plan] ?? 0);
   const aiBookLimit = isUnlimited ? -1 : (AI_BOOK_LIMITS[plan] ?? 0);
 
   const videosUsed = isUnlimited ? 0 : await getMonthlyVideoCount(userId);
+  const motionUsed = isUnlimited ? 0 : await getMonthlyMotionVideoCount(userId);
   const aiBooksUsed = isUnlimited ? 0 : await getMonthlyAIBookCount(userId);
 
   return {
@@ -325,6 +410,11 @@ export async function getUserQuota(userId: string) {
       used: videosUsed,
       limit: videoLimit,
       remaining: videoLimit === -1 ? -1 : Math.max(0, videoLimit - videosUsed),
+    },
+    motionVideos: {
+      used: motionUsed,
+      limit: motionLimit,
+      remaining: motionLimit === -1 ? -1 : Math.max(0, motionLimit - motionUsed),
     },
     rerollsPerScene: rerollLimit,
     aiBooks: {

@@ -90,9 +90,9 @@ const PLAN_ICONS: Record<string, React.ReactNode> = {
 };
 
 const TIER_LABELS: Record<string, string> = {
-  storyteller: 'Storyteller ($9.99/mo)',
-  visionary: 'Visionary ($24.99/mo)',
-  studio: 'Studio ($49.99/mo)',
+  storyteller: 'Storyteller ($12.99/mo)',
+  visionary: 'Visionary ($29.99/mo)',
+  studio: 'Studio ($59.99/mo)',
   vip_limited: 'VIP All-Access (Limited)',
   vip_forever: 'VIP All-Access (Lifetime)',
 };
@@ -462,9 +462,9 @@ export default function AdminUsersPage() {
     const appUrl = typeof window !== 'undefined' ? window.location.origin : 'https://semonasdreams.com';
     const redeemUrl = `${appUrl}/signup?invite=${inv.code}`;
     const tierLabels: Record<string, string> = {
-      storyteller: 'Storyteller ($9.99/mo)',
-      visionary: 'Visionary ($24.99/mo)',
-      studio: 'Studio ($49.99/mo)',
+      storyteller: 'Storyteller ($12.99/mo)',
+      visionary: 'Visionary ($29.99/mo)',
+      studio: 'Studio ($59.99/mo)',
       vip_limited: 'VIP All-Access (Limited Time)',
       vip_forever: 'VIP All-Access (Lifetime)',
     };
@@ -850,9 +850,9 @@ export default function AdminUsersPage() {
                           onChange={(e) => setInviteForm({ ...inviteForm, tier: e.target.value })}
                           className="w-full px-4 py-2.5 bg-white/5 border border-white/10 rounded-lg text-white focus:outline-none focus:border-amber-500/50"
                         >
-                          <option value="storyteller">Storyteller ($9.99/mo)</option>
-                          <option value="visionary">Visionary ($24.99/mo)</option>
-                          <option value="studio">Studio ($49.99/mo)</option>
+                          <option value="storyteller">Storyteller ($12.99/mo)</option>
+                          <option value="visionary">Visionary ($29.99/mo)</option>
+                          <option value="studio">Studio ($59.99/mo)</option>
                           <option value="vip_limited">VIP All-Access (Limited Time)</option>
                           <option value="vip_forever">VIP All-Access (Lifetime)</option>
                         </select>

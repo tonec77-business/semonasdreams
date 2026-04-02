@@ -37,7 +37,7 @@ interface FeatureRow {
 const featureRows: FeatureRow[] = [
   // --- Pricing & Access ---
   { category: 'Pricing & Access', feature: 'Pricing Model', values: [
-    'Flat monthly ($9.99–$49.99)',
+    'Flat monthly ($12.99–$59.99)',
     'Pay-per-minute (~$20/min)',
     'Credit tiers ($15–$125/mo)',
     'Pay-per-use credits',

@@ -382,7 +382,7 @@ function generateMarketAnalysisHTML(): string {
     </tr>
     <tr>
       <td><strong>Pricing</strong></td>
-      <td>$0&ndash;$49.99/mo + add-ons + credit packs</td>
+      <td>$0&ndash;$59.99/mo + add-ons + credit packs</td>
       <td>$15&ndash;$125/mo (creator/pro tiers)</td>
       <td>$8&ndash;$95/mo (credit-based)</td>
     </tr>
@@ -433,23 +433,23 @@ function generateMarketAnalysisHTML(): string {
     </tr>
     <tr>
       <td><strong>Storyteller</strong></td>
+      <td>$12.99</td>
       <td>$9.99</td>
-      <td>$8.33</td>
-      <td>16% ($20/yr)</td>
+      <td>23% ($36/yr)</td>
       <td>Hobbyist book lovers</td>
     </tr>
     <tr>
       <td><strong>Visionary</strong></td>
-      <td>$24.99</td>
-      <td>$20.83</td>
-      <td>16% ($50/yr)</td>
+      <td>$29.99</td>
+      <td>$23.99</td>
+      <td>20% ($72/yr)</td>
       <td>Serious creators, indie authors</td>
     </tr>
     <tr>
       <td><strong>Studio</strong></td>
-      <td>$49.99</td>
-      <td>$41.66</td>
-      <td>16% ($100/yr)</td>
+      <td>$59.99</td>
+      <td>$47.99</td>
+      <td>20% ($144/yr)</td>
       <td>Power users, small studios</td>
     </tr>
   </table>
