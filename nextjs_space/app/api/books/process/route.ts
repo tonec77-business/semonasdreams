@@ -98,7 +98,7 @@ export async function POST(request: Request) {
         extractedText,
         totalChapters: Math.max(chapters?.length ?? 1, 1),
         chapterData: JSON.stringify(chapters),
-        userId,
+        user: { connect: { id: userId } },
         status: 'published',
       },
     });

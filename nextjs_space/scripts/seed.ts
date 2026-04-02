@@ -54,7 +54,7 @@ async function main() {
             { index: 2, title: 'Dreams Take Flight', text: 'The garden revealed its true magic on the night of the first full moon of summer...' },
           ]),
           extractedText: 'The Secret Garden of Dreams - A cinematic adaptation...',
-          userId: familyUser.id,
+          user: { connect: { id: familyUser.id } },
         },
       });
       console.log('Created sample book for VIP family user');
@@ -84,7 +84,7 @@ async function main() {
             chapterData: JSON.stringify(book.chapters),
             extractedText: `${book.title} by ${book.author} — Public Domain Classic`,
             isPublic: true,
-            userId: adminUser.id,
+            user: { connect: { id: adminUser.id } },
           },
         });
         console.log(`Created public domain book: ${book.title}`);

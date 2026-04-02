@@ -249,7 +249,7 @@ Start directly with the chapter content, no headers or metadata.`;
             generationPrompt: prompt,
             targetAudience: targetAudience || 'adult',
             illustrationStyle: illustrationStyle || null,
-            userId,
+            user: { connect: { id: userId } },
           },
         });
 
