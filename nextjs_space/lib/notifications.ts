@@ -309,12 +309,18 @@ export async function sendDailySocialEmail(tasks: Array<{ title: string; descrip
     </div>
   `;
 
-  await sendNotificationEmail({
-    notificationId: notifId,
-    recipientEmail: 'aclement@semonasdreams.com',
-    subject: `📱 Your Daily Social Playbook \u2013 ${today}`,
-    htmlBody,
-  });
+  // Send to both Antonio and Semona
+  const socialRecipients = ['aclement@semonasdreams.com', 'semomo31@yahoo.com'];
+  await Promise.all(
+    socialRecipients.map(email =>
+      sendNotificationEmail({
+        notificationId: notifId,
+        recipientEmail: email,
+        subject: `📱 Your Daily Social Playbook \u2013 ${today}`,
+        htmlBody,
+      })
+    )
+  );
 }
 
 
@@ -385,10 +391,16 @@ export async function sendLinkedInSocialEmail(
     </div>
   `;
 
-  await sendNotificationEmail({
-    notificationId: notifId,
-    recipientEmail: 'aclement@semonasdreams.com',
-    subject: `💼 LinkedIn Post Ready – ${todayTheme} – ${today}`,
-    htmlBody,
-  });
+  // Send to both Antonio and Semona
+  const linkedinRecipients = ['aclement@semonasdreams.com', 'semomo31@yahoo.com'];
+  await Promise.all(
+    linkedinRecipients.map(email =>
+      sendNotificationEmail({
+        notificationId: notifId,
+        recipientEmail: email,
+        subject: `💼 LinkedIn Post Ready – ${todayTheme} – ${today}`,
+        htmlBody,
+      })
+    )
+  );
 }
