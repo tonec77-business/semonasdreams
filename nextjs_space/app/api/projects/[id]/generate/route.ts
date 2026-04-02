@@ -94,8 +94,20 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const preferredQuality = projectPrefs?.videoQuality || 'auto';
 
   // Determine actual quality based on plan + preference
-  // Users can downgrade (e.g. Studio user picks cinematic for faster results) but never upgrade past their plan
-  const maxQuality = (isStudioTier || isVIP) && !!process.env.LUMA_API_KEY ? 'motion' : isPaidUser ? 'cinematic' : 'slideshow';
+  // Quality tiers: slideshow (free) → cinematic/Ken Burns (paid) → motion/Luma AI (studio+)
+  // Admin/VIP always get at minimum cinematic, and motion if Luma is available
+  const hasLumaKey = !!process.env.LUMA_API_KEY;
+  let maxQuality: string;
+  if ((isStudioTier || isVIP) && hasLumaKey) {
+    maxQuality = 'motion';
+  } else if (isPaidUser || isVIP) {
+    // Paid users and VIP/admin always get cinematic (Ken Burns) at minimum
+    maxQuality = 'cinematic';
+  } else {
+    maxQuality = 'slideshow';
+  }
+  console.log(`[VideoQuality] userId=${userId} isVIP=${isVIP} isPaid=${isPaidUser} isStudio=${isStudioTier} hasLuma=${hasLumaKey} → maxQuality=${maxQuality} preferredQuality=${preferredQuality}`);
+
   const qualityRank: Record<string, number> = { slideshow: 0, cinematic: 1, motion: 2 };
   let videoQuality: string;
   if (preferredQuality === 'auto' || !qualityRank.hasOwnProperty(preferredQuality)) {
