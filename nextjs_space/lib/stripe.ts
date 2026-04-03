@@ -20,13 +20,13 @@ export const getStripe = () => {
 // For now, use price lookup keys or create prices programmatically
 export const PRICE_IDS = {
   // Monthly Subscriptions
-  storyteller_monthly: 'price_1TCSflELTwvSDzaSLF86PFev',
-  visionary_monthly: 'price_1TAZjYELTwvSDzaSrDQNT96c',
-  studio_monthly: 'price_1TAZjUELTwvSDzaSvEsCGNIR',
-  // Annual Subscriptions (20% discount)
-  storyteller_annual: 'price_1TCT23ELTwvSDzaSAjzl7tbi',
-  visionary_annual: 'price_1TCT3cELTwvSDzaSGvozPErh',
-  studio_annual: 'price_1TCT5QELTwvSDzaSzHehQ3Kg',
+  storyteller_monthly: 'price_1THvJBELTwvSDzaSz4V9D3dI',
+  visionary_monthly: 'price_1THvN7ELTwvSDzaSQMYa4ZLd',
+  studio_monthly: 'price_1THvP8ELTwvSDzaSRiSI6f2k',
+  // Annual Subscriptions (~20% discount)
+  storyteller_annual: 'price_1THvLcELTwvSDzaSc64RrsxC',
+  visionary_annual: 'price_1THvO7ELTwvSDzaSJoLbqRc4',
+  studio_annual: 'price_1THvPxELTwvSDzaSjRCBPTLw',
   // Credit packs (one-time)
   credits_5: 'price_1TCURnELTwvSDzaS8RIscJts',
   credits_15: 'price_1TCUSFELTwvSDzaSfmqYV5bc',
