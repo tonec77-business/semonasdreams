@@ -10,8 +10,9 @@ import {
   RefreshCw, Copy, Calendar, Clock, ChevronLeft, ChevronRight,
   Hash, Image, FileText, MessageSquare, Send, Eye, Pencil,
   CheckCircle2, Circle, ArrowLeft, Zap, Target, BarChart3,
-  TrendingUp, Heart, Users, AlertCircle,
+  TrendingUp, Heart, Users, AlertCircle, LayoutGrid, Download,
 } from 'lucide-react';
+import NextImage from 'next/image';
 
 // ── Types ─────────────────────────────────────────────
 interface SocialPost {
@@ -40,6 +41,12 @@ interface SocialTask {
   completedAt: string | null;
 }
 
+interface CarouselSlide {
+  slideNumber: number;
+  imageUrl: string;
+  description: string;
+}
+
 type Tab = 'tasks' | 'posts';
 
 const PRIORITY_COLORS: Record<string, string> = {
@@ -58,15 +65,17 @@ const CATEGORY_ICONS: Record<string, React.ReactNode> = {
 const POST_TYPE_ICONS: Record<string, React.ReactNode> = {
   feed: <Image className="w-4 h-4" />,
   reel: <Zap className="w-4 h-4" />,
-  carousel: <FileText className="w-4 h-4" />,
+  carousel: <LayoutGrid className="w-4 h-4" />,
   story: <Clock className="w-4 h-4" />,
+  linkedin_post: <FileText className="w-4 h-4" />,
 };
 
 const POST_TYPE_COLORS: Record<string, string> = {
   feed: 'text-white/50 bg-white/5',
   reel: 'text-purple-400 bg-purple-500/15 border border-purple-500/30',
-  carousel: 'text-blue-400 bg-blue-500/15',
+  carousel: 'text-gold-400 bg-gold-500/15 border border-gold-500/30',
   story: 'text-amber-400 bg-amber-500/15',
+  linkedin_post: 'text-blue-400 bg-blue-500/15 border border-blue-500/30',
 };
 
 const STATUS_COLORS: Record<string, string> = {
@@ -99,6 +108,12 @@ export default function AdminSocialPage() {
   // Editing post caption
   const [editingPost, setEditingPost] = useState<string | null>(null);
   const [editCaption, setEditCaption] = useState('');
+
+  // Carousel generation
+  const [generatingCarousel, setGeneratingCarousel] = useState(false);
+  const [carouselSlides, setCarouselSlides] = useState<CarouselSlide[]>([]);
+  const [showCarouselModal, setShowCarouselModal] = useState(false);
+  const [carouselBooks, setCarouselBooks] = useState<Array<{ title: string; author: string }>>([]);
 
   // Auth guard
   useEffect(() => {
@@ -200,6 +215,28 @@ export default function AdminSocialPage() {
       const res = await fetch(`/api/admin/social/posts?id=${id}`, { method: 'DELETE' });
       if (res.ok) setPosts(prev => prev.filter(p => p.id !== id));
     } catch (e) { console.error('Delete post error:', e); }
+  };
+
+  // Generate carousel
+  const generateCarousel = async () => {
+    setGeneratingCarousel(true);
+    setCarouselSlides([]);
+    setCarouselBooks([]);
+    try {
+      const res = await fetch('/api/admin/social/generate-carousel', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ bookCount: 3 }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setCarouselSlides(data.slides || []);
+        setCarouselBooks(data.booksUsed || []);
+        setShowCarouselModal(true);
+        await fetchPosts();
+      }
+    } catch (e) { console.error('Generate carousel error:', e); }
+    setGeneratingCarousel(false);
   };
 
   // Copy to clipboard
@@ -384,17 +421,27 @@ export default function AdminSocialPage() {
         {/* ── POST QUEUE TAB ──────────────────────────── */}
         {tab === 'posts' && (
           <div>
-            {/* Generate button */}
-            <div className="flex items-center justify-between mb-6">
+            {/* Generate buttons */}
+            <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-6">
               <p className="text-sm text-white/50">AI-generated post drafts ready to copy & use</p>
-              <button
-                onClick={generatePosts}
-                disabled={generating}
-                className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-pink-500/20 to-purple-500/20 text-pink-400 border border-pink-500/30 hover:from-pink-500/30 hover:to-purple-500/30 text-sm font-medium transition-all disabled:opacity-50"
-              >
-                {generating ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
-                {generating ? 'Generating...' : 'Generate New Posts'}
-              </button>
+              <div className="flex items-center gap-2">
+                <button
+                  onClick={generateCarousel}
+                  disabled={generatingCarousel}
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-gold-500/20 to-amber-500/20 text-gold-400 border border-gold-500/30 hover:from-gold-500/30 hover:to-amber-500/30 text-sm font-medium transition-all disabled:opacity-50"
+                >
+                  {generatingCarousel ? <RefreshCw className="w-4 h-4 animate-spin" /> : <LayoutGrid className="w-4 h-4" />}
+                  {generatingCarousel ? 'Creating Slides...' : 'Generate Carousel'}
+                </button>
+                <button
+                  onClick={generatePosts}
+                  disabled={generating}
+                  className="flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r from-pink-500/20 to-purple-500/20 text-pink-400 border border-pink-500/30 hover:from-pink-500/30 hover:to-purple-500/30 text-sm font-medium transition-all disabled:opacity-50"
+                >
+                  {generating ? <RefreshCw className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                  {generating ? 'Generating...' : 'Generate Posts'}
+                </button>
+              </div>
             </div>
 
             {/* Posts list */}
@@ -422,7 +469,11 @@ export default function AdminSocialPage() {
                     <div className="flex items-center justify-between p-4 border-b border-white/5">
                       <div className="flex items-center gap-3">
                         <div className="flex items-center gap-1.5">
-                          <Instagram className="w-4 h-4 text-pink-400" />
+                          {post.platform === 'linkedin' ? (
+                            <FileText className="w-4 h-4 text-blue-400" />
+                          ) : (
+                            <Instagram className="w-4 h-4 text-pink-400" />
+                          )}
                           <span className="text-xs text-white/40">{post.platform}</span>
                         </div>
                         <span className={`flex items-center gap-1 text-xs px-2 py-0.5 rounded-full font-medium ${POST_TYPE_COLORS[post.postType] || 'text-white/50 bg-white/5'}`}>
@@ -469,6 +520,21 @@ export default function AdminSocialPage() {
                         </button>
                       </div>
                     </div>
+
+                    {/* Carousel image thumbnails */}
+                    {post.postType === 'carousel' && post.imageUrl && (
+                      <div className="px-4 pt-3 pb-1">
+                        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
+                          {post.imageUrl.split(',').filter(Boolean).map((url, i) => (
+                            <a key={i} href={url.trim()} target="_blank" rel="noopener noreferrer" className="flex-shrink-0">
+                              <div className="relative w-16 h-16 rounded-lg overflow-hidden border border-white/10 bg-white/5 hover:border-gold-500/40 transition-all">
+                                <NextImage src={url.trim()} alt={`Slide ${i + 1}`} fill className="object-cover" unoptimized />
+                              </div>
+                            </a>
+                          ))}
+                        </div>
+                      </div>
+                    )}
 
                     {/* Caption preview or edit */}
                     <div className="p-4">
@@ -584,6 +650,82 @@ export default function AdminSocialPage() {
           </div>
         )}
       </main>
+
+      {/* ── CAROUSEL PREVIEW MODAL ──────────────────── */}
+      <AnimatePresence>
+        {showCarouselModal && carouselSlides.length > 0 && (
+          <motion.div
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            className="fixed inset-0 z-[100] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setShowCarouselModal(false)}
+          >
+            <motion.div
+              initial={{ scale: 0.9, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.9, opacity: 0 }}
+              className="bg-[#111] border border-gold-500/30 rounded-2xl max-w-4xl w-full max-h-[90vh] overflow-y-auto p-6"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between mb-6">
+                <div>
+                  <h2 className="text-xl font-bold text-gold-400 font-formal flex items-center gap-2">
+                    <LayoutGrid className="w-5 h-5" />
+                    Carousel Generated!
+                  </h2>
+                  <p className="text-sm text-white/50 mt-1">
+                    {carouselSlides.length} slides featuring {carouselBooks.map(b => b.title).join(', ')}
+                  </p>
+                </div>
+                <button
+                  onClick={() => setShowCarouselModal(false)}
+                  className="p-2 rounded-lg bg-white/5 hover:bg-white/10 text-white/60 hover:text-white transition-all"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-6">
+                {carouselSlides.map((slide) => (
+                  <div key={slide.slideNumber} className="relative group">
+                    <div className="relative aspect-square rounded-lg overflow-hidden border border-white/10 bg-white/5">
+                      <NextImage
+                        src={slide.imageUrl}
+                        alt={slide.description}
+                        fill
+                        className="object-cover"
+                        unoptimized
+                      />
+                    </div>
+                    <p className="text-xs text-white/40 mt-2 text-center">{slide.description}</p>
+                    <a
+                      href={slide.imageUrl}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/60 text-white/70 hover:text-gold-400 opacity-0 group-hover:opacity-100 transition-all"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                ))}
+              </div>
+
+              <div className="flex items-center gap-3 pt-4 border-t border-white/10">
+                <p className="text-xs text-white/40 flex-1">
+                  Slides saved as a carousel post draft. Download each slide and post to Instagram.
+                </p>
+                <button
+                  onClick={() => setShowCarouselModal(false)}
+                  className="px-4 py-2 rounded-xl bg-gold-500/20 text-gold-400 border border-gold-500/30 text-sm font-medium hover:bg-gold-500/30 transition-all"
+                >
+                  Done
+                </button>
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
