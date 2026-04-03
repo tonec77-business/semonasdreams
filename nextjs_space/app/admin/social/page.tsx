@@ -115,6 +115,10 @@ export default function AdminSocialPage() {
   const [showCarouselModal, setShowCarouselModal] = useState(false);
   const [carouselBooks, setCarouselBooks] = useState<Array<{ title: string; author: string }>>([]);
 
+  // Media generation per post
+  const [generatingMedia, setGeneratingMedia] = useState<Record<string, boolean>>({});
+  const [mediaResults, setMediaResults] = useState<Record<string, { url: string; type: 'image' | 'video' }>>({});
+
   // Auth guard
   useEffect(() => {
     if (status === 'unauthenticated') router.push('/login');
@@ -237,6 +241,24 @@ export default function AdminSocialPage() {
       }
     } catch (e) { console.error('Generate carousel error:', e); }
     setGeneratingCarousel(false);
+  };
+
+  // Generate media for a post
+  const generateMedia = async (postId: string, mediaType?: 'image' | 'video') => {
+    setGeneratingMedia(prev => ({ ...prev, [postId]: true }));
+    try {
+      const res = await fetch('/api/admin/social/generate-media', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ postId, mediaType }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setMediaResults(prev => ({ ...prev, [postId]: { url: data.mediaUrl, type: data.mediaType } }));
+        await fetchPosts();
+      }
+    } catch (e) { console.error('Generate media error:', e); }
+    setGeneratingMedia(prev => ({ ...prev, [postId]: false }));
   };
 
   // Copy to clipboard
@@ -521,17 +543,71 @@ export default function AdminSocialPage() {
                       </div>
                     </div>
 
-                    {/* Carousel image thumbnails */}
-                    {post.postType === 'carousel' && post.imageUrl && (
+                    {/* Media thumbnails (images/video) */}
+                    {post.imageUrl && (
                       <div className="px-4 pt-3 pb-1">
-                        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide">
-                          {post.imageUrl.split(',').filter(Boolean).map((url, i) => (
-                            <a key={i} href={url.trim()} target="_blank" rel="noopener noreferrer" className="flex-shrink-0">
-                              <div className="relative w-16 h-16 rounded-lg overflow-hidden border border-white/10 bg-white/5 hover:border-gold-500/40 transition-all">
-                                <NextImage src={url.trim()} alt={`Slide ${i + 1}`} fill className="object-cover" unoptimized />
-                              </div>
+                        <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide items-end">
+                          {post.imageUrl.split(',').filter(Boolean).map((url, i) => {
+                            const isVideo = url.trim().endsWith('.mp4') || url.trim().includes('/videos/');
+                            return isVideo ? (
+                              <a key={i} href={url.trim()} target="_blank" rel="noopener noreferrer" className="flex-shrink-0">
+                                <div className="relative w-20 h-20 rounded-lg overflow-hidden border border-purple-500/30 bg-purple-500/10 flex items-center justify-center hover:border-purple-400/50 transition-all">
+                                  <Zap className="w-6 h-6 text-purple-400" />
+                                  <span className="absolute bottom-1 text-[9px] text-purple-300 font-medium">Video</span>
+                                </div>
+                              </a>
+                            ) : (
+                              <a key={i} href={url.trim()} target="_blank" rel="noopener noreferrer" className="flex-shrink-0">
+                                <div className="relative w-16 h-16 rounded-lg overflow-hidden border border-white/10 bg-white/5 hover:border-gold-500/40 transition-all">
+                                  <NextImage src={url.trim()} alt={`Media ${i + 1}`} fill className="object-cover" unoptimized />
+                                </div>
+                              </a>
+                            );
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {/* Generate Media buttons */}
+                    {post.imagePrompt && (
+                      <div className="px-4 pb-2">
+                        <div className="flex items-center gap-2 flex-wrap">
+                          {!generatingMedia[post.id] ? (
+                            <>
+                              <button
+                                onClick={() => generateMedia(post.id, 'image')}
+                                className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-gold-500/15 to-amber-500/15 text-gold-400 border border-gold-500/25 text-xs font-medium hover:from-gold-500/25 hover:to-amber-500/25 transition-all"
+                              >
+                                <Image className="w-3.5 h-3.5" />
+                                Generate Image
+                              </button>
+                              {(post.postType === 'reel') && (
+                                <button
+                                  onClick={() => generateMedia(post.id, 'video')}
+                                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gradient-to-r from-purple-500/15 to-pink-500/15 text-purple-400 border border-purple-500/25 text-xs font-medium hover:from-purple-500/25 hover:to-pink-500/25 transition-all"
+                                >
+                                  <Zap className="w-3.5 h-3.5" />
+                                  Generate Reel Video
+                                </button>
+                              )}
+                            </>
+                          ) : (
+                            <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 text-white/50 text-xs">
+                              <RefreshCw className="w-3.5 h-3.5 animate-spin" />
+                              {post.postType === 'reel' ? 'Creating reel... (may take 1-2 min)' : 'Generating image...'}
+                            </div>
+                          )}
+                          {mediaResults[post.id] && (
+                            <a
+                              href={mediaResults[post.id].url}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-emerald-500/15 text-emerald-400 border border-emerald-500/25 text-xs font-medium hover:bg-emerald-500/25 transition-all"
+                            >
+                              <Download className="w-3.5 h-3.5" />
+                              Download {mediaResults[post.id].type === 'video' ? 'Video' : 'Image'}
                             </a>
-                          ))}
+                          )}
                         </div>
                       </div>
                     )}
