@@ -89,6 +89,95 @@ const lumaProvider: VideoProvider = {
   },
 };
 
+// ─── Higgsfield AI Provider (via Segmind) ───────────────────────────
+
+const SEGMIND_API_BASE = 'https://api.segmind.com/v1';
+
+const higgsFieldProvider: VideoProvider = {
+  name: 'Higgsfield',
+  isAvailable() {
+    return !!process.env.SEGMIND_API_KEY;
+  },
+  async generateVideo(opts) {
+    const apiKey = process.env.SEGMIND_API_KEY!;
+    const maxWait = opts.maxWaitMs || 300000; // 5 min — Higgsfield takes ~150s
+    const pollInterval = 5000;
+
+    // Submit image-to-video generation
+    const createRes = await fetch(`${SEGMIND_API_BASE}/higgsfield-image2video`, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+      },
+      body: JSON.stringify({
+        model: 'dop-preview',
+        prompt: opts.prompt,
+        image_urls: [opts.imageUrl],
+        motion_strength: 0.8,
+        enhance_prompt: true,
+        check_nsfw: false,
+        seed: Math.floor(Math.random() * 2147483647),
+      }),
+    });
+
+    if (!createRes.ok) {
+      const errText = await createRes.text().catch(() => 'unknown');
+      throw new Error(`Higgsfield creation failed (${createRes.status}): ${errText}`);
+    }
+
+    const createData = await createRes.json();
+
+    // Segmind may return a direct video URL or an async poll URL
+    if (createData?.output || createData?.video_url) {
+      const directUrl = createData.output || createData.video_url;
+      console.log(`[Higgsfield] Got direct result`);
+      return directUrl;
+    }
+
+    const pollUrl = createData?.poll_url || createData?.status_url;
+    const requestId = createData?.request_id || createData?.id;
+    if (!pollUrl && !requestId) {
+      console.error('[Higgsfield] Unexpected response:', JSON.stringify(createData).slice(0, 500));
+      throw new Error('Higgsfield returned no poll URL or request ID');
+    }
+    console.log(`[Higgsfield] Async request ${requestId || 'unknown'}, polling...`);
+
+    // Poll for completion
+    const statusEndpoint = pollUrl || `${SEGMIND_API_BASE}/request/${requestId}`;
+    const startTime = Date.now();
+    while (Date.now() - startTime < maxWait) {
+      await new Promise((r) => setTimeout(r, pollInterval));
+      const statusRes = await fetch(statusEndpoint, {
+        headers: { 'x-api-key': apiKey },
+      });
+
+      if (!statusRes.ok) {
+        const errText = await statusRes.text().catch(() => 'unknown');
+        // 404 = still processing on some Segmind endpoints
+        if (statusRes.status === 404) continue;
+        throw new Error(`Higgsfield status check failed (${statusRes.status}): ${errText}`);
+      }
+
+      const statusData = await statusRes.json();
+      const elapsed = Date.now() - startTime;
+      const state = statusData?.status || 'processing';
+      opts.onProgress?.('Higgsfield', state, elapsed);
+
+      if (state === 'COMPLETED' || state === 'completed' || statusData?.output || statusData?.video_url) {
+        const videoUrl = statusData?.output || statusData?.video_url || statusData?.data?.url;
+        if (!videoUrl) throw new Error('Higgsfield completed but no video URL');
+        console.log(`[Higgsfield] Done in ${Math.round(elapsed / 1000)}s`);
+        return videoUrl;
+      }
+      if (state === 'FAILED' || state === 'failed') {
+        throw new Error(`Higgsfield failed: ${statusData?.error || statusData?.message || 'unknown'}`);
+      }
+    }
+    throw new Error(`Higgsfield timed out after ${Math.round(maxWait / 1000)}s`);
+  },
+};
+
 // ─── Kling AI Provider ──────────────────────────────────────────────
 
 const KLING_API_BASE = 'https://api-singapore.klingai.com/v1';
@@ -202,8 +291,8 @@ const klingProvider: VideoProvider = {
 
 // ─── Provider Registry & Fallback Chain ─────────────────────────────
 
-/** All registered providers in priority order */
-const ALL_PROVIDERS: VideoProvider[] = [lumaProvider, klingProvider];
+/** All registered providers in priority order: Luma → Higgsfield → Kling */
+const ALL_PROVIDERS: VideoProvider[] = [lumaProvider, higgsFieldProvider, klingProvider];
 
 /** Get list of currently available providers (have API keys configured) */
 export function getAvailableProviders(): VideoProvider[] {
@@ -221,7 +310,7 @@ export async function generateMotionVideoWithFallback(opts: VideoGenerationOptio
 }> {
   const available = getAvailableProviders();
   if (available.length === 0) {
-    throw new Error('No video generation providers configured (need LUMA_API_KEY or KLING_ACCESS_KEY+KLING_SECRET_KEY)');
+    throw new Error('No video generation providers configured (need LUMA_API_KEY, SEGMIND_API_KEY, or KLING_ACCESS_KEY+KLING_SECRET_KEY)');
   }
 
   const errors: string[] = [];
@@ -243,5 +332,5 @@ export async function generateMotionVideoWithFallback(opts: VideoGenerationOptio
   throw new Error(`All video providers failed:\n${errors.join('\n')}`);
 }
 
-// Re-export for backward compatibility (existing code that imports from luma.ts)
-export { lumaProvider, klingProvider };
+// Re-export for backward compatibility
+export { lumaProvider, higgsFieldProvider, klingProvider };
