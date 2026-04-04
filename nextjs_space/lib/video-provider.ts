@@ -100,10 +100,12 @@ const higgsFieldProvider: VideoProvider = {
   },
   async generateVideo(opts) {
     const apiKey = process.env.SEGMIND_API_KEY!;
-    const maxWait = opts.maxWaitMs || 300000; // 5 min — Higgsfield takes ~150s
-    const pollInterval = 5000;
+    const startTime = Date.now();
 
-    // Submit image-to-video generation
+    console.log(`[Higgsfield] Submitting image-to-video request...`);
+    opts.onProgress?.('Higgsfield', 'generating', 0);
+
+    // Segmind Higgsfield returns video binary directly (synchronous, ~150s)
     const createRes = await fetch(`${SEGMIND_API_BASE}/higgsfield-image2video`, {
       method: 'POST',
       headers: {
@@ -116,62 +118,83 @@ const higgsFieldProvider: VideoProvider = {
         image_urls: [opts.imageUrl],
         motion_strength: 0.8,
         enhance_prompt: true,
-        check_nsfw: false,
         seed: Math.floor(Math.random() * 2147483647),
       }),
+      signal: AbortSignal.timeout(opts.maxWaitMs || 300000),
     });
 
     if (!createRes.ok) {
       const errText = await createRes.text().catch(() => 'unknown');
-      throw new Error(`Higgsfield creation failed (${createRes.status}): ${errText}`);
+      throw new Error(`Higgsfield failed (${createRes.status}): ${errText}`);
     }
 
-    const createData = await createRes.json();
+    const contentType = createRes.headers.get('content-type') || '';
+    const elapsed = Date.now() - startTime;
 
-    // Segmind may return a direct video URL or an async poll URL
-    if (createData?.output || createData?.video_url) {
-      const directUrl = createData.output || createData.video_url;
-      console.log(`[Higgsfield] Got direct result`);
-      return directUrl;
+    // If response is video binary, upload to S3 and return URL
+    if (contentType.includes('video/') || contentType.includes('octet-stream')) {
+      console.log(`[Higgsfield] Got direct video binary in ${Math.round(elapsed / 1000)}s, uploading to S3...`);
+      opts.onProgress?.('Higgsfield', 'uploading', elapsed);
+
+      // Dynamic import to avoid circular deps
+      const { createS3Client, getBucketConfig } = await import('./aws-config');
+      const { PutObjectCommand } = await import('@aws-sdk/client-s3');
+
+      const s3 = createS3Client();
+      const { bucketName, folderPrefix } = getBucketConfig();
+      const videoBuffer = Buffer.from(await createRes.arrayBuffer());
+      const key = `${folderPrefix}public/videos/higgsfield-${Date.now()}.mp4`;
+
+      await s3.send(new PutObjectCommand({
+        Bucket: bucketName,
+        Key: key,
+        Body: videoBuffer,
+        ContentType: 'video/mp4',
+      }));
+
+      const videoUrl = `https://${bucketName}.s3.${process.env.AWS_REGION || 'us-west-2'}.amazonaws.com/${key}`;
+      console.log(`[Higgsfield] Done in ${Math.round((Date.now() - startTime) / 1000)}s`);
+      return videoUrl;
     }
 
-    const pollUrl = createData?.poll_url || createData?.status_url;
-    const requestId = createData?.request_id || createData?.id;
+    // If response is JSON (async poll pattern or direct URL)
+    const data = await createRes.json();
+    if (data?.output || data?.video_url) {
+      console.log(`[Higgsfield] Got direct URL in ${Math.round(elapsed / 1000)}s`);
+      return data.output || data.video_url;
+    }
+
+    // Async poll fallback
+    const pollUrl = data?.poll_url || data?.status_url;
+    const requestId = data?.request_id || data?.id;
     if (!pollUrl && !requestId) {
-      console.error('[Higgsfield] Unexpected response:', JSON.stringify(createData).slice(0, 500));
-      throw new Error('Higgsfield returned no poll URL or request ID');
+      console.error('[Higgsfield] Unexpected response:', JSON.stringify(data).slice(0, 500));
+      throw new Error('Higgsfield returned no video data or poll URL');
     }
-    console.log(`[Higgsfield] Async request ${requestId || 'unknown'}, polling...`);
 
-    // Poll for completion
+    const maxWait = opts.maxWaitMs || 300000;
     const statusEndpoint = pollUrl || `${SEGMIND_API_BASE}/request/${requestId}`;
-    const startTime = Date.now();
+    console.log(`[Higgsfield] Async request, polling ${statusEndpoint}...`);
+
     while (Date.now() - startTime < maxWait) {
-      await new Promise((r) => setTimeout(r, pollInterval));
-      const statusRes = await fetch(statusEndpoint, {
-        headers: { 'x-api-key': apiKey },
-      });
-
+      await new Promise((r) => setTimeout(r, 5000));
+      const statusRes = await fetch(statusEndpoint, { headers: { 'x-api-key': apiKey } });
       if (!statusRes.ok) {
-        const errText = await statusRes.text().catch(() => 'unknown');
-        // 404 = still processing on some Segmind endpoints
         if (statusRes.status === 404) continue;
-        throw new Error(`Higgsfield status check failed (${statusRes.status}): ${errText}`);
+        throw new Error(`Higgsfield poll failed (${statusRes.status})`);
       }
-
       const statusData = await statusRes.json();
-      const elapsed = Date.now() - startTime;
-      const state = statusData?.status || 'processing';
-      opts.onProgress?.('Higgsfield', state, elapsed);
+      const el = Date.now() - startTime;
+      opts.onProgress?.('Higgsfield', statusData?.status || 'processing', el);
 
-      if (state === 'COMPLETED' || state === 'completed' || statusData?.output || statusData?.video_url) {
-        const videoUrl = statusData?.output || statusData?.video_url || statusData?.data?.url;
+      if (statusData?.status === 'COMPLETED' || statusData?.output || statusData?.video_url) {
+        const videoUrl = statusData?.output || statusData?.video_url;
         if (!videoUrl) throw new Error('Higgsfield completed but no video URL');
-        console.log(`[Higgsfield] Done in ${Math.round(elapsed / 1000)}s`);
+        console.log(`[Higgsfield] Done in ${Math.round(el / 1000)}s`);
         return videoUrl;
       }
-      if (state === 'FAILED' || state === 'failed') {
-        throw new Error(`Higgsfield failed: ${statusData?.error || statusData?.message || 'unknown'}`);
+      if (statusData?.status === 'FAILED') {
+        throw new Error(`Higgsfield failed: ${statusData?.error || 'unknown'}`);
       }
     }
     throw new Error(`Higgsfield timed out after ${Math.round(maxWait / 1000)}s`);
