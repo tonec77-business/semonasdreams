@@ -53,13 +53,13 @@ export const AI_BOOK_LIMITS: Record<string, number> = {
  * These represent what the USER pays (not our cost).
  */
 export const CREDIT_COSTS = {
-  video_generation: 75,     // 75 credits per chapter video ($0.75)
+  video_generation: 125,    // 125 credits per chapter video ($1.25) — accounts for Higgsfield as primary provider
   image_reroll: 15,         // 15 credits per image re-roll ($0.15)
   scene_remix: 15,          // 15 credits per scene remix ($0.15)
   dream_poster: 20,         // 20 credits per dream poster ($0.20)
   ai_book_creation: 100,    // 100 credits per AI book ($1.00)
   animated_story: 30,       // 30 credits per animated story ($0.30)
-  branch_video: 75,         // 75 credits per branch video ($0.75)
+  branch_video: 125,        // 125 credits per branch video ($1.25) — matches primary Higgsfield cost
   full_movie_assembly: 100, // 100 credits flat fee to assemble chapters into a full movie
 };
 
@@ -87,6 +87,7 @@ export const MONTHLY_MOTION_LIMITS: Record<string, number> = {
  * - A flat assembly fee (in credits) is charged to stitch chapters into a movie
  * - This makes Full Movie ~$60/mo subscription + $100 assembly = ~$160 total
  *   vs. Creatorwood's $600–$2,000 for the same output
+ * - Per-video credit cost is 125 ($1.25) to cover Higgsfield as primary AI motion provider
  * 
  * Guardrails:
  * - Max 12 chapters per movie (cost ceiling)

@@ -314,8 +314,8 @@ const klingProvider: VideoProvider = {
 
 // ─── Provider Registry & Fallback Chain ─────────────────────────────
 
-/** All registered providers in priority order: Luma → Higgsfield → Kling */
-const ALL_PROVIDERS: VideoProvider[] = [lumaProvider, higgsFieldProvider, klingProvider];
+/** All registered providers in priority order: Higgsfield → Luma → Kling */
+const ALL_PROVIDERS: VideoProvider[] = [higgsFieldProvider, lumaProvider, klingProvider];
 
 /** Get list of currently available providers (have API keys configured) */
 export function getAvailableProviders(): VideoProvider[] {
