@@ -4,12 +4,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
-import OpenAI from 'openai';
-
-const openai = new OpenAI({
-  apiKey: process.env.ABACUSAI_API_KEY,
-  baseURL: 'https://routellm.abacus.ai/v1',
-});
 
 async function requireAdmin() {
   const session = await getServerSession(authOptions);
@@ -27,16 +21,36 @@ interface SlideResult {
 
 async function generateImage(prompt: string): Promise<string | null> {
   try {
-    const response = await openai.chat.completions.create({
-      model: 'gpt-4.1-mini',
-      messages: [{ role: 'user', content: prompt }],
-      modalities: ['image'] as unknown as undefined,
-      image_config: { width: 1024, height: 1024 } as unknown as undefined,
-      stream: false,
-    } as Parameters<typeof openai.chat.completions.create>[0]) as unknown as OpenAI.Chat.ChatCompletion;
+    const response = await fetch('https://apps.abacus.ai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${process.env.ABACUSAI_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: 'gpt-5.1',
+        messages: [{ role: 'user', content: prompt }],
+        modalities: ['image'],
+        image_config: { aspect_ratio: '1:1', quality: 'high', num_images: 1 },
+      }),
+    });
 
-    const content = response.choices[0]?.message?.content || '';
-    // Extract image URL from response
+    if (!response.ok) {
+      const errText = await response.text();
+      console.error('Image generation API error:', response.status, errText);
+      return null;
+    }
+
+    const data = await response.json();
+    const images = data.choices?.[0]?.message?.images;
+    if (images && images.length > 0) {
+      const imageData = images[0];
+      const imageUrl = imageData?.image_url?.url || imageData?.url;
+      if (imageUrl) return imageUrl;
+    }
+
+    // Fallback: check content for URL
+    const content = data.choices?.[0]?.message?.content || '';
     const urlMatch = content.match(/https:\/\/[^\s"'<>]+\.(png|jpg|jpeg|webp)/i);
     return urlMatch ? urlMatch[0] : null;
   } catch (err) {
@@ -67,13 +81,19 @@ export async function POST(req: NextRequest) {
     // Use LLM to pick the best books and generate prompts
     const bookList = books.map(b => `${b.title} by ${b.author} (${b.genre})`).join('\n');
 
-    const planResponse = await openai.chat.completions.create({
-      model: 'gpt-4.1-mini',
-      temperature: 0.8,
-      messages: [
-        {
-          role: 'system',
-          content: `You are a creative director for Semona's Dreams, a platform that transforms books into cinematic movies. You're planning an Instagram carousel that shows book pages side-by-side with AI-generated cinematic scenes.
+    const planResp = await fetch('https://apps.abacus.ai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${process.env.ABACUSAI_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: 'gpt-4.1-mini',
+        temperature: 0.8,
+        messages: [
+          {
+            role: 'system',
+            content: `You are a creative director for Semona's Dreams, a platform that transforms books into cinematic movies. You're planning an Instagram carousel that shows book pages side-by-side with AI-generated cinematic scenes.
 
 Pick ${bookCount} visually interesting books from the list and create image generation prompts for each.
 
@@ -86,15 +106,17 @@ Return a JSON array of objects with:
 - "hashtags": 15 relevant hashtags
 
 Return ONLY the JSON array, no other text.`,
-        },
-        {
-          role: 'user',
-          content: `Available books:\n${bookList}\n\nPick ${bookCount} and create carousel prompts.`,
-        },
-      ],
+          },
+          {
+            role: 'user',
+            content: `Available books:\n${bookList}\n\nPick ${bookCount} and create carousel prompts.`,
+          },
+        ],
+      }),
     });
 
-    const planRaw = planResponse.choices[0]?.message?.content || '[]';
+    const planData = await planResp.json();
+    const planRaw = planData.choices?.[0]?.message?.content || '[]';
     const jsonMatch = planRaw.match(/\[\s*\{[\s\S]*\}\s*\]/);
     if (!jsonMatch) {
       return NextResponse.json({ error: 'Failed to plan carousel' }, { status: 500 });

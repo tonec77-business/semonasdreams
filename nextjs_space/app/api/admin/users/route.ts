@@ -26,7 +26,12 @@ export async function GET(request: Request) {
     const limit = parseInt(searchParams.get('limit') || '20');
     const skip = (page - 1) * limit;
 
-    const where: Record<string, unknown> = {};
+    // Hide internal test/seed accounts from the admin view
+    const HIDDEN_EMAILS = ['john@doe.com', 'author@semonasdreams.com'];
+
+    const where: Record<string, unknown> = {
+      email: { notIn: HIDDEN_EMAILS },
+    };
 
     if (search) {
       where.OR = [

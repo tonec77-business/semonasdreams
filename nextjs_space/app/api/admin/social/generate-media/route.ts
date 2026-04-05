@@ -4,12 +4,6 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
-import OpenAI from 'openai';
-
-const openai = new OpenAI({
-  apiKey: process.env.ABACUSAI_API_KEY,
-  baseURL: 'https://routellm.abacus.ai/v1',
-});
 
 async function requireAdmin() {
   const session = await getServerSession(authOptions);
@@ -19,17 +13,39 @@ async function requireAdmin() {
   return user;
 }
 
-async function generateImage(prompt: string): Promise<string | null> {
+async function generateImage(prompt: string, aspectRatio: string = '1:1'): Promise<string | null> {
   try {
-    const response = await openai.chat.completions.create({
-      model: 'gpt-4.1-mini',
-      messages: [{ role: 'user', content: prompt }],
-      modalities: ['image'] as unknown as undefined,
-      image_config: { width: 1024, height: 1024 } as unknown as undefined,
-      stream: false,
-    } as Parameters<typeof openai.chat.completions.create>[0]) as unknown as OpenAI.Chat.ChatCompletion;
+    const response = await fetch('https://apps.abacus.ai/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'Authorization': `Bearer ${process.env.ABACUSAI_API_KEY}`,
+      },
+      body: JSON.stringify({
+        model: 'gpt-5.1',
+        messages: [{ role: 'user', content: prompt }],
+        modalities: ['image'],
+        image_config: { aspect_ratio: aspectRatio, quality: 'high', num_images: 1 },
+      }),
+    });
 
-    const content = response.choices[0]?.message?.content || '';
+    if (!response.ok) {
+      const errText = await response.text();
+      console.error('Image generation API error:', response.status, errText);
+      return null;
+    }
+
+    const data = await response.json();
+    // Check for images in the response
+    const images = data.choices?.[0]?.message?.images;
+    if (images && images.length > 0) {
+      const imageData = images[0];
+      const imageUrl = imageData?.image_url?.url || imageData?.url;
+      if (imageUrl) return imageUrl;
+    }
+
+    // Fallback: check content for URL
+    const content = data.choices?.[0]?.message?.content || '';
     const urlMatch = content.match(/https:\/\/[^\s"'<>]+\.(png|jpg|jpeg|webp)/i);
     return urlMatch ? urlMatch[0] : null;
   } catch (err) {
