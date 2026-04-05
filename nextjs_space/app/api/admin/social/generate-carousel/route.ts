@@ -4,6 +4,24 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
+import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
+
+/** Upload a base64 data-URI to S3 and return a public URL */
+async function uploadBase64ToS3(dataUri: string, filenamePrefix: string): Promise<string> {
+  const base64Data = dataUri.split(',')[1] ?? '';
+  const buffer = Buffer.from(base64Data, 'base64');
+  const ext = dataUri.includes('image/png') ? 'png' : 'jpg';
+  const filename = `social_${filenamePrefix}_${Date.now()}.${ext}`;
+  const contentType = ext === 'png' ? 'image/png' : 'image/jpeg';
+
+  const { uploadUrl, cloud_storage_path } = await generatePresignedUploadUrl(filename, contentType, true);
+  await fetch(uploadUrl, {
+    method: 'PUT',
+    headers: { 'Content-Type': contentType, 'Content-Disposition': 'attachment' },
+    body: buffer,
+  });
+  return await getFileUrl(cloud_storage_path, true);
+}
 
 async function requireAdmin() {
   const session = await getServerSession(authOptions);
@@ -45,8 +63,14 @@ async function generateImage(prompt: string): Promise<string | null> {
     const images = data.choices?.[0]?.message?.images;
     if (images && images.length > 0) {
       const imageData = images[0];
-      const imageUrl = imageData?.image_url?.url || imageData?.url;
-      if (imageUrl) return imageUrl;
+      const rawUrl = imageData?.image_url?.url || imageData?.url;
+      if (rawUrl) {
+        // If base64 data URI, upload to S3 first
+        if (rawUrl.startsWith('data:')) {
+          return await uploadBase64ToS3(rawUrl, 'carousel');
+        }
+        return rawUrl;
+      }
     }
 
     // Fallback: check content for URL
