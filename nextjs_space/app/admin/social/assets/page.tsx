@@ -411,22 +411,32 @@ export default function SocialAssetsPage() {
                                     <div className="space-y-2">
                                       <span className="text-xs text-platinum-500 flex items-center gap-1"><ImagePlus className="w-3 h-3" /> Attached Images ({postImages.length})</span>
                                       <div className="grid grid-cols-2 sm:grid-cols-3 gap-2">
-                                        {postImages.map((url, idx) => (
-                                          <div key={idx} className="relative group rounded-lg overflow-hidden border border-white/10 aspect-square bg-white/5">
-                                            <Image src={url} alt={`Slide ${idx + 1}`} fill className="object-cover" sizes="200px" />
-                                            <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
-                                              <a href={url} target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg bg-white/20 hover:bg-white/30 text-white transition-colors">
-                                                <Download className="w-4 h-4" />
-                                              </a>
-                                              <button onClick={() => removeImage(post.id, url)} className="p-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 transition-colors">
-                                                <Trash2 className="w-4 h-4" />
-                                              </button>
+                                        {postImages.map((url, idx) => {
+                                          const isDataUri = url.trim().startsWith('data:');
+                                          return (
+                                            <div key={idx} className="relative group rounded-lg overflow-hidden border border-white/10 aspect-square bg-white/5">
+                                              {isDataUri ? (
+                                                // eslint-disable-next-line @next/next/no-img-element
+                                                <img src={url} alt={`Slide ${idx + 1}`} className="w-full h-full object-cover" />
+                                              ) : (
+                                                <Image src={url} alt={`Slide ${idx + 1}`} fill className="object-cover" sizes="200px" />
+                                              )}
+                                              <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
+                                                {!isDataUri && (
+                                                  <a href={url} target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg bg-white/20 hover:bg-white/30 text-white transition-colors">
+                                                    <Download className="w-4 h-4" />
+                                                  </a>
+                                                )}
+                                                <button onClick={() => removeImage(post.id, url)} className="p-2 rounded-lg bg-red-500/20 hover:bg-red-500/30 text-red-400 transition-colors">
+                                                  <Trash2 className="w-4 h-4" />
+                                                </button>
+                                              </div>
+                                              <div className="absolute bottom-1 left-1 text-[10px] bg-black/60 text-white px-1.5 py-0.5 rounded">
+                                                {isDataUri ? '⚠️ ' : ''}Slide {idx + 1}
+                                              </div>
                                             </div>
-                                            <div className="absolute bottom-1 left-1 text-[10px] bg-black/60 text-white px-1.5 py-0.5 rounded">
-                                              Slide {idx + 1}
-                                            </div>
-                                          </div>
-                                        ))}
+                                          );
+                                        })}
                                       </div>
                                     </div>
                                   )}

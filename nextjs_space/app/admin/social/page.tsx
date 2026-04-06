@@ -117,6 +117,7 @@ export default function AdminSocialPage() {
 
   // Media generation per post
   const [generatingMedia, setGeneratingMedia] = useState<Record<string, boolean>>({});
+  const [migratingPosts, setMigratingPosts] = useState<Record<string, boolean>>({});
   const [mediaResults, setMediaResults] = useState<Record<string, { url: string; type: 'image' | 'video' }>>({});
 
   // Auth guard
@@ -244,6 +245,30 @@ export default function AdminSocialPage() {
   };
 
   // Generate media for a post
+  // Migrate data URI images to S3 for a specific post
+  const migratePostImages = async (postId: string) => {
+    setMigratingPosts(prev => ({ ...prev, [postId]: true }));
+    try {
+      const res = await fetch('/api/admin/social/migrate-images', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ postId }),
+      });
+      if (res.ok) {
+        // Refresh posts to get updated URLs
+        const postsRes = await fetch('/api/admin/social/posts');
+        if (postsRes.ok) {
+          const data = await postsRes.json();
+          setPosts(data.posts || []);
+        }
+      }
+    } catch (err) {
+      console.error('Migration error:', err);
+    } finally {
+      setMigratingPosts(prev => ({ ...prev, [postId]: false }));
+    }
+  };
+
   const generateMedia = async (postId: string, mediaType?: 'image' | 'video') => {
     setGeneratingMedia(prev => ({ ...prev, [postId]: true }));
     try {
@@ -548,22 +573,42 @@ export default function AdminSocialPage() {
                       <div className="px-4 pt-3 pb-1">
                         <div className="flex gap-2 overflow-x-auto pb-2 scrollbar-hide items-end">
                           {post.imageUrl.split(',').filter(Boolean).map((url, i) => {
-                            const isVideo = url.trim().endsWith('.mp4') || url.trim().includes('/videos/');
+                            const trimmed = url.trim();
+                            const isVideo = trimmed.endsWith('.mp4') || trimmed.includes('/videos/');
+                            const isDataUri = trimmed.startsWith('data:');
                             return isVideo ? (
-                              <a key={i} href={url.trim()} target="_blank" rel="noopener noreferrer" className="flex-shrink-0">
+                              <a key={i} href={trimmed} target="_blank" rel="noopener noreferrer" className="flex-shrink-0">
                                 <div className="relative w-20 h-20 rounded-lg overflow-hidden border border-purple-500/30 bg-purple-500/10 flex items-center justify-center hover:border-purple-400/50 transition-all">
                                   <Zap className="w-6 h-6 text-purple-400" />
                                   <span className="absolute bottom-1 text-[9px] text-purple-300 font-medium">Video</span>
                                 </div>
                               </a>
+                            ) : isDataUri ? (
+                              <div key={i} className="flex-shrink-0 relative group">
+                                <div className="relative w-16 h-16 rounded-lg overflow-hidden border border-amber-500/30 bg-amber-500/5">
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img src={trimmed} alt={`Media ${i + 1}`} className="w-full h-full object-cover" />
+                                </div>
+                                <span className="absolute -top-1 -right-1 bg-amber-600 text-[7px] text-white px-1 rounded font-bold">BASE64</span>
+                              </div>
                             ) : (
-                              <a key={i} href={url.trim()} target="_blank" rel="noopener noreferrer" className="flex-shrink-0">
+                              <a key={i} href={trimmed} target="_blank" rel="noopener noreferrer" className="flex-shrink-0">
                                 <div className="relative w-16 h-16 rounded-lg overflow-hidden border border-white/10 bg-white/5 hover:border-gold-500/40 transition-all">
-                                  <NextImage src={url.trim()} alt={`Media ${i + 1}`} fill className="object-cover" unoptimized />
+                                  <NextImage src={trimmed} alt={`Media ${i + 1}`} fill className="object-cover" unoptimized />
                                 </div>
                               </a>
                             );
                           })}
+                          {/* Show migrate button if any URLs are data URIs */}
+                          {post.imageUrl.split(',').some(u => u.trim().startsWith('data:')) && (
+                            <button
+                              onClick={() => migratePostImages(post.id)}
+                              disabled={!!migratingPosts[post.id]}
+                              className="flex-shrink-0 flex items-center gap-1 px-2 py-1 rounded-lg bg-amber-500/15 text-amber-400 border border-amber-500/25 text-[10px] font-medium hover:bg-amber-500/25 transition-all disabled:opacity-50"
+                            >
+                              {migratingPosts[post.id] ? '⏳ Fixing...' : '🔧 Fix URLs'}
+                            </button>
+                          )}
                         </div>
                       </div>
                     )}
@@ -763,28 +808,32 @@ export default function AdminSocialPage() {
               </div>
 
               <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 mb-6">
-                {carouselSlides.map((slide) => (
-                  <div key={slide.slideNumber} className="relative group">
-                    <div className="relative aspect-square rounded-lg overflow-hidden border border-white/10 bg-white/5">
-                      <NextImage
-                        src={slide.imageUrl}
-                        alt={slide.description}
-                        fill
-                        className="object-cover"
-                        unoptimized
-                      />
+                {carouselSlides.map((slide) => {
+                  const isDataUri = slide.imageUrl.startsWith('data:');
+                  return (
+                    <div key={slide.slideNumber} className="relative group">
+                      <div className="relative aspect-square rounded-lg overflow-hidden border border-white/10 bg-white/5">
+                        {isDataUri ? (
+                          // eslint-disable-next-line @next/next/no-img-element
+                          <img src={slide.imageUrl} alt={slide.description} className="w-full h-full object-cover" />
+                        ) : (
+                          <NextImage src={slide.imageUrl} alt={slide.description} fill className="object-cover" unoptimized />
+                        )}
+                      </div>
+                      <p className="text-xs text-white/40 mt-2 text-center">{slide.description}</p>
+                      {!isDataUri && (
+                        <a
+                          href={slide.imageUrl}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/60 text-white/70 hover:text-gold-400 opacity-0 group-hover:opacity-100 transition-all"
+                        >
+                          <Download className="w-3.5 h-3.5" />
+                        </a>
+                      )}
                     </div>
-                    <p className="text-xs text-white/40 mt-2 text-center">{slide.description}</p>
-                    <a
-                      href={slide.imageUrl}
-                      target="_blank"
-                      rel="noopener noreferrer"
-                      className="absolute top-2 right-2 p-1.5 rounded-lg bg-black/60 text-white/70 hover:text-gold-400 opacity-0 group-hover:opacity-100 transition-all"
-                    >
-                      <Download className="w-3.5 h-3.5" />
-                    </a>
-                  </div>
-                ))}
+                  );
+                })}
               </div>
 
               <div className="flex items-center gap-3 pt-4 border-t border-white/10">
