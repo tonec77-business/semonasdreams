@@ -11,6 +11,8 @@ import { HummingbirdBackground } from '../../components/hummingbird-bg';
 import { AESTHETIC_ENGINES } from '@/lib/aesthetic-engines';
 import { VIDEO_QUALITY_TIERS } from '@/lib/video-transitions';
 import ProjectAddOns from './project-addons';
+import { VideoCelebration } from '../../components/video-celebration';
+import { useVideoNotification } from '@/hooks/use-video-notification';
 
 interface SceneItem {
   id: string;
@@ -116,6 +118,10 @@ export function ProjectContent() {
   const [applyingRemix, setApplyingRemix] = useState<string | null>(null);
   const [deletingRemix, setDeletingRemix] = useState<string | null>(null);
   const [compareRemix, setCompareRemix] = useState<{ sceneId: string; remixId: string; remixUrl: string; remixPrompt: string; originalUrl: string; sceneTitle: string } | null>(null);
+  // Celebration
+  const [showCelebration, setShowCelebration] = useState(false);
+  const celebrationShownRef = useRef(false);
+  const { requestPermission, notifyVideoComplete } = useVideoNotification();
 
   const canDownload = DOWNLOAD_ALLOWED_PLANS.includes(userPlan.toLowerCase());
 
@@ -215,6 +221,12 @@ export function ProjectContent() {
                 setProgress(100);
                 setProgressMessage('Video generated successfully!');
                 setCurrentStep('complete');
+                // Trigger celebration & browser notification
+                if (!celebrationShownRef.current) {
+                  celebrationShownRef.current = true;
+                  setShowCelebration(true);
+                  notifyVideoComplete(p.title, p.book?.title || 'Your Book');
+                }
               } else if (p.status === 'failed') {
                 // Generation failed in background
                 if (pollingRef.current) clearInterval(pollingRef.current);
@@ -301,10 +313,13 @@ export function ProjectContent() {
   const handleGenerate = async () => {
     // Save any customization changes first
     if (hasChanges) await handleSaveCustomization();
+    celebrationShownRef.current = false;
     setGenerating(true);
     setProgress(0);
     setProgressMessage('Starting generation...');
     setCurrentStep('analyze');
+    // Request notification permission for background tab alerts
+    requestPermission();
     abortControllerRef.current = new AbortController();
 
     try {
@@ -345,7 +360,18 @@ export function ProjectContent() {
                 handleGenerate();
                 return;
               }
-              if (data.status === 'completed' || data.status === 'error') {
+              if (data.status === 'completed') {
+                await fetchProject();
+                setGenerating(false);
+                // Trigger celebration & browser notification
+                if (!celebrationShownRef.current) {
+                  celebrationShownRef.current = true;
+                  setShowCelebration(true);
+                  notifyVideoComplete(project?.title || 'Your Movie', project?.book?.title || 'Your Book');
+                }
+                return;
+              }
+              if (data.status === 'error') {
                 await fetchProject();
                 setGenerating(false);
                 return;
@@ -1506,6 +1532,17 @@ export function ProjectContent() {
           </motion.div>
         )}
       </AnimatePresence>
+
+      {/* Video Completion Celebration */}
+      <VideoCelebration
+        show={showCelebration}
+        onClose={() => setShowCelebration(false)}
+        projectTitle={project?.title || 'Your Movie'}
+        bookTitle={project?.book?.title || 'Your Book'}
+        bookAuthor={project?.book?.author || 'Unknown'}
+        projectId={projectId}
+        videoUrl={project?.videoUrl}
+      />
     </div>
   );
 }
