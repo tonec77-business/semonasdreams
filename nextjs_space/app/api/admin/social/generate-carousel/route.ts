@@ -218,7 +218,8 @@ Return ONLY the JSON array, no other text.`,
 
     // Build caption
     const mainCaption = plans[0]?.caption || 'What if your favorite book became a movie? Swipe to find out...';
-    const mainHashtags = plans[0]?.hashtags || '#BookToMovie #SemonasDreams #AIFilmmaking #CinematicAI';
+    const rawHashtags = plans[0]?.hashtags;
+    const mainHashtags = Array.isArray(rawHashtags) ? rawHashtags.join(' ') : (rawHashtags || '#BookToMovie #SemonasDreams #AIFilmmaking #CinematicAI');
 
     // Save as social post
     const post = await prisma.socialPost.create({

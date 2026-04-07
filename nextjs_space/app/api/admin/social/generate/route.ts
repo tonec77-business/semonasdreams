@@ -95,7 +95,7 @@ ${recentCaptions || '(none yet)'}`,
       notes: string;
     }> = jsonMatch ? JSON.parse(jsonMatch[0]) : JSON.parse(raw);
 
-    // Save to database
+    // Save to database — normalize hashtags (LLM may return string or array)
     const created = await Promise.all(
       posts.map((p) =>
         prisma.socialPost.create({
@@ -103,7 +103,7 @@ ${recentCaptions || '(none yet)'}`,
             platform: 'instagram',
             postType: p.postType || 'feed',
             caption: p.caption,
-            hashtags: p.hashtags || null,
+            hashtags: Array.isArray(p.hashtags) ? p.hashtags.join(' ') : (p.hashtags || null),
             imagePrompt: p.imagePrompt || null,
             notes: p.notes || null,
             status: 'draft',
