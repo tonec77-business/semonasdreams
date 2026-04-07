@@ -26,35 +26,42 @@ export async function GET(request: Request) {
     const limit = parseInt(searchParams.get('limit') || '20');
     const skip = (page - 1) * limit;
 
-    // Hide internal test/seed accounts from the admin view
+    // Hide internal test/seed accounts and automated test users from admin view
     const HIDDEN_EMAILS = ['john@doe.com', 'author@semonasdreams.com'];
 
-    const where: Record<string, unknown> = {
-      email: { notIn: HIDDEN_EMAILS },
-    };
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+    const andConditions: any[] = [
+      { email: { notIn: HIDDEN_EMAILS } },
+      { NOT: { email: { endsWith: '@example.com' } } },
+      { NOT: { AND: [{ email: { contains: 'testuser' } }, { name: 'Test User' }] } },
+    ];
 
     if (search) {
-      where.OR = [
-        { email: { contains: search, mode: 'insensitive' } },
-        { name: { contains: search, mode: 'insensitive' } },
-      ];
+      andConditions.push({
+        OR: [
+          { email: { contains: search, mode: 'insensitive' } },
+          { name: { contains: search, mode: 'insensitive' } },
+        ],
+      });
     }
 
     if (vipOnly) {
-      where.isVIP = true;
+      andConditions.push({ isVIP: true });
     }
 
     // Support filtering by plan
     const planFilter = searchParams.get('plan');
     if (planFilter && planFilter !== 'all') {
-      where.subscriptionPlan = planFilter;
+      andConditions.push({ subscriptionPlan: planFilter });
     }
 
     // Support filtering by role
     const roleFilter = searchParams.get('role');
     if (roleFilter && roleFilter !== 'all') {
-      where.role = roleFilter;
+      andConditions.push({ role: roleFilter });
     }
+
+    const where = { AND: andConditions };
 
     const [users, total] = await Promise.all([
       prisma.user.findMany({
