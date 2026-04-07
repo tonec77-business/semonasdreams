@@ -177,8 +177,16 @@ Each object:
 - "postType": "feed", "carousel", or "reel"
 - "caption": full caption (max 2200 chars). Must pass as human-written. For reels, hook in first line.
 - "hashtags": 12-18 hashtags as a string
-- "imagePrompt": for feed/carousel: describe the visual. For reels: EXACT step-by-step video concept (what to film, text overlays, audio, duration, transitions)
-- "notes": posting strategy and filming instructions
+- "imagePrompt": HYPER-SPECIFIC visual description like a cinematographer's shot list. Include:
+  * Exact subject, scene composition (rule of thirds, centered hero, dutch angle, overhead)
+  * Camera + lens: "Sony A7R V with Zeiss 85mm f/1.4" or "Arri Alexa with anamorphic Cooke"
+  * Lighting setup: "warm tungsten key light from upper-left, cool blue fill, rim light"
+  * Color palette: hex codes or film references ("Blade Runner 2049 teal-orange grade")
+  * Atmosphere: dust motes, rain, lens flare, volumetric fog, bokeh quality
+  * For REELS: exact 4-scene storyboard with scene descriptions and text overlay timing
+  * Always: "dark luxury aesthetic, gold accents (#D4AF37), black (#0a0a0a)"
+  * Style reference: a real cinematographer, film, or photographer
+- "notes": posting strategy, optimal time (Pacific), engagement hooks
 
 REEL IDEAS (pick one or invent similar):
 - Screen recording of a book being transformed on the platform

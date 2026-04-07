@@ -11,7 +11,7 @@ async function uploadBase64ToS3(dataUri: string, filenamePrefix: string): Promis
   const base64Data = dataUri.split(',')[1] ?? '';
   const buffer = Buffer.from(base64Data, 'base64');
   const ext = dataUri.includes('image/png') ? 'png' : 'jpg';
-  const filename = `social_${filenamePrefix}_${Date.now()}.${ext}`;
+  const filename = `social_${filenamePrefix}_${Date.now()}_${Math.random().toString(36).slice(2, 6)}.${ext}`;
   const contentType = ext === 'png' ? 'image/png' : 'image/jpeg';
 
   const { uploadUrl, cloud_storage_path } = await generatePresignedUploadUrl(filename, contentType, true);
@@ -37,7 +37,7 @@ interface SlideResult {
   description: string;
 }
 
-async function generateImage(prompt: string): Promise<string | null> {
+async function generateImage(prompt: string, aspectRatio: string = '1:1'): Promise<string | null> {
   try {
     const response = await fetch('https://apps.abacus.ai/v1/chat/completions', {
       method: 'POST',
@@ -49,7 +49,7 @@ async function generateImage(prompt: string): Promise<string | null> {
         model: 'gpt-5.1',
         messages: [{ role: 'user', content: prompt }],
         modalities: ['image'],
-        image_config: { aspect_ratio: '1:1', quality: 'high', num_images: 1 },
+        image_config: { aspect_ratio: aspectRatio, quality: 'high', num_images: 1 },
       }),
     });
 
@@ -65,7 +65,6 @@ async function generateImage(prompt: string): Promise<string | null> {
       const imageData = images[0];
       const rawUrl = imageData?.image_url?.url || imageData?.url;
       if (rawUrl) {
-        // If base64 data URI, upload to S3 first
         if (rawUrl.startsWith('data:')) {
           return await uploadBase64ToS3(rawUrl, 'carousel');
         }
@@ -73,7 +72,6 @@ async function generateImage(prompt: string): Promise<string | null> {
       }
     }
 
-    // Fallback: check content for URL
     const content = data.choices?.[0]?.message?.content || '';
     const urlMatch = content.match(/https:\/\/[^\s"'<>]+\.(png|jpg|jpeg|webp)/i);
     return urlMatch ? urlMatch[0] : null;
@@ -103,7 +101,7 @@ export async function POST(req: NextRequest) {
     }
 
     // Use LLM to pick the best books and generate prompts
-    const bookList = books.map(b => `${b.title} by ${b.author} (${b.genre})`).join('\n');
+    const bookList = books.map(b => `${b.title} by ${b.author} (${b.genre}): ${(b.description || '').slice(0, 100)}`).join('\n');
 
     const planResp = await fetch('https://apps.abacus.ai/v1/chat/completions', {
       method: 'POST',
@@ -117,16 +115,18 @@ export async function POST(req: NextRequest) {
         messages: [
           {
             role: 'system',
-            content: `You are a creative director for Semona's Dreams, a platform that transforms books into cinematic movies. You're planning an Instagram carousel that shows book pages side-by-side with AI-generated cinematic scenes.
+            content: `You are an elite creative director for Semona's Dreams, a premium AI platform that transforms books into cinematic movies. You're planning an Instagram carousel that goes viral.
 
-Pick ${bookCount} visually interesting books from the list and create image generation prompts for each.
+Pick ${bookCount} visually stunning books from the list and create HYPER-SPECIFIC image generation prompts.
 
 Return a JSON array of objects with:
 - "title": book title
 - "author": author name  
-- "leftPrompt": prompt for the LEFT side image — a close-up photograph of a classic book page with visible text, warm lighting, vintage paper texture. Mention the specific book's style era.
-- "rightPrompt": prompt for the RIGHT side image — a dramatic AI cinematic movie scene inspired by the book. Describe specific scenes, lighting, color grading, atmosphere. Hollywood film quality.
-- "caption": a casual Instagram caption in Antonio's voice (founder, Portland startup guy, loves books). First person, authentic, not corporate.
+- "slidePrompt": A DETAILED image generation prompt for a split-design slide. The prompt MUST include:
+  * LEFT HALF: Extreme close-up of the physical book — specify the exact era of the cover design, paper texture, binding style, specific typography. Reference real photography techniques (macro lens, shallow DOF, warm tungsten lighting).
+  * RIGHT HALF: A SPECIFIC cinematic scene from the book — name the exact scene, describe the environment in detail, specify camera angle (low angle hero shot, bird's eye, Dutch angle), lighting setup (Rembrandt lighting, chiaroscuro, neon noir), color palette, atmosphere (dust motes, rain, fog, lens flare). Reference real cinematographers or films for style (e.g., "Roger Deakins lighting style", "Blade Runner 2049 color palette").
+  * Overall: Dark background (#0a0a0a), thin gold (#D4AF37) border frame, small gold text at bottom with title and author.
+- "caption": casual Instagram caption in Antonio's voice (Portland startup founder, obsessed with books + cinema, authentic and unpolished)
 - "hashtags": 15 relevant hashtags
 
 Return ONLY the JSON array, no other text.`,
@@ -149,29 +149,41 @@ Return ONLY the JSON array, no other text.`,
     const plans: Array<{
       title: string;
       author: string;
-      leftPrompt: string;
-      rightPrompt: string;
+      slidePrompt: string;
       caption: string;
       hashtags: string;
     }> = JSON.parse(jsonMatch[0]);
 
-    // Generate images for each book (left page + right cinematic)
     const slides: SlideResult[] = [];
     const allImageUrls: string[] = [];
 
-    // Generate intro slide
-    const introUrl = await generateImage(
-      'Create a luxury Instagram slide (1080x1080). Dark background (#0a0a0a). Split design: LEFT shows an open vintage book with warm golden candlelight and visible serif text on aged pages. RIGHT shows a cinematic movie frame with dramatic lens flare and film lighting. Gold dividing line in the center. Gold serif text overlay "From Page to Cinema" at the top. Subtitle "See How AI Brings Stories to Life" below. Small text "Semona\'s Dreams" at bottom. Thin gold (#D4AF37) border frame around entire image. Luxurious cinema aesthetic.'
-    );
+    // ─── Generate intro slide ───
+    const introPrompt = [
+      'Create a premium Instagram carousel cover slide (1080x1080).',
+      'Composition: Dark background (#0a0a0a). Split design with vertical gold (#D4AF37) dividing line.',
+      'LEFT: An ancient leather-bound book lying open on dark velvet, shot from above at 45 degrees. Warm tungsten candlelight casts dramatic shadows. Visible yellowed pages with serif text. Macro photography with Laowa 100mm f/2.8 — extreme detail on paper fiber texture. Dust particles floating in the light beam.',
+      'RIGHT: A cinematic movie projector beam cutting through dark fog, revealing a vivid film frame within the light. Anamorphic lens flare in gold. The light creates volumetric god rays. Shot reference: Roger Deakins\' lighting in Blade Runner 2049.',
+      'Text overlay: "FROM PAGE TO CINEMA" in elegant gold serif font (Playfair Display style) centered at top third. Subtitle: "Swipe to see the transformation" in thin white sans-serif below.',
+      'Bottom: Small gold text "Semona\'s Dreams" with a minimal gold hummingbird silhouette.',
+      'Thin gold border frame around the entire image. Ultra premium, editorial quality.',
+      'Camera: Shot on Phase One IQ4 150MP. Color: ACES tonemap with teal shadows and gold highlights.',
+    ].join(' ');
+
+    const introUrl = await generateImage(introPrompt);
     if (introUrl) {
       slides.push({ slideNumber: 1, imageUrl: introUrl, description: 'Intro: From Page to Cinema' });
       allImageUrls.push(introUrl);
     }
 
-    // Generate book slides
+    // ─── Generate book slides ───
     for (let i = 0; i < plans.length; i++) {
       const plan = plans[i];
-      const slidePrompt = `Create a luxury Instagram carousel slide (1080x1080). Dark background. Split design with a vertical gold (#D4AF37) line in the center. LEFT HALF: ${plan.leftPrompt}. RIGHT HALF: ${plan.rightPrompt}. Small gold text at bottom: "${plan.title} — ${plan.author}". Small gold hummingbird silhouette watermark in bottom-right corner. Thin gold border frame around entire image. Cinematic luxury aesthetic.`;
+      const slidePrompt = [
+        `Create a premium Instagram carousel slide (1080x1080).`,
+        plan.slidePrompt,
+        `Photography specs: Shot on Sony A7R V. Zeiss Otus 55mm f/1.4. ISO 400. Color grading: Hollywood teal-orange with deep lifted blacks.`,
+        `Quality: 8K photorealistic render. Hyperdetailed textures. No artifacts. No watermarks.`,
+      ].join(' ');
       
       const url = await generateImage(slidePrompt);
       if (url) {
@@ -184,16 +196,27 @@ Return ONLY the JSON array, no other text.`,
       }
     }
 
-    // Generate CTA slide
-    const ctaUrl = await generateImage(
-      'Create a luxury Instagram CTA slide (1080x1080). Dark background (#0a0a0a) with soft golden bokeh particles. Large gold (#D4AF37) serif text: "Every Page Has a Movie Inside". Subtitle in lighter gold: "Let AI reveal the cinema in your favorite stories". Gold-outlined button shape with text "Try Free → semonasdreams.com". Gold hummingbird silhouette logo above the headline. Brand name "Semona\'s Dreams" at bottom. Thin gold border frame. Elegant cinema aesthetic.'
-    );
+    // ─── Generate CTA slide ───
+    const ctaPrompt = [
+      'Create a premium Instagram CTA slide (1080x1080).',
+      'Dark background (#0a0a0a) with soft golden bokeh particles drifting through the frame like fireflies.',
+      'Center: A glowing gold (#D4AF37) hummingbird silhouette, wings spread mid-flight, trailing golden light particles. The hummingbird is the focal point, surrounded by a soft golden aura.',
+      'Below the hummingbird: Large elegant gold serif text: "Every Page Has a Cinema Inside".',
+      'Smaller text below in thin white: "See your favorite book as a movie".',
+      'At bottom: A minimal gold pill-shaped button outline with text "semonasdreams.com" inside.',
+      'Brand name "Semona\'s Dreams" in small gold below.',
+      'Thin gold border frame. The overall feel is luxurious, minimal, and aspirational.',
+      'Lighting: Volumetric golden light from behind the hummingbird. Subtle lens flare.',
+      'Quality: 8K render, clean vectors mixed with photorealistic lighting effects.',
+    ].join(' ');
+
+    const ctaUrl = await generateImage(ctaPrompt);
     if (ctaUrl) {
       slides.push({ slideNumber: slides.length + 1, imageUrl: ctaUrl, description: 'CTA: Try Free' });
       allImageUrls.push(ctaUrl);
     }
 
-    // Build a combined caption from the best plan
+    // Build caption
     const mainCaption = plans[0]?.caption || 'What if your favorite book became a movie? Swipe to find out...';
     const mainHashtags = plans[0]?.hashtags || '#BookToMovie #SemonasDreams #AIFilmmaking #CinematicAI';
 
@@ -205,8 +228,8 @@ Return ONLY the JSON array, no other text.`,
         caption: mainCaption,
         hashtags: mainHashtags,
         imageUrl: allImageUrls.join(','),
-        imagePrompt: plans.map(p => `${p.title}: ${p.rightPrompt.slice(0, 100)}`).join(' | '),
-        notes: `Carousel with ${slides.length} slides. Books featured: ${plans.map(p => p.title).join(', ')}. Post between 9-11 AM Pacific.`,
+        imagePrompt: plans.map(p => `${p.title}: ${(p.slidePrompt || '').slice(0, 100)}`).join(' | '),
+        notes: `Carousel with ${slides.length} slides. Books featured: ${plans.map(p => p.title).join(', ')}. Post between 9-11 AM Pacific for max engagement.`,
         status: 'draft',
       },
     });

@@ -62,8 +62,16 @@ Generate exactly 3 Instagram posts as a JSON array. At least 1 Reel. Each object
 - "postType": "feed", "reel", or "carousel"
 - "caption": full human-written caption (max 2200 chars). Reels: scroll-stopping hook first.
 - "hashtags": 12-18 hashtags (mix popular + niche bookish)
-- "imagePrompt": visual description (reels: exact step-by-step filming concept with audio suggestions)
-- "notes": posting strategy and filming instructions
+- "imagePrompt": HYPER-SPECIFIC visual description that reads like a cinematographer's shot list. Include:
+  * The exact subject, scene, and composition (rule of thirds, centered, dutch angle, etc.)
+  * Camera + lens: "Shot on Sony A7R V with Zeiss 85mm f/1.4" or "Arri Alexa Mini with anamorphic Cooke S4"
+  * Lighting: "warm tungsten key light from upper-left, cool fill from right, rim light behind subject"
+  * Color palette: specific hex codes or film references ("Blade Runner 2049 teal-orange grade")
+  * Atmosphere: dust motes, rain, lens flare, volumetric fog, bokeh quality
+  * For REELS: exact 4-scene storyboard with scene descriptions, camera movements, text overlays timing, and mood
+  * Always include: "dark luxury aesthetic, gold accents (#D4AF37), black backgrounds (#0a0a0a)"
+  * Style reference: name a real cinematographer, film, or photographer for reference
+- "notes": posting strategy, optimal time (Pacific), and engagement hooks
 
 Vary content: hot takes, behind-the-scenes, engagement posts, Reel concepts.
 Do NOT repeat topics from these recent posts:
