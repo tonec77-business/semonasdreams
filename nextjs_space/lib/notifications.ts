@@ -227,6 +227,77 @@ export function authorBookUploadEmail(authorName: string, authorEmail: string, b
 }
 
 /**
+ * Welcome email sent to new users immediately after signup
+ */
+export function welcomeEmail(userName: string) {
+  const siteUrl = process.env.NEXTAUTH_URL || 'https://semonasdreams.com';
+  const firstName = userName.split(' ')[0] || 'there';
+  return {
+    subject: `Welcome to Semona's Dreams, ${firstName}! 🎬`,
+    htmlBody: emailWrapper(`
+      <h2 style="color: ${BRAND_GOLD}; margin-top: 0;">Welcome, ${firstName}!</h2>
+      <p style="line-height: 1.8; font-size: 16px;">You just joined something special — a place where your favorite books become cinematic movies, powered by AI.</p>
+      
+      <div style="background: linear-gradient(135deg, rgba(212,175,55,0.1), rgba(212,175,55,0.05)); border: 1px solid rgba(212,175,55,0.2); border-radius: 12px; padding: 24px; margin: 24px 0;">
+        <h3 style="color: ${BRAND_GOLD}; margin-top: 0; font-size: 18px;">Here's how to create your first movie:</h3>
+        <table style="width: 100%; border-collapse: collapse;">
+          <tr>
+            <td style="padding: 12px 0; vertical-align: top; width: 40px;">
+              <span style="background: ${BRAND_GOLD}; color: ${BRAND_BLACK}; font-weight: bold; width: 28px; height: 28px; border-radius: 50%; display: inline-block; text-align: center; line-height: 28px; font-size: 14px;">1</span>
+            </td>
+            <td style="padding: 12px 0; padding-left: 12px;">
+              <strong style="color: white;">Pick a Book</strong><br/>
+              <span style="color: #aaa; font-size: 14px;">Browse our free Site Library of classic literature, or upload your own.</span>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 12px 0; vertical-align: top;">
+              <span style="background: ${BRAND_GOLD}; color: ${BRAND_BLACK}; font-weight: bold; width: 28px; height: 28px; border-radius: 50%; display: inline-block; text-align: center; line-height: 28px; font-size: 14px;">2</span>
+            </td>
+            <td style="padding: 12px 0; padding-left: 12px;">
+              <strong style="color: white;">Customize Your Scene</strong><br/>
+              <span style="color: #aaa; font-size: 14px;">Choose a chapter, pick a voice style, and select your visual aesthetic.</span>
+            </td>
+          </tr>
+          <tr>
+            <td style="padding: 12px 0; vertical-align: top;">
+              <span style="background: ${BRAND_GOLD}; color: ${BRAND_BLACK}; font-weight: bold; width: 28px; height: 28px; border-radius: 50%; display: inline-block; text-align: center; line-height: 28px; font-size: 14px;">3</span>
+            </td>
+            <td style="padding: 12px 0; padding-left: 12px;">
+              <strong style="color: white;">Watch the Magic</strong><br/>
+              <span style="color: #aaa; font-size: 14px;">Our AI generates cinematic illustrations, narration, and motion — transforming pages into cinema.</span>
+            </td>
+          </tr>
+        </table>
+      </div>
+
+      <div style="text-align: center; margin: 32px 0;">
+        <a href="${siteUrl}/site-library" style="display: inline-block; background: linear-gradient(135deg, ${BRAND_GOLD}, #b8941f); color: ${BRAND_BLACK}; padding: 16px 40px; border-radius: 8px; text-decoration: none; font-weight: bold; font-size: 16px; letter-spacing: 0.5px;">Browse Free Books →</a>
+      </div>
+
+      <p style="color: #888; font-size: 14px; line-height: 1.6; text-align: center;">
+        Want to see what others have created? <a href="${siteUrl}/showcase" style="color: ${BRAND_GOLD}; text-decoration: none;">Check out the Showcase</a>
+      </p>
+    `),
+  };
+}
+
+/**
+ * Send welcome email to new users
+ */
+export async function sendWelcomeEmail(userName: string, userEmail: string) {
+  const notifId = process.env.NOTIF_ID_WELCOME_EMAIL;
+  if (!notifId) return;
+  const { subject, htmlBody } = welcomeEmail(userName);
+  await sendNotificationEmail({
+    notificationId: notifId,
+    recipientEmail: userEmail,
+    subject,
+    htmlBody,
+  });
+}
+
+/**
  * Send admin notification when a new author signs up
  */
 export async function notifyAdminNewAuthor(authorName: string, authorEmail: string) {

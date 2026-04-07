@@ -27,7 +27,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
     const description = book.description
       ? book.description.slice(0, 160)
       : `Watch "${book.title}"${authorLabel} transformed into a cinematic AI movie.${genreLabel ? ` Genre: ${genreLabel.trim()}.` : ''} Experience AI-generated illustrations, narration & motion on Semona's Dreams.`;
-    const images = book.coverImageUrl ? [book.coverImageUrl] : ['/og-image.png'];
+    const images = [{ url: `/api/og?book=${params.id}`, width: 1200, height: 630, alt: `${book.title} - AI Movie` }];
 
     const keywords = [
       book.title,

@@ -143,14 +143,92 @@ export function DashboardContent() {
         {loading ? (
           <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-gold-400" /></div>
         ) : (projects?.length ?? 0) === 0 ? (
-          <div className="bg-[#111111] border border-white/5 rounded-2xl p-12 text-center">
-            <BookOpen className="w-12 h-12 text-platinum-700 mx-auto mb-4" />
-            <h3 className="text-lg font-medium mb-2 text-white">No projects yet</h3>
-            <p className="text-platinum-500 mb-6">Upload a book and create your first animated video project.</p>
-            <Link href="/books" className="inline-flex items-center gap-2 px-5 py-3 rounded-lg bg-gradient-to-r from-gold-400 to-gold-500 text-black font-medium text-sm btn-primary-gold">
-              <Plus className="w-4 h-4" /> Upload a Book
-              <img src="/hummingbird-logo.png" alt="" className="hummingbird-icon" />
-            </Link>
+          <div className="space-y-6">
+            {/* Welcome hero */}
+            <motion.div
+              initial={{ opacity: 0, y: 20 }}
+              animate={{ opacity: 1, y: 0 }}
+              className="bg-gradient-to-br from-[#111111] to-[#0d0d0d] border border-gold-400/10 rounded-2xl p-8 sm:p-10 text-center relative overflow-hidden"
+            >
+              <div className="absolute inset-0 bg-[radial-gradient(ellipse_at_top,rgba(212,175,55,0.06),transparent_60%)]" />
+              <div className="relative z-10">
+                <motion.div
+                  initial={{ scale: 0 }}
+                  animate={{ scale: 1 }}
+                  transition={{ delay: 0.2, type: 'spring', stiffness: 200 }}
+                  className="w-20 h-20 mx-auto mb-5 rounded-full bg-gold-400/10 border border-gold-400/20 flex items-center justify-center"
+                >
+                  <Film className="w-10 h-10 text-gold-400" />
+                </motion.div>
+                <h3 className="text-2xl font-bold mb-3 text-white">Welcome to your cinema studio</h3>
+                <p className="text-platinum-400 max-w-md mx-auto mb-2 text-base">
+                  Create your first AI-powered cinematic movie in three simple steps.
+                </p>
+              </div>
+            </motion.div>
+
+            {/* Steps */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
+              {[
+                {
+                  step: 1,
+                  icon: BookOpen,
+                  title: 'Pick a Book',
+                  desc: 'Browse free classics in the Site Library or upload your own story.',
+                  cta: 'Browse Library',
+                  href: '/site-library',
+                  delay: 0.1,
+                },
+                {
+                  step: 2,
+                  icon: Film,
+                  title: 'Customize',
+                  desc: 'Choose a chapter, voice style, and visual aesthetic for your movie.',
+                  cta: 'See How It Works',
+                  href: '/#how-it-works',
+                  delay: 0.2,
+                },
+                {
+                  step: 3,
+                  icon: Play,
+                  title: 'Watch',
+                  desc: 'AI generates illustrations, narration, and motion — your book becomes cinema.',
+                  cta: 'View Showcase',
+                  href: '/showcase',
+                  delay: 0.3,
+                },
+              ].map((s) => (
+                <motion.div
+                  key={s.step}
+                  initial={{ opacity: 0, y: 20 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ delay: s.delay }}
+                >
+                  <Link href={s.href} className="block bg-[#111111] border border-white/5 rounded-xl p-6 hover:border-gold-400/20 transition-all group h-full">
+                    <div className="flex items-center gap-3 mb-3">
+                      <span className="w-8 h-8 rounded-full bg-gold-400/10 border border-gold-400/20 flex items-center justify-center text-gold-400 font-bold text-sm">{s.step}</span>
+                      <s.icon className="w-5 h-5 text-gold-400/60" />
+                    </div>
+                    <h4 className="text-white font-semibold mb-1.5">{s.title}</h4>
+                    <p className="text-platinum-500 text-sm leading-relaxed mb-4">{s.desc}</p>
+                    <span className="text-gold-400 text-sm font-medium group-hover:underline">{s.cta} →</span>
+                  </Link>
+                </motion.div>
+              ))}
+            </div>
+
+            {/* Quick start CTA */}
+            <motion.div
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              transition={{ delay: 0.5 }}
+              className="text-center pt-2"
+            >
+              <Link href="/books" className="inline-flex items-center gap-2 px-6 py-3.5 rounded-xl bg-gradient-to-r from-gold-400 to-gold-500 text-black font-semibold text-base btn-primary-gold shadow-lg shadow-gold-400/20">
+                <Plus className="w-5 h-5" /> Create Your First Movie
+                <img src="/hummingbird-logo.png" alt="" className="hummingbird-icon" />
+              </Link>
+            </motion.div>
           </div>
         ) : (
           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">

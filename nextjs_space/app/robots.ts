@@ -6,14 +6,13 @@ export const dynamic = 'force-dynamic';
 export default function robots(): MetadataRoute.Robots {
   const headersList = headers();
   const host = headersList.get('x-forwarded-host') || 'semonasdreams.com';
-  const protocol = 'https';
-  const siteUrl = `${protocol}://${host}`;
+  const siteUrl = `https://${host}`;
 
   return {
     rules: [
       {
         userAgent: '*',
-        allow: '/',
+        allow: ['/', '/api/og', '/api/video-sitemap'],
         disallow: [
           '/api/',
           '/admin/',
@@ -28,6 +27,6 @@ export default function robots(): MetadataRoute.Robots {
         ],
       },
     ],
-    sitemap: `${siteUrl}/sitemap.xml`,
+    sitemap: [`${siteUrl}/sitemap.xml`, `${siteUrl}/api/video-sitemap`],
   };
 }

@@ -2,7 +2,7 @@ export const dynamic = 'force-dynamic';
 import { NextResponse } from 'next/server';
 import bcrypt from 'bcryptjs';
 import { prisma } from '@/lib/prisma';
-import { notifyAdminNewAuthor } from '@/lib/notifications';
+import { notifyAdminNewAuthor, sendWelcomeEmail } from '@/lib/notifications';
 
 export async function POST(request: Request) {
   try {
@@ -25,6 +25,9 @@ export async function POST(request: Request) {
         ...(isAuthor ? { role: 'author' } : {}),
       },
     });
+
+    // Send welcome email to all new users
+    sendWelcomeEmail(user.name ?? 'there', user.email ?? '').catch(() => {});
 
     // Fire admin notification for new author signups
     if (isAuthor) {

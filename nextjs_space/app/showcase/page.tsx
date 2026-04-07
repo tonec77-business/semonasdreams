@@ -10,14 +10,14 @@ export const metadata: Metadata = {
   openGraph: {
     title: "Showcase | Semona's Dreams",
     description: 'Watch classic literature transformed into cinematic movies with AI. See The Tell-Tale Heart, Sleepy Hollow, and more brought to life.',
-    images: ['/og-image.png'],
+    images: [{ url: '/api/og?page=showcase', width: 1200, height: 630, alt: "Semona's Dreams Showcase" }],
     type: 'website',
   },
   twitter: {
     card: 'summary_large_image',
     title: "Showcase | Semona's Dreams",
     description: 'Watch classic literature transformed into cinematic movies with AI.',
-    images: ['/og-image.png'],
+    images: ['/api/og?page=showcase'],
   },
 };
 
