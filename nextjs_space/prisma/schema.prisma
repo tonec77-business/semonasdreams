@@ -835,3 +835,26 @@ model SocialTask {
   @@index([dueDate])
   @@index([isCompleted])
 }
+
+model OutreachContact {
+  id            String    @id @default(cuid())
+  name          String
+  handle        String
+  platform      String    @default("instagram")
+  audienceType  String    @default("book_lover")
+  followerCount Int?
+  status        String    @default("identified")
+  messageType   String?
+  messageSent   String?   @db.Text
+  notes         String?   @db.Text
+  sentAt        DateTime?
+  followUpAt    DateTime?
+  repliedAt     DateTime?
+  convertedAt   DateTime?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  @@index([status])
+  @@index([platform])
+  @@index([audienceType])
+}
