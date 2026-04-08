@@ -178,9 +178,7 @@ export function BookDetailContent() {
     }
   };
 
-  useEffect(() => {
-    if (status === 'unauthenticated') router.replace('/login');
-  }, [status, router]);
+  // Don't redirect unauthenticated users — public books are viewable without login
 
   const fetchBook = useCallback(async () => {
     try {
@@ -313,10 +311,13 @@ export function BookDetailContent() {
   }, [voiceMode]);
 
   useEffect(() => {
-    if (status === 'authenticated' && bookId) {
+    if (status === 'loading') return;
+    if (bookId) {
       fetchBook();
-      fetchVoices();
-      fetchAestheticEngines();
+      if (status === 'authenticated') {
+        fetchVoices();
+        fetchAestheticEngines();
+      }
     }
   }, [status, bookId, fetchBook, fetchVoices, fetchAestheticEngines]);
 
@@ -458,9 +459,11 @@ export function BookDetailContent() {
   // Check if user can create their own version
   const canCreateOwnVersion = book?.allowUserVideos !== false;
 
-  if (status === 'loading' || status === 'unauthenticated') {
+  if (status === 'loading') {
     return <div className="flex items-center justify-center min-h-screen bg-[#0a0a0a]"><Loader2 className="w-8 h-8 animate-spin text-gold-400" /></div>;
   }
+
+  const isAuthenticated = status === 'authenticated';
 
   const hasMasterVideo = !!book?.masterVideoUrl;
 
@@ -471,8 +474,8 @@ export function BookDetailContent() {
       <div className="relative z-10">
       <Header />
       <main className="max-w-6xl mx-auto px-4 py-8">
-        <Link href="/books" className="inline-flex items-center gap-1 text-sm text-platinum-500 hover:text-gold-400 mb-6 transition-all">
-          <ArrowLeft className="w-4 h-4" /> Back to Books
+        <Link href={isAuthenticated ? "/books" : "/site-library"} className="inline-flex items-center gap-1 text-sm text-platinum-500 hover:text-gold-400 mb-6 transition-all">
+          <ArrowLeft className="w-4 h-4" /> {isAuthenticated ? 'Back to Books' : 'Browse Library'}
         </Link>
 
         {loading ? (
