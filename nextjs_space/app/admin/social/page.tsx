@@ -277,10 +277,40 @@ export default function AdminSocialPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ postId, mediaType }),
       });
-      if (res.ok) {
-        const data = await res.json();
-        setMediaResults(prev => ({ ...prev, [postId]: { url: data.mediaUrl, type: data.mediaType } }));
-        await fetchPosts();
+
+      if (!res.ok) {
+        console.error('Generate media HTTP error:', res.status);
+        setGeneratingMedia(prev => ({ ...prev, [postId]: false }));
+        return;
+      }
+
+      // Handle SSE streaming response
+      const reader = res.body?.getReader();
+      if (!reader) {
+        setGeneratingMedia(prev => ({ ...prev, [postId]: false }));
+        return;
+      }
+      const decoder = new TextDecoder();
+      let buffer = '';
+      while (true) {
+        const { done, value } = await reader.read();
+        if (done) break;
+        buffer += decoder.decode(value, { stream: true });
+        const lines = buffer.split('\n');
+        buffer = lines.pop() || '';
+        for (const line of lines) {
+          if (line.startsWith('data: ')) {
+            try {
+              const data = JSON.parse(line.slice(6));
+              if (data.status === 'done' && data.success) {
+                setMediaResults(prev => ({ ...prev, [postId]: { url: data.mediaUrl, type: data.mediaType } }));
+                await fetchPosts();
+              } else if (data.status === 'error') {
+                console.error('Generate media error:', data.error);
+              }
+            } catch {}
+          }
+        }
       }
     } catch (e) { console.error('Generate media error:', e); }
     setGeneratingMedia(prev => ({ ...prev, [postId]: false }));

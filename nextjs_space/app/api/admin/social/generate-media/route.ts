@@ -1,4 +1,5 @@
 export const dynamic = 'force-dynamic';
+export const maxDuration = 600; // 10 minutes — reel generation needs 4 images + FFmpeg assembly
 
 import { NextRequest, NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
@@ -271,63 +272,89 @@ export async function POST(req: NextRequest) {
   const admin = await requireAdmin();
   if (!admin) return NextResponse.json({ error: 'Unauthorized' }, { status: 403 });
 
+  let postId: string | undefined;
+  let mediaType: string | undefined;
   try {
-    const { postId, mediaType } = await req.json();
-    if (!postId) return NextResponse.json({ error: 'Missing postId' }, { status: 400 });
-
-    const post = await prisma.socialPost.findUnique({ where: { id: postId } });
-    if (!post) return NextResponse.json({ error: 'Post not found' }, { status: 404 });
-
-    const prompt = post.imagePrompt || post.caption;
-    const isReel = mediaType === 'video' || post.postType === 'reel';
-
-    let resultUrl: string | null = null;
-    let resultType: 'image' | 'video' = 'image';
-
-    if (isReel) {
-      resultType = 'video';
-      resultUrl = await generateReel(prompt);
-
-      // If video fails, fall back to a high-quality image
-      if (!resultUrl) {
-        resultType = 'image';
-        const imagePrompt = buildImagePrompt(
-          `${prompt.slice(0, 500)}. Create this as a dramatic movie poster composition — a singular powerful hero image that stops the scroll.`,
-          { style: 'reel' }
-        );
-        resultUrl = await generateImage(imagePrompt, '9:16');
-      }
-    } else {
-      // Generate feed image at 4:5 ratio (Instagram optimal)
-      const imagePrompt = buildImagePrompt(
-        `${prompt.slice(0, 500)}. Compose as a single striking hero image for an Instagram feed post. Strong subject, dramatic lighting, scroll-stopping visual impact.`,
-        { style: 'feed' }
-      );
-      resultUrl = await generateImage(imagePrompt, '4:5');
-    }
-
-    if (!resultUrl) {
-      console.error('[GenerateMedia] Failed to generate media for post:', postId, 'type:', isReel ? 'reel' : 'image');
-      return NextResponse.json({ error: 'Failed to generate media. Check server logs for [ImageGen] details.' }, { status: 500 });
-    }
-
-    // Update the post with the generated media URL
-    const existingUrls = post.imageUrl ? post.imageUrl.split(',').filter(Boolean) : [];
-    existingUrls.push(resultUrl);
-
-    await prisma.socialPost.update({
-      where: { id: postId },
-      data: { imageUrl: existingUrls.join(',') },
-    });
-
-    return NextResponse.json({
-      success: true,
-      mediaUrl: resultUrl,
-      mediaType: resultType,
-      postId,
-    });
-  } catch (err) {
-    console.error('Generate media error:', err);
-    return NextResponse.json({ error: 'Failed to generate media' }, { status: 500 });
+    const body = await req.json();
+    postId = body.postId;
+    mediaType = body.mediaType;
+  } catch {
+    return NextResponse.json({ error: 'Invalid JSON' }, { status: 400 });
   }
+  if (!postId) return NextResponse.json({ error: 'Missing postId' }, { status: 400 });
+
+  const post = await prisma.socialPost.findUnique({ where: { id: postId } });
+  if (!post) return NextResponse.json({ error: 'Post not found' }, { status: 404 });
+
+  // Use streaming to keep the connection alive during long generation
+  const encoder = new TextEncoder();
+  const stream = new ReadableStream({
+    async start(controller) {
+      const send = (data: Record<string, unknown>) => {
+        try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`)); } catch {}
+      };
+
+      try {
+        const prompt = post.imagePrompt || post.caption;
+        const isReel = mediaType === 'video' || post.postType === 'reel';
+
+        let resultUrl: string | null = null;
+        let resultType: 'image' | 'video' = 'image';
+
+        if (isReel) {
+          resultType = 'video';
+          send({ status: 'progress', step: 'Generating reel (4 scenes + video assembly)...' });
+          resultUrl = await generateReel(prompt);
+
+          if (!resultUrl) {
+            send({ status: 'progress', step: 'Video failed, falling back to image...' });
+            resultType = 'image';
+            const imagePrompt = buildImagePrompt(
+              `${prompt.slice(0, 500)}. Create this as a dramatic movie poster composition — a singular powerful hero image that stops the scroll.`,
+              { style: 'reel' }
+            );
+            resultUrl = await generateImage(imagePrompt, '9:16');
+          }
+        } else {
+          send({ status: 'progress', step: 'Generating feed image...' });
+          const imagePrompt = buildImagePrompt(
+            `${prompt.slice(0, 500)}. Compose as a single striking hero image for an Instagram feed post. Strong subject, dramatic lighting, scroll-stopping visual impact.`,
+            { style: 'feed' }
+          );
+          resultUrl = await generateImage(imagePrompt, '4:5');
+        }
+
+        if (!resultUrl) {
+          console.error('[GenerateMedia] Failed to generate media for post:', postId, 'type:', isReel ? 'reel' : 'image');
+          send({ status: 'error', error: 'Failed to generate media' });
+          controller.close();
+          return;
+        }
+
+        // Update the post with the generated media URL
+        const existingUrls = post.imageUrl ? post.imageUrl.split(',').filter(Boolean) : [];
+        existingUrls.push(resultUrl);
+
+        await prisma.socialPost.update({
+          where: { id: postId },
+          data: { imageUrl: existingUrls.join(',') },
+        });
+
+        send({ status: 'done', success: true, mediaUrl: resultUrl, mediaType: resultType, postId });
+      } catch (err) {
+        console.error('Generate media stream error:', err);
+        send({ status: 'error', error: 'Failed to generate media' });
+      } finally {
+        try { controller.close(); } catch {}
+      }
+    },
+  });
+
+  return new Response(stream, {
+    headers: {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache',
+      'Connection': 'keep-alive',
+    },
+  });
 }
