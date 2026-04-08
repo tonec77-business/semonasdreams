@@ -146,6 +146,7 @@ If you want to adapt copyrighted works, you'll need to purchase rights or use li
 1. Use **Project Gutenberg** or **Standard Ebooks**
 2. These are 100% legal with no restrictions
 3. Perfect for: Classic literature adaptations
+4. **Note:** Semona's Dreams Site Library already contains **415 curated public domain books** with full text imported from Project Gutenberg
 
 ### For Original Content:
 1. Partner with indie authors on **Wattpad** or **Royal Road**
@@ -205,4 +206,4 @@ If you want to adapt copyrighted works, you'll need to purchase rights or use li
 
 ---
 
-*Last Updated: March 16, 2026*
+*Last Updated: April 8, 2026*

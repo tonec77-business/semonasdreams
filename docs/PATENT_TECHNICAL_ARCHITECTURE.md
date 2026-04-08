@@ -60,9 +60,13 @@ The present invention provides an integrated system comprising:
 
 4. **Multi-Language Narration Synthesizer:** Generates voice narration in 40+ languages with configurable voice characteristics, automatically synchronized to scene duration
 
-5. **Audio-Visual Assembly Pipeline:** Combines generated images with narration audio, applying motion effects (Ken Burns pan/zoom) to create cohesive video output
+5. **Multi-Provider Video Generation System:** Employs a failover chain of AI video providers (Higgsfield AI, Luma AI, Kling AI) with automatic Ken Burns motion fallback, ensuring resilient video generation without single-provider dependency
 
-6. **Branching Narrative Generator:** Identifies key plot decision points and generates alternative storyline visualizations
+6. **Audio-Visual Assembly Pipeline:** Combines generated images or AI motion video clips with narration audio, applying cinematic crossfade transitions to create cohesive video output
+
+7. **Branching Narrative Generator:** Identifies key plot decision points and generates alternative storyline visualizations
+
+8. **Full Movie Mode:** Orchestrates multi-chapter video generation to produce feature-length cinematic presentations from entire books, with chapter-by-chapter assembly and unified output
 
 ---
 
@@ -184,7 +188,7 @@ The present invention provides an integrated system comprising:
 ┌─────────────────────────────────────────────────────────────────────────┐
 │                    IMAGE GENERATION ENGINE                               │
 │  ┌────────────────────────────────────────────────────────────────────┐ │
-│  │  MODEL: GPT-5.1 with image generation modality                     │ │
+│  │  MODEL: GPT-5.1 with image generation modality (RouteLLM API)      │ │
 │  │  RESOLUTION: 1792x1024 (HD cinematic aspect ratio)                 │ │
 │  │                                                                    │ │
 │  │  PROMPT CONSTRUCTION:                                              │ │
@@ -242,6 +246,38 @@ The present invention provides an integrated system comprising:
 │  │  4. Upload to cloud storage (S3)                                   │ │
 │  │  5. Store public URL in scene record                               │ │
 │  │  6. Calculate audio duration for video timing                      │ │
+│  └────────────────────────────────────────────────────────────────────┘ │
+└─────────────────────────────────┬───────────────────────────────────────┘
+                                  │
+                                  ▼
+┌─────────────────────────────────────────────────────────────────────────┐
+│                    MULTI-PROVIDER VIDEO GENERATION ENGINE                │
+│  ┌────────────────────────────────────────────────────────────────────┐ │
+│  │  FAILOVER CHAIN (tried in order):                                  │ │
+│  │                                                                    │ │
+│  │  1. HIGGSFIELD AI (via Segmind API)                                │ │
+│  │     - Image-to-video generation                                    │ │
+│  │     - Direct binary response (~150s)                               │ │
+│  │     - Uploaded to S3 for delivery                                  │ │
+│  │                                                                    │ │
+│  │  2. LUMA AI (Ray Flash 2)                                          │ │
+│  │     - 720p, 5-second clips                                         │ │
+│  │     - Async generation with polling                                │ │
+│  │     - ~$0.24 per clip                                              │ │
+│  │                                                                    │ │
+│  │  3. KLING AI (via JWT authentication)                              │ │
+│  │     - Image-to-video with motion control                           │ │
+│  │     - Async generation with polling                                │ │
+│  │                                                                    │ │
+│  │  4. KEN BURNS FALLBACK                                             │ │
+│  │     - Applied if all AI providers fail for a scene                 │ │
+│  │     - Cinematic pan/zoom on static image                           │ │
+│  │     - Zero additional cost                                         │ │
+│  │                                                                    │ │
+│  │  ACCESS TIERS:                                                     │ │
+│  │  - Storyteller: Ken Burns cinematic only                           │ │
+│  │  - Visionary: AI motion (10/month cap)                             │ │
+│  │  - Studio: Unlimited AI motion                                     │ │
 │  └────────────────────────────────────────────────────────────────────┘ │
 └─────────────────────────────────┬───────────────────────────────────────┘
                                   │
@@ -399,9 +435,10 @@ The present invention provides an integrated system comprising:
 - **Frontend:** Next.js 14, React 18, TypeScript, Tailwind CSS
 - **Backend:** Next.js API Routes, Prisma ORM
 - **Database:** PostgreSQL
-- **AI Models:** GPT-4.1 (analysis), GPT-5.1 (image generation)
+- **AI Models:** GPT-4.1 (analysis), GPT-5.1 (image generation via RouteLLM API)
+- **Video Generation:** Multi-provider failover: Higgsfield AI (Segmind), Luma AI (Ray Flash 2), Kling AI
 - **TTS:** Microsoft Edge Neural TTS (msedge-tts)
-- **Video Processing:** FFmpeg via cloud API
+- **Video Processing:** FFmpeg via cloud API (Abacus)
 - **Storage:** AWS S3 with presigned URLs
 
 ### 8.2 Data Models
