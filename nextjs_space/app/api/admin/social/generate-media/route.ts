@@ -55,6 +55,7 @@ function buildImagePrompt(basePrompt: string, opts: { aspectRatio?: string; styl
 
 async function generateImage(prompt: string, aspectRatio: string = '1:1'): Promise<string | null> {
   try {
+    console.log('[ImageGen] Starting image generation, aspect:', aspectRatio, 'prompt length:', prompt.length);
     const response = await fetch('https://apps.abacus.ai/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -71,28 +72,42 @@ async function generateImage(prompt: string, aspectRatio: string = '1:1'): Promi
 
     if (!response.ok) {
       const errText = await response.text();
-      console.error('Image generation API error:', response.status, errText);
+      console.error('[ImageGen] API error:', response.status, errText.slice(0, 500));
       return null;
     }
 
     const data = await response.json();
+    console.log('[ImageGen] Response keys:', JSON.stringify(Object.keys(data)));
+    console.log('[ImageGen] choices count:', data.choices?.length);
+    
     const images = data.choices?.[0]?.message?.images;
     if (images && images.length > 0) {
+      console.log('[ImageGen] Found', images.length, 'images, type:', typeof images[0]);
       const imageData = images[0];
       const rawUrl = imageData?.image_url?.url || imageData?.url;
       if (rawUrl) {
+        console.log('[ImageGen] Got image URL, starts with data:?', rawUrl.startsWith('data:'), 'length:', rawUrl.length);
         if (rawUrl.startsWith('data:')) {
-          return await uploadBase64ToS3(rawUrl, 'media');
+          const s3Url = await uploadBase64ToS3(rawUrl, 'media');
+          console.log('[ImageGen] Uploaded to S3:', s3Url?.slice(0, 100));
+          return s3Url;
         }
         return rawUrl;
       }
+      console.log('[ImageGen] Image data structure:', JSON.stringify(imageData).slice(0, 200));
     }
 
     const content = data.choices?.[0]?.message?.content || '';
+    console.log('[ImageGen] No images array, content length:', content.length, 'preview:', content.slice(0, 200));
     const urlMatch = content.match(/https:\/\/[^\s"'<>]+\.(png|jpg|jpeg|webp)/i);
+    if (urlMatch) {
+      console.log('[ImageGen] Found URL in content:', urlMatch[0]);
+    } else {
+      console.log('[ImageGen] No image URL found in response');
+    }
     return urlMatch ? urlMatch[0] : null;
   } catch (err) {
-    console.error('Image generation error:', err);
+    console.error('[ImageGen] Error:', err);
     return null;
   }
 }
@@ -292,7 +307,8 @@ export async function POST(req: NextRequest) {
     }
 
     if (!resultUrl) {
-      return NextResponse.json({ error: 'Failed to generate media' }, { status: 500 });
+      console.error('[GenerateMedia] Failed to generate media for post:', postId, 'type:', isReel ? 'reel' : 'image');
+      return NextResponse.json({ error: 'Failed to generate media. Check server logs for [ImageGen] details.' }, { status: 500 });
     }
 
     // Update the post with the generated media URL
