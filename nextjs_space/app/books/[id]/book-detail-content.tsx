@@ -3,7 +3,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter, useParams } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import { Header } from '../../components/header';
-import { BookOpen, ChevronRight, Loader2, Mic, Play, ArrowLeft, Film, Sparkles, RefreshCw, Globe, Palette, Lock, Zap, Wand2, Dna, Target, ImageIcon, Star, Clapperboard, Crown } from 'lucide-react';
+import { BookOpen, ChevronRight, Loader2, Mic, Play, ArrowLeft, Film, Sparkles, RefreshCw, Globe, Palette, Lock, Zap, Wand2, Dna, Target, ImageIcon, Star, Clapperboard, Crown, Plus, Upload } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 import { CloudBackground } from '../../components/cloud-background';
@@ -119,6 +119,64 @@ export function BookDetailContent() {
   // Active tab for insights
   const [activeInsight, setActiveInsight] = useState<'score' | 'dna' | 'poster'>('score');
   const [showScoreTooltip, setShowScoreTooltip] = useState(false);
+  
+  // Add chapters
+  const [addingChapters, setAddingChapters] = useState(false);
+  const [addChapterProgress, setAddChapterProgress] = useState('');
+  const [addChapterError, setAddChapterError] = useState('');
+
+  const handleAddChapters = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e?.target?.files?.[0];
+    if (!file || !bookId) return;
+    const ext = file.name?.split?.('.')?.pop?.()?.toLowerCase?.() ?? '';
+    if (!['pdf', 'txt', 'epub'].includes(ext)) {
+      setAddChapterError('Only PDF, TXT, and EPUB files are supported.');
+      return;
+    }
+    setAddChapterError('');
+    setAddingChapters(true);
+    setAddChapterProgress('Getting upload URL...');
+    try {
+      const presignRes = await fetch('/api/upload/presigned', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fileName: file.name, contentType: file.type || 'application/octet-stream', isPublic: false }),
+      });
+      if (!presignRes.ok) throw new Error('Failed to get upload URL');
+      const { uploadUrl, cloud_storage_path } = await presignRes.json();
+
+      setAddChapterProgress('Uploading file...');
+      const headers: Record<string, string> = { 'Content-Type': file.type || 'application/octet-stream' };
+      if (uploadUrl?.includes?.('content-disposition')) {
+        headers['Content-Disposition'] = 'attachment';
+      }
+      const uploadRes = await fetch(uploadUrl, { method: 'PUT', headers, body: file });
+      if (!uploadRes.ok) throw new Error('Failed to upload file');
+
+      setAddChapterProgress('Processing and merging chapters...');
+      const patchRes = await fetch(`/api/books/${bookId}`, {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ fileName: file.name, fileType: ext, cloud_storage_path }),
+      });
+      if (!patchRes.ok) {
+        const errData = await patchRes.json().catch(() => ({}));
+        throw new Error(errData?.error ?? 'Failed to add chapters');
+      }
+      const result = await patchRes.json();
+      setAddChapterProgress(`Added ${result.newChaptersAdded} chapter${result.newChaptersAdded !== 1 ? 's' : ''}!`);
+      // Refresh book data
+      await fetchBook();
+      setTimeout(() => setAddChapterProgress(''), 3000);
+    } catch (err: unknown) {
+      const msg = err instanceof Error ? err.message : 'Failed to add chapters';
+      setAddChapterError(msg);
+    } finally {
+      setAddingChapters(false);
+      // Reset input
+      e.target.value = '';
+    }
+  };
 
   useEffect(() => {
     if (status === 'unauthenticated') router.replace('/login');
@@ -430,7 +488,25 @@ export function BookDetailContent() {
               <div className="flex items-start gap-4 flex-wrap">
                 <div className="flex-1 min-w-0">
                   <h1 className="text-3xl font-bold text-white">{book?.title ?? 'Untitled'}</h1>
-                  <p className="text-platinum-500 mt-1">by {book?.author ?? 'Unknown'} • {chapters?.length ?? 0} chapters</p>
+                  <div className="flex items-center gap-3 mt-1 flex-wrap">
+                    <p className="text-platinum-500">by {book?.author ?? 'Unknown'} • {chapters?.length ?? 0} chapter{chapters?.length !== 1 ? 's' : ''}</p>
+                    <label className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
+                      addingChapters ? 'bg-gold-400/10 text-gold-400' : 'bg-white/5 text-platinum-400 hover:bg-gold-400/10 hover:text-gold-400'
+                    }`}>
+                      <input type="file" accept=".pdf,.txt,.epub" onChange={handleAddChapters} disabled={addingChapters} className="hidden" />
+                      {addingChapters ? (
+                        <><Loader2 className="w-3 h-3 animate-spin" /> {addChapterProgress}</>
+                      ) : (
+                        <><Plus className="w-3 h-3" /> Add Chapters</>
+                      )}
+                    </label>
+                    {addChapterProgress && !addingChapters && (
+                      <span className="text-xs text-green-400">{addChapterProgress}</span>
+                    )}
+                    {addChapterError && (
+                      <span className="text-xs text-red-400">{addChapterError}</span>
+                    )}
+                  </div>
                 </div>
                 {adaptationScore && (
                   <motion.div initial={{ scale: 0 }} animate={{ scale: 1 }} className="flex-shrink-0 relative"

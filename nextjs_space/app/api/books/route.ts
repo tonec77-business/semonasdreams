@@ -11,16 +11,9 @@ export async function GET() {
     const userId = (session.user as { id?: string })?.id;
     if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // Get IDs of public books this user explicitly added to their library
-    const userLibrary = await prisma.userLibrary.findMany({
-      where: { userId },
-      select: { bookId: true },
-    });
-    const addedBookIds = userLibrary.map((ul) => ul.bookId);
-
-    // Return user-owned books + explicitly added public books
+    // Return ONLY user-owned/uploaded books (not site library books)
     const books = await prisma.book.findMany({
-      where: { OR: [{ userId }, { id: { in: addedBookIds } }] },
+      where: { userId },
       orderBy: { createdAt: 'desc' },
       select: { id: true, title: true, author: true, fileName: true, fileType: true, totalChapters: true, createdAt: true, masterVideoUrl: true, masterThumbnailUrl: true, isPublic: true, userId: true },
     });

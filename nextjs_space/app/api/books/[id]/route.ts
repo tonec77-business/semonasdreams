@@ -3,6 +3,7 @@ import { NextResponse } from 'next/server';
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
+import { getFileUrl } from '@/lib/s3';
 
 export async function GET(request: Request, { params }: { params: { id: string } }) {
   try {
@@ -30,6 +31,122 @@ export async function GET(request: Request, { params }: { params: { id: string }
   }
 }
 
+// PATCH: Add more chapters to an existing book
+export async function PATCH(request: Request, { params }: { params: { id: string } }) {
+  try {
+    const session = await getServerSession(authOptions);
+    if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const userId = (session.user as { id?: string })?.id;
+    if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+
+    const book = await prisma.book.findFirst({ where: { id: params?.id, userId } });
+    if (!book) return NextResponse.json({ error: 'Book not found or not owned by you' }, { status: 404 });
+
+    const body = await request.json();
+    const { fileName, fileType, cloud_storage_path } = body;
+    if (!fileName || !fileType || !cloud_storage_path) {
+      return NextResponse.json({ error: 'Missing required fields: fileName, fileType, cloud_storage_path' }, { status: 400 });
+    }
+
+    // Extract text from the uploaded file
+    const fileUrl = await getFileUrl(cloud_storage_path, false);
+    let extractedText = '';
+
+    if (fileType === 'txt') {
+      const res = await fetch(fileUrl);
+      extractedText = await res.text();
+    } else if (fileType === 'pdf') {
+      const res = await fetch(fileUrl);
+      const buffer = Buffer.from(await res.arrayBuffer());
+      const base64 = buffer.toString('base64');
+      const llmRes = await fetch('https://apps.abacus.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
+        body: JSON.stringify({
+          model: 'gpt-4.1-mini',
+          messages: [{
+            role: 'user',
+            content: [
+              { type: 'file', file: { filename: fileName, file_data: `data:application/pdf;base64,${base64}` } },
+              { type: 'text', text: 'Extract all the text content from this PDF document. Return the complete text, preserving chapter/section headers if present. Return ONLY the extracted text, no commentary.' },
+            ],
+          }],
+          max_tokens: 16000,
+        }),
+      });
+      if (!llmRes.ok) throw new Error('Failed to extract text from PDF');
+      const llmData = await llmRes.json();
+      extractedText = llmData?.choices?.[0]?.message?.content ?? '';
+    } else if (fileType === 'epub') {
+      try {
+        const res = await fetch(fileUrl);
+        const buffer = Buffer.from(await res.arrayBuffer());
+        const mammoth = require('mammoth');
+        const result = await mammoth.extractRawText({ buffer }).catch(() => null);
+        if (result?.value) {
+          extractedText = result.value;
+        } else {
+          extractedText = buffer.toString('utf-8').replace(/<[^>]*>/g, ' ').replace(/\s+/g, ' ').trim();
+        }
+      } catch {
+        const res = await fetch(fileUrl);
+        extractedText = await res.text();
+      }
+    }
+
+    if (!extractedText || extractedText.length < 50) {
+      return NextResponse.json({ error: 'Could not extract meaningful text from this file. Please try a different file.' }, { status: 400 });
+    }
+
+    // Truncate if very long
+    if (extractedText.length > 100000) {
+      extractedText = extractedText.substring(0, 100000);
+    }
+
+    // Split new text into chapters
+    const newChapters = splitTextIntoChapters(extractedText);
+
+    // Load existing chapters
+    let existingChapters: { title: string; text: string }[] = [];
+    try {
+      existingChapters = JSON.parse(book.chapterData ?? '[]');
+    } catch { existingChapters = []; }
+
+    // Rename new chapters to avoid confusion
+    const startIndex = existingChapters.length + 1;
+    const renamedNewChapters = newChapters.map((ch, i) => ({
+      title: ch.title.match(/^(Section|Chapter)\s+\d+$/i)
+        ? `Chapter ${startIndex + i}`
+        : ch.title,
+      text: ch.text,
+    }));
+
+    // Merge
+    const mergedChapters = [...existingChapters, ...renamedNewChapters];
+    const mergedText = (book.extractedText || '') + '\n\n' + extractedText;
+
+    // Update the book
+    const updated = await prisma.book.update({
+      where: { id: params.id },
+      data: {
+        chapterData: JSON.stringify(mergedChapters),
+        totalChapters: mergedChapters.length,
+        extractedText: mergedText.substring(0, 200000), // keep reasonable limit
+      },
+    });
+
+    return NextResponse.json({
+      success: true,
+      newChaptersAdded: renamedNewChapters.length,
+      totalChapters: updated.totalChapters,
+      chapters: mergedChapters.map(c => ({ title: c.title })),
+    });
+  } catch (err: unknown) {
+    console.error('Add chapters error:', err);
+    return NextResponse.json({ error: 'Failed to add chapters' }, { status: 500 });
+  }
+}
+
 export async function DELETE(request: Request, { params }: { params: { id: string } }) {
   try {
     const session = await getServerSession(authOptions);
@@ -43,4 +160,28 @@ export async function DELETE(request: Request, { params }: { params: { id: strin
     console.error(err);
     return NextResponse.json({ error: 'Failed' }, { status: 500 });
   }
+}
+
+function splitTextIntoChapters(text: string): { title: string; text: string }[] {
+  if (!text) return [{ title: 'Chapter 1', text: '' }];
+  const chapterRegex = /(?:^|\n)\s*(Chapter\s+\d+[^\n]*|CHAPTER\s+\d+[^\n]*|Part\s+\d+[^\n]*|PART\s+\d+[^\n]*|Section\s+\d+[^\n]*)/gi;
+  const matches = [...(text?.matchAll?.(chapterRegex) ?? [])];
+  if (matches?.length >= 2) {
+    const chapters: { title: string; text: string }[] = [];
+    for (let i = 0; i < matches.length; i++) {
+      const start = matches[i]?.index ?? 0;
+      const end = i + 1 < matches.length ? (matches[i + 1]?.index ?? text.length) : text.length;
+      const chapterText = text.substring(start, end).trim();
+      const title = matches[i]?.[1]?.trim?.() ?? `Chapter ${i + 1}`;
+      chapters.push({ title, text: chapterText });
+    }
+    return chapters;
+  }
+  const chunkSize = 3000;
+  const chunks: { title: string; text: string }[] = [];
+  for (let i = 0; i < text.length; i += chunkSize) {
+    const chunk = text.substring(i, i + chunkSize);
+    chunks.push({ title: `Section ${chunks.length + 1}`, text: chunk.trim() });
+  }
+  return chunks?.length > 0 ? chunks : [{ title: 'Chapter 1', text }];
 }
