@@ -332,12 +332,19 @@ export async function POST(req: NextRequest) {
         }
 
         // Update the post with the generated media URL
-        const existingUrls = post.imageUrl ? post.imageUrl.split(',').filter(Boolean) : [];
-        existingUrls.push(resultUrl);
+        // For reels, always replace (single video); for carousels, append
+        let finalUrl: string;
+        if (isReel) {
+          finalUrl = resultUrl;
+        } else {
+          const existingUrls = post.imageUrl ? post.imageUrl.split(',').filter(Boolean) : [];
+          existingUrls.push(resultUrl);
+          finalUrl = existingUrls.join(',');
+        }
 
         await prisma.socialPost.update({
           where: { id: postId },
-          data: { imageUrl: existingUrls.join(',') },
+          data: { imageUrl: finalUrl },
         });
 
         send({ status: 'done', success: true, mediaUrl: resultUrl, mediaType: resultType, postId });
