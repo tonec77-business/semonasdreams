@@ -4,7 +4,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import { Header } from '../../components/header';
-import { ArrowLeft, Plus, Search, Send, MessageCircle, UserCheck, X, ChevronDown, Users, Target, TrendingUp, Clock, Filter, Edit2, Trash2, ExternalLink, Copy, Instagram, Linkedin } from 'lucide-react';
+import { ArrowLeft, Plus, Search, Send, MessageCircle, UserCheck, X, ChevronDown, Users, Target, TrendingUp, Clock, Filter, Edit2, Trash2, ExternalLink, Copy, Instagram, Linkedin, Sparkles, Wand2, Loader2, CheckCircle, PlusCircle } from 'lucide-react';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -86,6 +86,18 @@ export default function OutreachPage() {
   const [filterAudience, setFilterAudience] = useState('all');
   const [searchQuery, setSearchQuery] = useState('');
 
+  // AI Suggest state
+  const [showSuggest, setShowSuggest] = useState(false);
+  const [suggestAudience, setSuggestAudience] = useState('bookstagrammer');
+  const [suggestPlatform, setSuggestPlatform] = useState('instagram');
+  const [suggestLoading, setSuggestLoading] = useState(false);
+  const [suggestions, setSuggestions] = useState<Array<{ name: string; handle: string; followerCount: number; notes: string; audienceType: string; added?: boolean }>>([]);
+
+  // Draft message state
+  const [draftingId, setDraftingId] = useState<string | null>(null);
+  const [draftMessage, setDraftMessage] = useState('');
+  const [draftLoading, setDraftLoading] = useState(false);
+
   // Form state
   const [formName, setFormName] = useState('');
   const [formHandle, setFormHandle] = useState('');
@@ -161,6 +173,80 @@ export default function OutreachPage() {
     setEditingId(c.id); setShowAddForm(true);
   };
 
+  // AI: Suggest targets
+  const handleSuggestTargets = async () => {
+    setSuggestLoading(true);
+    setSuggestions([]);
+    try {
+      const res = await fetch('/api/admin/outreach/suggest', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ audienceType: suggestAudience, platform: suggestPlatform, count: 5 }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setSuggestions(data.suggestions || []);
+      }
+    } catch (e) { console.error(e); }
+    setSuggestLoading(false);
+  };
+
+  // AI: Add suggested target to contacts
+  const addSuggestion = async (suggestion: typeof suggestions[0], index: number) => {
+    await fetch('/api/admin/outreach', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        name: suggestion.name,
+        handle: suggestion.handle,
+        platform: suggestPlatform,
+        audienceType: suggestion.audienceType,
+        followerCount: suggestion.followerCount,
+        notes: suggestion.notes,
+      }),
+    });
+    setSuggestions(prev => prev.map((s, i) => i === index ? { ...s, added: true } : s));
+    fetchContacts();
+  };
+
+  // AI: Draft message for a contact
+  const handleDraftMessage = async (contact: Contact) => {
+    setDraftingId(contact.id);
+    setDraftMessage('');
+    setDraftLoading(true);
+    try {
+      const res = await fetch('/api/admin/outreach/draft-message', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          name: contact.name,
+          handle: contact.handle,
+          platform: contact.platform,
+          audienceType: contact.audienceType,
+          notes: contact.notes,
+          messageType: contact.messageType || 'custom',
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        setDraftMessage(data.message || '');
+      }
+    } catch (e) { console.error(e); }
+    setDraftLoading(false);
+  };
+
+  // Save drafted message to contact
+  const saveDraftToContact = async (contactId: string) => {
+    await fetch('/api/admin/outreach', {
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ id: contactId, messageSent: draftMessage, status: 'sent' }),
+    });
+    setDraftingId(null);
+    setDraftMessage('');
+    fetchContacts();
+  };
+
   const getStatusInfo = (s: string) => STATUS_OPTIONS.find(o => o.value === s) || STATUS_OPTIONS[0];
   const getPlatformInfo = (p: string) => PLATFORM_OPTIONS.find(o => o.value === p) || PLATFORM_OPTIONS[0];
 
@@ -189,12 +275,51 @@ export default function OutreachPage() {
               <p className="text-sm text-platinum-500 mt-1">Track DMs, follow-ups & conversions</p>
             </div>
           </div>
-          <button
-            onClick={() => { resetForm(); setShowAddForm(true); }}
-            className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-gold-500 to-amber-500 text-black font-semibold text-sm hover:from-gold-400 hover:to-amber-400 transition-all"
-          >
-            <Plus className="w-4 h-4" /> Add Contact
-          </button>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setShowSuggest(true)}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-purple-600/20 border border-purple-500/30 text-purple-300 font-semibold text-sm hover:bg-purple-600/30 transition-all"
+            >
+              <Sparkles className="w-4 h-4" /> AI Suggest
+            </button>
+            <button
+              onClick={() => { resetForm(); setShowAddForm(true); }}
+              className="flex items-center gap-2 px-4 py-2 rounded-xl bg-gradient-to-r from-gold-500 to-amber-500 text-black font-semibold text-sm hover:from-gold-400 hover:to-amber-400 transition-all"
+            >
+              <Plus className="w-4 h-4" /> Add Contact
+            </button>
+          </div>
+        </div>
+
+        {/* Pipeline Funnel */}
+        <div className="bg-[#111] border border-white/5 rounded-2xl p-5 mb-8">
+          <div className="flex items-center justify-between mb-4">
+            <h2 className="text-sm font-semibold text-platinum-400 uppercase tracking-wider">Pipeline Funnel</h2>
+            <div className="flex items-center gap-4 text-xs text-platinum-500">
+              <span>Reply Rate: <span className="text-gold-400 font-bold">{replyRate}%</span></span>
+              <span>Conversion: <span className="text-purple-400 font-bold">{conversionRate}%</span></span>
+            </div>
+          </div>
+          <div className="flex items-end gap-1.5 h-24">
+            {[
+              { label: 'Identified', value: stats.total - stats.sent - stats.followUp - stats.replied - stats.converted - stats.noResponse, color: 'bg-gray-500' },
+              { label: 'Sent', value: stats.sent, color: 'bg-blue-500' },
+              { label: 'Follow Up', value: stats.followUp, color: 'bg-amber-500' },
+              { label: 'Replied', value: stats.replied, color: 'bg-green-500' },
+              { label: 'Converted', value: stats.converted, color: 'bg-purple-500' },
+              { label: 'No Response', value: stats.noResponse, color: 'bg-red-500/60' },
+            ].map((stage, i) => {
+              const maxVal = Math.max(stats.total, 1);
+              const height = Math.max(((typeof stage.value === 'number' ? stage.value : 0) / maxVal) * 100, 4);
+              return (
+                <div key={i} className="flex-1 flex flex-col items-center gap-1">
+                  <span className="text-xs font-bold text-white">{typeof stage.value === 'number' ? stage.value : 0}</span>
+                  <div className={`w-full rounded-t-lg ${stage.color} transition-all duration-500`} style={{ height: `${height}%`, minHeight: '4px' }} />
+                  <span className="text-[10px] text-platinum-600 truncate max-w-full">{stage.label}</span>
+                </div>
+              );
+            })}
+          </div>
         </div>
 
         {/* Stats Cards */}
@@ -316,6 +441,66 @@ export default function OutreachPage() {
           )}
         </AnimatePresence>
 
+        {/* AI Suggest Targets Modal */}
+        <AnimatePresence>
+          {showSuggest && (
+            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} className="fixed inset-0 bg-black/70 z-50 flex items-center justify-center p-4" onClick={() => setShowSuggest(false)}>
+              <motion.div initial={{ scale: 0.95, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.95, opacity: 0 }} onClick={e => e.stopPropagation()} className="bg-[#111] border border-purple-500/20 rounded-2xl p-6 w-full max-w-lg max-h-[90vh] overflow-y-auto">
+                <div className="flex items-center justify-between mb-6">
+                  <h2 className="text-lg font-bold text-white flex items-center gap-2"><Sparkles className="w-5 h-5 text-purple-400" /> AI Suggest Targets</h2>
+                  <button onClick={() => setShowSuggest(false)} className="text-platinum-500 hover:text-white"><X className="w-5 h-5" /></button>
+                </div>
+
+                <div className="space-y-4">
+                  <div className="grid grid-cols-2 gap-3">
+                    <div>
+                      <label className="text-xs text-platinum-500 mb-1 block">Audience Type</label>
+                      <select value={suggestAudience} onChange={e => setSuggestAudience(e.target.value)} className="w-full px-3 py-2 bg-[#0a0a0a] border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:border-purple-500/50">
+                        {AUDIENCE_OPTIONS.map(a => <option key={a.value} value={a.value}>{a.label}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <label className="text-xs text-platinum-500 mb-1 block">Platform</label>
+                      <select value={suggestPlatform} onChange={e => setSuggestPlatform(e.target.value)} className="w-full px-3 py-2 bg-[#0a0a0a] border border-white/10 rounded-lg text-sm text-white focus:outline-none focus:border-purple-500/50">
+                        {PLATFORM_OPTIONS.map(p => <option key={p.value} value={p.value}>{p.label}</option>)}
+                      </select>
+                    </div>
+                  </div>
+
+                  <button onClick={handleSuggestTargets} disabled={suggestLoading} className="w-full py-3 rounded-xl bg-gradient-to-r from-purple-600 to-violet-600 text-white font-semibold text-sm hover:from-purple-500 hover:to-violet-500 transition-all disabled:opacity-50 flex items-center justify-center gap-2">
+                    {suggestLoading ? <><Loader2 className="w-4 h-4 animate-spin" /> Finding targets...</> : <><Sparkles className="w-4 h-4" /> Generate 5 Suggestions</>}
+                  </button>
+
+                  {suggestions.length > 0 && (
+                    <div className="space-y-2 mt-4">
+                      <h3 className="text-xs font-semibold text-platinum-400 uppercase tracking-wider">Suggestions</h3>
+                      {suggestions.map((s, i) => (
+                        <div key={i} className="bg-[#0a0a0a] border border-white/5 rounded-xl p-3 flex items-start justify-between gap-3">
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center gap-2 mb-0.5">
+                              <span className="font-semibold text-white text-sm">{s.name}</span>
+                              <span className="text-xs text-platinum-500">{s.handle}</span>
+                            </div>
+                            <p className="text-xs text-platinum-600 line-clamp-2">{s.notes}</p>
+                            <span className="text-[10px] text-platinum-600 mt-1 inline-block">{s.followerCount?.toLocaleString()} followers</span>
+                          </div>
+                          {s.added ? (
+                            <span className="flex items-center gap-1 text-xs text-green-400 shrink-0"><CheckCircle className="w-3.5 h-3.5" /> Added</span>
+                          ) : (
+                            <button onClick={() => addSuggestion(s, i)} className="flex items-center gap-1 px-3 py-1.5 rounded-lg bg-purple-600/20 text-purple-300 text-xs font-medium hover:bg-purple-600/30 transition-colors shrink-0">
+                              <PlusCircle className="w-3.5 h-3.5" /> Add
+                            </button>
+                          )}
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              </motion.div>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
         {/* Contact List */}
         {loading ? (
           <div className="flex items-center justify-center py-20"><div className="w-8 h-8 border-2 border-gold-400 border-t-transparent rounded-full animate-spin" /></div>
@@ -376,6 +561,9 @@ export default function OutreachPage() {
                       >
                         {STATUS_OPTIONS.map(s => <option key={s.value} value={s.value}>{s.icon} {s.label}</option>)}
                       </select>
+                      <button onClick={() => handleDraftMessage(contact)} className="p-1.5 rounded-lg hover:bg-purple-500/10 text-platinum-500 hover:text-purple-400 transition-colors" title="AI Draft Message">
+                        <Wand2 className="w-3.5 h-3.5" />
+                      </button>
                       <button onClick={() => startEdit(contact)} className="p-1.5 rounded-lg hover:bg-white/5 text-platinum-500 hover:text-gold-400 transition-colors" title="Edit">
                         <Edit2 className="w-3.5 h-3.5" />
                       </button>
@@ -384,6 +572,52 @@ export default function OutreachPage() {
                       </button>
                     </div>
                   </div>
+
+                  {/* AI Draft Message Panel */}
+                  <AnimatePresence>
+                    {draftingId === contact.id && (
+                      <motion.div initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0 }} className="overflow-hidden">
+                        <div className="mt-3 pt-3 border-t border-purple-500/20">
+                          <div className="flex items-center gap-2 mb-2">
+                            <Wand2 className="w-3.5 h-3.5 text-purple-400" />
+                            <span className="text-xs font-semibold text-purple-300">AI-Drafted Message</span>
+                          </div>
+                          {draftLoading ? (
+                            <div className="flex items-center gap-2 py-4 text-sm text-platinum-500"><Loader2 className="w-4 h-4 animate-spin" /> Crafting personalized message...</div>
+                          ) : (
+                            <div className="space-y-2">
+                              <textarea
+                                value={draftMessage}
+                                onChange={e => setDraftMessage(e.target.value)}
+                                rows={4}
+                                className="w-full px-3 py-2 bg-[#0a0a0a] border border-purple-500/20 rounded-lg text-sm text-white placeholder:text-platinum-600 focus:outline-none focus:border-purple-500/40 resize-none"
+                              />
+                              <div className="flex items-center gap-2">
+                                <button
+                                  onClick={() => { navigator.clipboard.writeText(draftMessage); }}
+                                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 text-platinum-400 text-xs font-medium hover:bg-white/10 transition-colors"
+                                >
+                                  <Copy className="w-3 h-3" /> Copy
+                                </button>
+                                <button
+                                  onClick={() => saveDraftToContact(contact.id)}
+                                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-purple-600/20 text-purple-300 text-xs font-medium hover:bg-purple-600/30 transition-colors"
+                                >
+                                  <CheckCircle className="w-3 h-3" /> Save &amp; Mark Sent
+                                </button>
+                                <button
+                                  onClick={() => { setDraftingId(null); setDraftMessage(''); }}
+                                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-platinum-600 text-xs hover:text-platinum-400 transition-colors"
+                                >
+                                  <X className="w-3 h-3" /> Dismiss
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </motion.div>
               );
             })}
