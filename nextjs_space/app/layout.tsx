@@ -58,7 +58,9 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <meta name="apple-mobile-web-app-capable" content="yes" />
         <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
         <meta name="apple-mobile-web-app-title" content="Semona's Dreams" />
-        <link rel="apple-touch-icon" href="/hummingbird-logo.png" />
+        <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+        <link rel="apple-touch-icon" sizes="180x180" href="/apple-touch-icon-180x180.png" />
+        <link rel="apple-touch-icon" sizes="152x152" href="/apple-touch-icon-152x152.png" />
       </head>
       <body className={`${inter.className} bg-[#0a0a0a] text-white min-h-screen`} suppressHydrationWarning>
         <Providers>{children}</Providers>

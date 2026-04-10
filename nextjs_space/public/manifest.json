@@ -1,27 +1,139 @@
 {
-  "name": "Semona's Dreams",
+  "name": "Semona's Dreams - Turn Books into Movies with AI",
   "short_name": "Semona's Dreams",
-  "description": "Turn your books and thoughts into beautifully animated cinematic movies with AI.",
+  "description": "Transform any book into a beautifully animated cinematic movie with AI-generated illustrations, professional narration, and stunning motion. Choose from 400+ classic public domain books or upload your own.",
   "start_url": "/dashboard",
+  "scope": "/",
   "display": "standalone",
   "background_color": "#0a0a0a",
   "theme_color": "#D4AF37",
   "orientation": "portrait-primary",
+  "lang": "en-US",
+  "dir": "ltr",
+  "id": "/",
+  "categories": ["entertainment", "books", "education", "lifestyle"],
+  "iarc_rating_id": "",
   "icons": [
     {
-      "src": "/hummingbird-logo.png",
-      "sizes": "192x192",
+      "src": "/icon-72x72.png",
+      "sizes": "72x72",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
     },
     {
-      "src": "/hummingbird-logo.png",
+      "src": "/icon-96x96.png",
+      "sizes": "96x96",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-128x128.png",
+      "sizes": "128x128",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-144x144.png",
+      "sizes": "144x144",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-152x152.png",
+      "sizes": "152x152",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-384x384.png",
+      "sizes": "384x384",
+      "type": "image/png",
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-512x512.png",
       "sizes": "512x512",
       "type": "image/png",
-      "purpose": "any maskable"
+      "purpose": "any"
+    },
+    {
+      "src": "/icon-maskable-192x192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "/icon-maskable-512x512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
     }
   ],
-  "categories": ["entertainment", "productivity", "books"],
-  "screenshots": [],
-  "prefer_related_applications": false
+  "screenshots": [
+    {
+      "src": "/screenshots/mobile-landing.png",
+      "sizes": "1290x2796",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Welcome to Semona's Dreams - AI-powered book to movie platform"
+    },
+    {
+      "src": "/screenshots/mobile-library.png",
+      "sizes": "1290x2796",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Browse 400+ classic books ready for cinematic transformation"
+    },
+    {
+      "src": "/screenshots/mobile-project.png",
+      "sizes": "1290x2796",
+      "type": "image/png",
+      "form_factor": "narrow",
+      "label": "Customize your movie with AI scenes and narration"
+    },
+    {
+      "src": "/screenshots/desktop-landing.png",
+      "sizes": "2560x1440",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Semona's Dreams desktop experience"
+    },
+    {
+      "src": "/screenshots/desktop-library.png",
+      "sizes": "2560x1440",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "Full library view with book details"
+    }
+  ],
+  "prefer_related_applications": false,
+  "shortcuts": [
+    {
+      "name": "My Dashboard",
+      "short_name": "Dashboard",
+      "description": "View your movie projects",
+      "url": "/dashboard",
+      "icons": [{ "src": "/icon-96x96.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "Site Library",
+      "short_name": "Library",
+      "description": "Browse classic books",
+      "url": "/site-library",
+      "icons": [{ "src": "/icon-96x96.png", "sizes": "96x96" }]
+    },
+    {
+      "name": "Showcase",
+      "short_name": "Showcase",
+      "description": "Watch featured movies",
+      "url": "/showcase",
+      "icons": [{ "src": "/icon-96x96.png", "sizes": "96x96" }]
+    }
+  ]
 }
