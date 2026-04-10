@@ -448,6 +448,14 @@ export function LandingContent() {
                 View How It Works
               </a>
             </div>
+            <div className="mt-6 pt-6 border-t border-black/10">
+              <p className="text-gray-500 text-sm mb-3">Are you a publisher, educator, or author?</p>
+              <a href="https://calendly.com/semonasdreams/demo" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-medium text-[#D4AF37] hover:text-[#b8941f] transition-colors">
+                <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                Book a Live Demo
+                <ArrowRight className="w-3 h-3" />
+              </a>
+            </div>
           </motion.div>
         </div>
       </section>

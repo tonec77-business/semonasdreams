@@ -368,6 +368,12 @@ export function ForAuthorsContent() {
               <Link href="/signup?role=author" className="inline-flex items-center gap-2 px-10 py-4 rounded-xl bg-[#D4AF37] text-black font-formal font-bold text-lg hover:bg-[#E8CC5A] transition-all shadow-lg shadow-[#D4AF37]/20">
                 <Gift className="w-5 h-5" /> Get Your Free Month <ArrowRight className="w-5 h-5" />
               </Link>
+              <div className="mt-6">
+                <a href="https://calendly.com/semonasdreams/demo" target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-2 text-sm font-formal text-[#E5E4E2]/60 hover:text-[#D4AF37] transition-colors">
+                  <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24" strokeWidth="2"><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></svg>
+                  Prefer a walkthrough? Book a live demo →
+                </a>
+              </div>
             </motion.div>
           </div>
         </section>
