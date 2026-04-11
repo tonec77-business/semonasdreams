@@ -1,0 +1,12 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "com.semonasdreams.app",
+      "sha256_cert_fingerprints": [
+        "35:50:AC:5F:7F:53:A3:B9:61:37:F0:54:15:66:F8:B0:76:B1:AD:86:98:DE:AA:54:41:3E:77:2D:29:D4:23:06"
+      ]
+    }
+  }
+]
