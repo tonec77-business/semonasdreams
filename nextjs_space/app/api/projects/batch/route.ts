@@ -37,38 +37,58 @@ export async function POST(request: Request) {
       }, { status: 403 });
     }
 
-    // Create projects for each chapter
-    const createdProjects: any[] = [];
-    for (const ch of chapters) {
-      const project = await prisma.project.create({
-        data: {
-          title: `${book.title} - ${ch.title || `Chapter ${ch.index + 1}`}`,
-          chapterIndex: ch.index ?? 0,
-          chapterTitle: ch.title || `Chapter ${ch.index + 1}`,
-          chapterText: ch.text || '',
-          voiceStyle: voiceStyle || 'dramatic',
-          userId,
-          bookId,
-          status: 'draft',
-          ...(voiceConfig?.voiceName ? {
-            voiceConfig: {
-              create: {
-                voiceName: voiceConfig.voiceName,
-                language: voiceConfig.language || 'en-US',
-                style: voiceConfig.style || null,
-                pitch: voiceConfig.pitch || null,
-                rate: voiceConfig.rate || null,
-              },
+    // Combine all selected chapters into ONE project
+    const sortedChapters = chapters.sort((a: { index: number }, b: { index: number }) => a.index - b.index);
+
+    // Build combined title
+    const chapterLabels = sortedChapters.map((ch: { title?: string; index: number }) =>
+      ch.title || `Chapter ${ch.index + 1}`
+    );
+    const projectTitle = sortedChapters.length === 1
+      ? `${book.title} — ${chapterLabels[0]}`
+      : `${book.title} — ${chapterLabels.length} Chapters`;
+
+    // Build combined chapter title and text
+    const combinedTitle = sortedChapters.length === 1
+      ? chapterLabels[0]
+      : chapterLabels.join(' • ');
+
+    const combinedText = sortedChapters
+      .map((ch: { title?: string; index: number; text?: string }) => {
+        const heading = ch.title || `Chapter ${ch.index + 1}`;
+        return `--- ${heading} ---\n\n${ch.text || ''}`;
+      })
+      .join('\n\n\n');
+
+    const project = await prisma.project.create({
+      data: {
+        title: projectTitle,
+        chapterIndex: sortedChapters[0].index ?? 0,
+        chapterTitle: combinedTitle,
+        chapterText: combinedText,
+        voiceStyle: voiceStyle || 'dramatic',
+        aestheticEngine: aestheticEngine || null,
+        userId,
+        bookId,
+        status: 'draft',
+        ...(voiceConfig?.voiceName ? {
+          voiceConfig: {
+            create: {
+              voiceName: voiceConfig.voiceName,
+              language: voiceConfig.language || 'en-US',
+              style: voiceConfig.style || null,
+              pitch: voiceConfig.pitch || null,
+              rate: voiceConfig.rate || null,
             },
-          } : {}),
-        },
-      });
-      createdProjects.push({ id: project.id, title: project.title, chapterIndex: ch.index });
-    }
+          },
+        } : {}),
+      },
+    });
 
     return NextResponse.json({
-      projects: createdProjects,
-      count: createdProjects.length,
+      project: { id: project.id, title: project.title },
+      projects: [{ id: project.id, title: project.title, chapterIndex: sortedChapters[0].index }],
+      count: 1,
     }, { status: 201 });
   } catch (err: unknown) {
     console.error('Batch project creation error:', err);

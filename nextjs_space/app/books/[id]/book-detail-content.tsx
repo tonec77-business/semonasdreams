@@ -387,12 +387,10 @@ export function BookDetailContent() {
       });
       if (res.ok) {
         const data = await res.json();
-        const projects = data?.projects || [];
-        if (projects.length === 1) {
-          // Single chapter → go directly to project page with auto-generate
-          router.push(`/projects/${projects[0].id}?auto=true`);
+        const project = data?.project || data?.projects?.[0];
+        if (project?.id) {
+          router.push(`/projects/${project.id}?auto=true`);
         } else {
-          // Multiple chapters → go to dashboard where all projects appear
           router.push('/dashboard?batch=created');
         }
       }
@@ -400,7 +398,7 @@ export function BookDetailContent() {
     setCreating(false);
   };
 
-  // Advanced mode: create projects for selected chapters with custom settings
+  // Advanced mode: create a single combined project for selected chapters with custom settings
   const handleAdvancedGenerate = async () => {
     if (selectedChapters.length === 0 || !book) return;
     setCreating(true);
@@ -429,9 +427,9 @@ export function BookDetailContent() {
       });
       if (res.ok) {
         const data = await res.json();
-        const projects = data?.projects || [];
-        if (projects.length === 1) {
-          router.push(`/projects/${projects[0].id}?auto=true`);
+        const project = data?.project || data?.projects?.[0];
+        if (project?.id) {
+          router.push(`/projects/${project.id}?auto=true`);
         } else {
           router.push('/dashboard?batch=created');
         }
@@ -1273,9 +1271,9 @@ export function BookDetailContent() {
                           <button onClick={handleAdvancedGenerate} disabled={creating}
                             className="w-full md:w-auto flex items-center justify-center gap-2 px-8 py-4 rounded-xl bg-white text-black hover:bg-platinum-100 disabled:opacity-50 font-semibold text-lg transition-all">
                             {creating ? (
-                              <><Loader2 className="w-5 h-5 animate-spin" /> Creating {selectedChapters.length} Project{selectedChapters.length > 1 ? 's' : ''}...</>
+                              <><Loader2 className="w-5 h-5 animate-spin" /> Creating Project...</>
                             ) : (
-                              <><Play className="w-5 h-5" /> Generate {selectedChapters.length} Chapter{selectedChapters.length > 1 ? 's' : ''}</>
+                              <><Play className="w-5 h-5" /> Generate {selectedChapters.length} Chapter{selectedChapters.length > 1 ? 's' : ''} as 1 Project</>
                             )}
                           </button>
                         </motion.div>

@@ -33,6 +33,8 @@ import {
   Camera,
   Upload,
   ImageIcon,
+  Search,
+  BookOpen,
 } from 'lucide-react';
 import { Header } from '../components/header';
 import { CloudBackground } from '../components/cloud-background';
@@ -70,6 +72,7 @@ interface Book {
   id: string;
   title: string;
   author: string;
+  _count?: { characters: number };
 }
 
 interface Project {
@@ -98,6 +101,8 @@ export default function DirectorDashboard() {
   const [editingCharacter, setEditingCharacter] = useState<Character | null>(null);
   const [lockingId, setLockingId] = useState<string | null>(null);
   const [extractingCharacters, setExtractingCharacters] = useState(false);
+  const [bookSearchQuery, setBookSearchQuery] = useState('');
+  const [showBooksWithCharacters, setShowBooksWithCharacters] = useState(false);
   
   // Character form state
   const [charForm, setCharForm] = useState({
@@ -469,20 +474,84 @@ export default function DirectorDashboard() {
               exit={{ opacity: 0, x: 20 }}
               className="space-y-6"
             >
-              {/* Book Selector */}
+              {/* Book Selector with Search */}
               <div className="bg-white/5 border border-white/10 rounded-xl p-6">
-                <label className="block text-sm text-platinum-400 mb-2">Select Book</label>
-                <select
-                  value={selectedBookId}
-                  onChange={(e) => setSelectedBookId(e.target.value)}
-                  className="w-full md:w-96 bg-black/50 border border-white/20 rounded-lg px-4 py-3 text-white focus:border-gold-400 focus:outline-none"
-                >
-                  {books.map((book) => (
-                    <option key={book.id} value={book.id}>
-                      {book.title} by {book.author}
-                    </option>
-                  ))}
-                </select>
+                <div className="flex flex-col md:flex-row md:items-center gap-4 mb-4">
+                  <div className="flex-1">
+                    <label className="block text-sm text-platinum-400 mb-2">Select Book</label>
+                    <div className="relative">
+                      <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-platinum-600" />
+                      <input
+                        type="text"
+                        placeholder="Search books by title or author..."
+                        value={bookSearchQuery}
+                        onChange={(e) => setBookSearchQuery(e.target.value)}
+                        className="w-full pl-10 pr-4 py-3 bg-black/50 border border-white/20 rounded-lg text-white placeholder:text-platinum-600 focus:border-gold-400 focus:outline-none transition-colors"
+                      />
+                    </div>
+                  </div>
+                  <div className="flex items-end">
+                    <button
+                      onClick={() => setShowBooksWithCharacters(!showBooksWithCharacters)}
+                      className={`flex items-center gap-2 px-4 py-3 rounded-lg text-sm font-medium transition-all ${
+                        showBooksWithCharacters
+                          ? 'bg-gold-400/20 text-gold-400 border border-gold-400/30'
+                          : 'bg-white/5 text-platinum-400 border border-white/10 hover:bg-white/10'
+                      }`}
+                    >
+                      <Users className="w-4 h-4" />
+                      Has Characters
+                    </button>
+                  </div>
+                </div>
+
+                {/* Book List */}
+                <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 max-h-64 overflow-y-auto pr-1">
+                  {books
+                    .filter((b) => {
+                      const q = bookSearchQuery.toLowerCase().trim();
+                      const matchesSearch = !q || b.title?.toLowerCase().includes(q) || b.author?.toLowerCase().includes(q);
+                      const matchesCharFilter = !showBooksWithCharacters || (b._count?.characters ?? 0) > 0;
+                      return matchesSearch && matchesCharFilter;
+                    })
+                    .map((book) => (
+                      <button
+                        key={book.id}
+                        onClick={() => { setSelectedBookId(book.id); setBookSearchQuery(''); }}
+                        className={`flex items-center gap-3 p-3 rounded-lg text-left transition-all ${
+                          selectedBookId === book.id
+                            ? 'bg-gold-400/10 border border-gold-400/30'
+                            : 'bg-black/30 border border-white/5 hover:border-white/15'
+                        }`}
+                      >
+                        <div className={`w-10 h-10 rounded-lg flex items-center justify-center flex-shrink-0 ${
+                          selectedBookId === book.id ? 'bg-gold-400/20' : 'bg-white/5'
+                        }`}>
+                          <BookOpen className={`w-5 h-5 ${selectedBookId === book.id ? 'text-gold-400' : 'text-platinum-500'}`} />
+                        </div>
+                        <div className="flex-1 min-w-0">
+                          <p className={`text-sm font-medium truncate ${selectedBookId === book.id ? 'text-gold-400' : 'text-white'}`}>{book.title}</p>
+                          <p className="text-xs text-platinum-500 truncate">{book.author}</p>
+                        </div>
+                        {(book._count?.characters ?? 0) > 0 && (
+                          <span className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-400 border border-emerald-500/20 font-medium">
+                            {book._count?.characters} chars
+                          </span>
+                        )}
+                      </button>
+                    ))
+                  }
+                  {books.filter((b) => {
+                    const q = bookSearchQuery.toLowerCase().trim();
+                    const matchesSearch = !q || b.title?.toLowerCase().includes(q) || b.author?.toLowerCase().includes(q);
+                    const matchesCharFilter = !showBooksWithCharacters || (b._count?.characters ?? 0) > 0;
+                    return matchesSearch && matchesCharFilter;
+                  }).length === 0 && (
+                    <div className="col-span-full text-center py-6 text-platinum-500 text-sm">
+                      {showBooksWithCharacters ? 'No books with characters yet. Extract characters from any book to get started.' : 'No books match your search.'}
+                    </div>
+                  )}
+                </div>
               </div>
 
               {/* Character List */}
