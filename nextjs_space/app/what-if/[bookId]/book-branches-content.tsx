@@ -138,11 +138,17 @@ export default function BookBranchesContent({ bookId }: { bookId: string }) {
         body: JSON.stringify({ chapterIndex: selectedChapter }),
       });
       const data = await res.json();
+      if (!res.ok) {
+        console.error('Analyze failed:', data.error);
+        alert(data.error || 'Analysis failed. Please try again.');
+        return;
+      }
       if (data.plotPoints) {
         setPlotPoints(data.plotPoints);
       }
     } catch (err) {
       console.error('Failed to analyze:', err);
+      alert('Network error. Please try again.');
     } finally {
       setAnalyzing(false);
     }

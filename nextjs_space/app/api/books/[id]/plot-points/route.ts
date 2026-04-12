@@ -87,7 +87,7 @@ export async function POST(
     }
 
     // Parse chapter data
-    let chapters: Array<{ title: string; content: string }> = [];
+    let chapters: Array<{ title: string; text: string; content?: string }> = [];
     try {
       chapters = JSON.parse(book.chapterData || '[]');
     } catch {
@@ -99,7 +99,10 @@ export async function POST(
       return NextResponse.json({ error: 'Chapter not found' }, { status: 404 });
     }
 
-    const chapterText = chapter.content.substring(0, 12000); // Limit for API
+    const chapterText = (chapter.text || chapter.content || '').substring(0, 12000); // Limit for API
+    if (!chapterText) {
+      return NextResponse.json({ error: 'Chapter has no text content' }, { status: 400 });
+    }
 
     // Use LLM to identify key plot points
     const analysisPrompt = `Analyze this book chapter and identify 3-5 KEY DECISION POINTS or TURNING MOMENTS where the story could have gone differently.
