@@ -100,11 +100,16 @@ export default function BookBranchesContent({ bookId }: { bookId: string }) {
     try {
       const res = await fetch(`/api/books/${bookId}`);
       const data = await res.json();
-      if (data.id) {
-        setBook(data);
-        if (data.chapterData) {
-          const parsed = JSON.parse(data.chapterData);
-          setChapters(Array.isArray(parsed) ? parsed : []);
+      const bookData = data.book || data; // API returns { book: {...} }
+      if (bookData.id) {
+        setBook(bookData);
+        if (bookData.chapterData) {
+          try {
+            const parsed = JSON.parse(bookData.chapterData);
+            setChapters(Array.isArray(parsed) ? parsed : []);
+          } catch {
+            setChapters([]);
+          }
         }
       }
     } catch (err) {
