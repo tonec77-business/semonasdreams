@@ -333,8 +333,9 @@ export default function DirectorDashboard() {
   const [faceCastPreview, setFaceCastPreview] = useState<string | null>(null);
 
   const handleFaceCastUpload = async (characterId: string, file: File) => {
-    if (!file.type.startsWith('image/')) {
-      alert('Please upload an image file (JPG, PNG, WebP).');
+    const isImage = file.type.startsWith('image/') || /\.(heic|heif)$/i.test(file.name);
+    if (!isImage) {
+      alert('Please upload an image file (JPG, PNG, WebP, HEIC).');
       return;
     }
     if (file.size > 10 * 1024 * 1024) {
@@ -557,19 +558,21 @@ export default function DirectorDashboard() {
                     <div className="mb-4">
                       {character.referenceImageUrl ? (
                         <div className="relative group">
-                          <div className="relative w-full aspect-[3/4] rounded-lg overflow-hidden border border-white/10">
+                          <div className="relative w-full rounded-lg overflow-hidden border border-white/10" style={{ minHeight: '120px' }}>
                             <Image
                               src={character.referenceImageUrl}
                               alt={`${character.name} reference photo`}
-                              fill
-                              className="object-cover"
+                              width={400}
+                              height={400}
+                              className="w-full h-auto object-contain rounded-lg"
+                              style={{ maxHeight: '400px' }}
                             />
                             <div className="absolute inset-0 bg-black/60 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center gap-2">
                               <label className="cursor-pointer p-2 bg-white/20 rounded-lg hover:bg-white/30 transition-colors">
                                 <Camera className="w-5 h-5 text-white" />
                                 <input
                                   type="file"
-                                  accept="image/*"
+                                  accept="image/*,.heic,.heif"
                                   className="hidden"
                                   onChange={(e) => {
                                     const f = e.target.files?.[0];
@@ -607,13 +610,13 @@ export default function DirectorDashboard() {
                             <>
                               <Camera className="w-6 h-6 text-platinum-400" />
                               <span className="text-xs text-platinum-400 text-center">
-                                Upload a photo of yourself or someone to cast as this character
+                                Upload a photo to cast as this character — any format, any aspect ratio
                               </span>
                             </>
                           )}
                           <input
                             type="file"
-                            accept="image/*"
+                            accept="image/*,.heic,.heif"
                             className="hidden"
                             disabled={uploadingFaceCast === character.id}
                             onChange={(e) => {

@@ -146,7 +146,7 @@ export async function PATCH(
             messages: [
               {
                 role: 'system',
-                content: 'You are an expert at describing human faces for AI image generation. Analyze the photo and provide a detailed, consistent description that can be used to generate similar images of this person. Focus on: face shape, eye color/shape, nose, mouth/lips, eyebrows, skin tone, hair color/style/length, and any distinctive features. Keep the description under 200 words and format it as a single paragraph suitable for image generation prompts.',
+                content: 'You are an expert at describing human faces for AI image generation. The photo may be in any orientation (portrait, landscape, or square) and may include other people or a busy background — focus ONLY on the most prominent/centered person. Provide a detailed, consistent description that can be used to generate similar images of this person. Focus on: face shape, eye color/shape, nose, mouth/lips, eyebrows, skin tone, hair color/style/length, approximate age range, and any distinctive features. Keep the description under 200 words and format it as a single paragraph suitable for image generation prompts.',
               },
               {
                 role: 'user',
