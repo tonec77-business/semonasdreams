@@ -102,6 +102,7 @@ export function ProjectContent() {
   const [modalVideoSrc, setModalVideoSrc] = useState('');
   const [playingSceneIndex, setPlayingSceneIndex] = useState<number | null>(null);
   const [userPlan, setUserPlan] = useState('dreamer');
+  const [hasFullAccess, setHasFullAccess] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
   // Time Capsule
   const [showCapsuleForm, setShowCapsuleForm] = useState(false);
@@ -138,7 +139,7 @@ export function ProjectContent() {
   const celebrationShownRef = useRef(false);
   const { requestPermission, notifyVideoComplete } = useVideoNotification();
 
-  const canDownload = DOWNLOAD_ALLOWED_PLANS.includes(userPlan.toLowerCase());
+  const canDownload = hasFullAccess || DOWNLOAD_ALLOWED_PLANS.includes(userPlan.toLowerCase());
 
   useEffect(() => {
     if (authStatus === 'unauthenticated') router.replace('/login');
@@ -151,6 +152,7 @@ export function ProjectContent() {
         if (res.ok) {
           const data = await res.json();
           setUserPlan(data.plan || 'dreamer');
+          if (data.hasFullAccess) setHasFullAccess(true);
         }
       } catch (err) { console.error(err); }
     }
@@ -838,7 +840,7 @@ export function ProjectContent() {
                                   const planOrder = ['dreamer', 'storyteller', 'visionary', 'studio'];
                                   const userPlanIndex = planOrder.indexOf(userPlan.toLowerCase());
                                   const tierPlanIndex = planOrder.indexOf(tier.minPlan);
-                                  const isLocked = userPlanIndex < tierPlanIndex && userPlan.toLowerCase() !== 'admin';
+                                  const isLocked = userPlanIndex < tierPlanIndex && !hasFullAccess;
                                   return (
                                     <button
                                       key={tier.id}
