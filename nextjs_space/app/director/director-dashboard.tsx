@@ -350,17 +350,30 @@ export default function DirectorDashboard() {
 
     setUploadingFaceCast(characterId);
     try {
+      // Determine content type — browsers often return empty string for HEIC/HEIF
+      let resolvedContentType = file.type;
+      if (!resolvedContentType) {
+        const ext = file.name.split('.').pop()?.toLowerCase();
+        const mimeMap: Record<string, string> = {
+          heic: 'image/heic', heif: 'image/heif',
+          jpg: 'image/jpeg', jpeg: 'image/jpeg',
+          png: 'image/png', webp: 'image/webp',
+          gif: 'image/gif', bmp: 'image/bmp', tiff: 'image/tiff',
+        };
+        resolvedContentType = mimeMap[ext || ''] || 'application/octet-stream';
+      }
+
       // Step 1: Get presigned upload URL
       const presignRes = await fetch(`/api/characters/${characterId}/face-cast`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fileName: file.name, contentType: file.type }),
+        body: JSON.stringify({ fileName: file.name, contentType: resolvedContentType }),
       });
       if (!presignRes.ok) throw new Error('Failed to get upload URL');
       const { uploadUrl, cloud_storage_path } = await presignRes.json();
 
       // Step 2: Upload directly to S3
-      const headers: Record<string, string> = { 'Content-Type': file.type };
+      const headers: Record<string, string> = { 'Content-Type': resolvedContentType };
       // Check if presigned URL has content-disposition in signed headers
       try {
         const urlObj = new URL(uploadUrl);
