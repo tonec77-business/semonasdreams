@@ -54,6 +54,32 @@ export async function POST(request: Request) {
       const llmData = await llmRes.json();
       extractedText = llmData?.choices?.[0]?.message?.content ?? '';
       chapters = splitTextIntoChapters(extractedText);
+    } else if (['jpg', 'jpeg', 'png', 'webp'].includes(fileType)) {
+      // Use LLM vision to extract text from photographed/scanned book pages
+      const res = await fetch(fileUrl);
+      const buffer = Buffer.from(await res.arrayBuffer());
+      const base64 = buffer.toString('base64');
+      const mimeType = fileType === 'png' ? 'image/png' : fileType === 'webp' ? 'image/webp' : 'image/jpeg';
+      
+      const llmRes = await fetch('https://apps.abacus.ai/v1/chat/completions', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
+        body: JSON.stringify({
+          model: 'gpt-4.1-mini',
+          messages: [{
+            role: 'user',
+            content: [
+              { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64}` } },
+              { type: 'text', text: 'This is a photograph or scan of book pages. Extract ALL the text content from this image exactly as it appears. Preserve paragraph breaks and any chapter/section headers. Return ONLY the extracted text, no commentary or descriptions of the image.' },
+            ],
+          }],
+          max_tokens: 16000,
+        }),
+      });
+      if (!llmRes.ok) throw new Error('Failed to extract text from image');
+      const llmData = await llmRes.json();
+      extractedText = llmData?.choices?.[0]?.message?.content ?? '';
+      chapters = splitTextIntoChapters(extractedText);
     } else if (fileType === 'epub') {
       // For EPUB, download and try mammoth (it handles some epub-like formats)
       // Otherwise treat as text
@@ -84,6 +110,7 @@ export async function POST(request: Request) {
     }
 
     const title = providedTitle || fileName?.replace?.(/\.[^.]+$/, '') || 'Untitled';
+    const isImageUpload = ['jpg', 'jpeg', 'png', 'webp'].includes(fileType);
 
     const book = await prisma.book.create({
       data: {
@@ -92,7 +119,7 @@ export async function POST(request: Request) {
         genre: genre || null,
         description: description || null,
         fileName,
-        fileType,
+        fileType: isImageUpload ? 'image' : fileType,
         cloudStoragePath: cloud_storage_path,
         isPublic: isPublic ?? false,
         extractedText,
@@ -100,6 +127,7 @@ export async function POST(request: Request) {
         chapterData: JSON.stringify(chapters),
         user: { connect: { id: userId } },
         status: 'published',
+        ...(isImageUpload ? { coverImageUrl: fileUrl } : {}),
       },
     });
 

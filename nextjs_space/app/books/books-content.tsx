@@ -54,7 +54,7 @@ export function BooksContent() {
     if (!file) return;
     if (!copyrightAccepted) { setError('Please confirm copyright compliance before uploading.'); return; }
     const ext = file.name?.split?.('.')?.pop?.()?.toLowerCase?.() ?? '';
-    if (!['pdf', 'txt', 'epub'].includes(ext)) { setError('Only PDF, TXT, and EPUB files are supported.'); return; }
+    if (!['pdf', 'txt', 'epub', 'jpg', 'jpeg', 'png', 'webp'].includes(ext)) { setError('Supported formats: PDF, TXT, EPUB, JPG, PNG, WEBP'); return; }
     setError('');
     setUploading(true);
     setUploadProgress('Getting upload URL...');
@@ -75,7 +75,8 @@ export function BooksContent() {
       const uploadRes = await fetch(uploadUrl, { method: 'PUT', headers, body: file });
       if (!uploadRes.ok) throw new Error('Failed to upload file');
 
-      setUploadProgress('Processing book text...');
+      const isImage = ['jpg', 'jpeg', 'png', 'webp'].includes(ext);
+      setUploadProgress(isImage ? 'Reading text from image...' : 'Processing book text...');
       const processRes = await fetch('/api/books/process', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -143,11 +144,11 @@ export function BooksContent() {
           <label className={`flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-10 transition-all cursor-pointer ${
             uploading || !copyrightAccepted ? 'border-platinum-800 opacity-50 cursor-not-allowed' : 'border-platinum-700 hover:border-gold-400/40 hover:bg-gold-400/5'
           }`}>
-            <input type="file" accept=".pdf,.txt,.epub" onChange={handleUpload} disabled={uploading || !copyrightAccepted} className="hidden" />
+            <input type="file" accept=".pdf,.txt,.epub,.jpg,.jpeg,.png,.webp" onChange={handleUpload} disabled={uploading || !copyrightAccepted} className="hidden" />
             {uploading ? (
               <><Loader2 className="w-10 h-10 text-gold-400 animate-spin mb-3" /><p className="text-sm text-platinum-400">{uploadProgress}</p></>
             ) : (
-              <><Upload className="w-10 h-10 text-platinum-600 mb-3" /><p className="text-platinum-400">Drop your book or click to browse</p><p className="text-sm text-platinum-600 mt-1">PDF, TXT, EPUB • Max 100MB</p></>
+              <><Upload className="w-10 h-10 text-platinum-600 mb-3" /><p className="text-platinum-400">Drop your book or click to browse</p><p className="text-sm text-platinum-600 mt-1">PDF, TXT, EPUB, JPG, PNG • Max 100MB</p></>
             )}
           </label>
         </div>
@@ -182,7 +183,7 @@ export function BooksContent() {
                 </div>
                 <div className="flex-1 min-w-0">
                   <h3 className="font-semibold truncate text-white">{b?.title ?? 'Untitled'}</h3>
-                  <p className="text-sm text-platinum-500">{b?.author ?? 'Unknown'} • {b?.totalChapters ?? 1} chapter{(b?.totalChapters ?? 1) !== 1 ? 's' : ''} • {b?.fileType?.toUpperCase?.() ?? ''}</p>
+                  <p className="text-sm text-platinum-500">{b?.author ?? 'Unknown'} • {b?.totalChapters ?? 1} chapter{(b?.totalChapters ?? 1) !== 1 ? 's' : ''} • {b?.fileType === 'image' ? '📷 Photo Upload' : (b?.fileType?.toUpperCase?.() ?? '')}</p>
                 </div>
                 {b?.masterVideoUrl && (
                   <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-gold-400/10 border border-gold-400/20 flex-shrink-0">

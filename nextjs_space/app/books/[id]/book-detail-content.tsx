@@ -129,8 +129,8 @@ export function BookDetailContent() {
     const file = e?.target?.files?.[0];
     if (!file || !bookId) return;
     const ext = file.name?.split?.('.')?.pop?.()?.toLowerCase?.() ?? '';
-    if (!['pdf', 'txt', 'epub'].includes(ext)) {
-      setAddChapterError('Only PDF, TXT, and EPUB files are supported.');
+    if (!['pdf', 'txt', 'epub', 'jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+      setAddChapterError('Supported: PDF, TXT, EPUB, JPG, PNG, WEBP');
       return;
     }
     setAddChapterError('');
@@ -496,7 +496,7 @@ export function BookDetailContent() {
                     <label className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                       addingChapters ? 'bg-gold-400/10 text-gold-400' : 'bg-white/5 text-platinum-400 hover:bg-gold-400/10 hover:text-gold-400'
                     }`}>
-                      <input type="file" accept=".pdf,.txt,.epub" onChange={handleAddChapters} disabled={addingChapters} className="hidden" />
+                      <input type="file" accept=".pdf,.txt,.epub,.jpg,.jpeg,.png,.webp" onChange={handleAddChapters} disabled={addingChapters} className="hidden" />
                       {addingChapters ? (
                         <><Loader2 className="w-3 h-3 animate-spin" /> {addChapterProgress}</>
                       ) : (
