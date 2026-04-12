@@ -62,6 +62,25 @@ export async function POST(req: Request) {
             });
             console.log(`Activated add-on ${metadata.addonId} (purchase: ${purchaseId}) for user ${metadata.userId}`);
           }
+        } else if (metadata.type === 'snap') {
+          // Activate snap project and trigger generation
+          const snapId = metadata.snapId;
+          if (snapId) {
+            await prisma.snapProject.update({
+              where: { id: snapId },
+              data: {
+                status: 'paid',
+                stripeSessionId: session.id,
+              },
+            });
+            console.log(`Activated snap ${snapId} for user ${metadata.userId}`);
+            // Trigger async video generation
+            const baseUrl = process.env.NEXTAUTH_URL || 'http://localhost:3000';
+            fetch(`${baseUrl}/api/snap/${snapId}/generate`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+            }).catch(err => console.error('Snap generate trigger error:', err));
+          }
         } else if (metadata.type === 'subscription') {
           // Update user subscription
           await prisma.user.update({

@@ -82,6 +82,7 @@ model User {
   approvedAssets        WorkspaceAsset[]      @relation("AssetApprover")
   createdAssets         WorkspaceAsset[]      @relation("AssetCreator")
   workspaceMemberships  WorkspaceMember[]
+  SnapProject           SnapProject[]
 }
 
 model Friendship {
@@ -167,6 +168,7 @@ model Book {
   projects           Project[]
   libraryUsers       UserLibrary[]
   workspaces         Workspace[]
+  snapProjects       SnapProject[]
 }
 
 model Project {
@@ -857,4 +859,46 @@ model OutreachContact {
   @@index([status])
   @@index([platform])
   @@index([audienceType])
+}
+
+// ── Admin TODO List ─────────────────────────────────────
+model AdminTodo {
+  id          String    @id @default(cuid())
+  title       String
+  description String?   @db.Text
+  category    String    @default("general")
+  priority    String    @default("medium") // low, medium, high, critical
+  completed   Boolean   @default(false)
+  completedAt DateTime?
+  sortOrder   Int       @default(0)
+  createdAt   DateTime  @default(now())
+  updatedAt   DateTime  @updatedAt
+
+  @@index([completed])
+  @@index([category])
+  @@index([priority])
+}
+
+// ── Snap-a-Page (ephemeral scene visualization) ─────────
+model SnapProject {
+  id              String    @id @default(cuid())
+  userId          String
+  user            User      @relation(fields: [userId], references: [id])
+  sourceText      String    @db.Text
+  status          String    @default("pending") // pending, paid, processing, ready, expired
+  stripeSessionId String?
+  videoUrl        String?
+  thumbnailUrl    String?
+  watermarked     Boolean   @default(true)
+  viewCount       Int       @default(0)
+  maxViews        Int       @default(10)
+  expiresAt       DateTime?
+  createdAt       DateTime  @default(now())
+  updatedAt       DateTime  @updatedAt
+  Book            Book?     @relation(fields: [bookId], references: [id])
+  bookId          String?
+
+  @@index([userId])
+  @@index([status])
+  @@index([expiresAt])
 }

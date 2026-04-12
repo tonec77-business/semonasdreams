@@ -585,6 +585,13 @@ export default function AdminUsersPage() {
             <Layers className="w-4 h-4" />
             Social Hub
           </a>
+          <a
+            href="/admin/todos"
+            className="px-5 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-all bg-white/5 text-[#D4AF37] border border-white/10 hover:border-[#D4AF37]/30 hover:bg-[#D4AF37]/10"
+          >
+            <FileText className="w-4 h-4" />
+            TODO List
+          </a>
         </div>
 
         {/* ═══════════ USERS TAB ═══════════ */}
