@@ -3,7 +3,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import { Header } from '../components/header';
-import { BookOpen, Upload, Trash2, Loader2, FileText, ChevronRight, AlertTriangle, CheckSquare, Film, Play, Library } from 'lucide-react';
+import { BookOpen, Upload, Trash2, Loader2, FileText, ChevronRight, AlertTriangle, CheckSquare, Film, Play, Library, Search, BookMarked } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { CloudBackground } from '../components/cloud-background';
 import { HummingbirdBackground } from '../components/hummingbird-bg';
@@ -18,6 +18,8 @@ interface BookItem {
   createdAt: string;
   masterVideoUrl?: string | null;
   masterThumbnailUrl?: string | null;
+  userId?: string;
+  isPublic?: boolean;
 }
 
 export function BooksContent() {
@@ -29,6 +31,18 @@ export function BooksContent() {
   const [uploadProgress, setUploadProgress] = useState('');
   const [error, setError] = useState('');
   const [copyrightAccepted, setCopyrightAccepted] = useState(false);
+  const [searchQuery, setSearchQuery] = useState('');
+
+  const currentUserId = (session?.user as { id?: string })?.id;
+
+  const filtered = books.filter((b) => {
+    if (!searchQuery.trim()) return true;
+    const q = searchQuery.toLowerCase();
+    return (
+      b.title?.toLowerCase().includes(q) ||
+      b.author?.toLowerCase().includes(q)
+    );
+  });
 
   useEffect(() => {
     if (status === 'unauthenticated') router.replace('/login');
@@ -202,25 +216,52 @@ export function BooksContent() {
           </button>
         </div>
 
+        {/* Search */}
+        {(books?.length ?? 0) > 0 && (
+          <div className="relative mb-8">
+            <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-platinum-600" />
+            <input
+              type="text"
+              placeholder="Search your books by title or author..."
+              value={searchQuery}
+              onChange={(e) => setSearchQuery(e.target.value)}
+              className="w-full pl-12 pr-4 py-3 bg-[#111111] border border-white/5 rounded-xl text-white placeholder:text-platinum-600 focus:outline-none focus:border-gold-400/30 transition-colors"
+            />
+          </div>
+        )}
+
         {/* Book List */}
         {loading ? (
           <div className="flex items-center justify-center py-20"><Loader2 className="w-8 h-8 animate-spin text-gold-400" /></div>
         ) : (books?.length ?? 0) === 0 ? (
           <div className="bg-[#111111] border border-white/5 rounded-2xl p-12 text-center">
             <BookOpen className="w-12 h-12 text-platinum-700 mx-auto mb-4" />
-            <h3 className="text-lg font-medium mb-2 text-white">No books uploaded</h3>
-            <p className="text-platinum-500">Upload your first book to get started.</p>
+            <h3 className="text-lg font-medium mb-2 text-white">No books yet</h3>
+            <p className="text-platinum-500">Upload a book above or add one from the Site Library.</p>
+          </div>
+        ) : filtered.length === 0 ? (
+          <div className="bg-[#111111] border border-white/5 rounded-2xl p-12 text-center">
+            <Search className="w-12 h-12 text-platinum-700 mx-auto mb-4" />
+            <h3 className="text-lg font-medium mb-2 text-white">No books match &ldquo;{searchQuery}&rdquo;</h3>
+            <p className="text-platinum-500">Try a different search term.</p>
           </div>
         ) : (
           <div className="grid gap-4">
-            {books?.map?.((b, i) => (
+            {filtered.map((b, i) => {
+              const isFromLibrary = b?.userId !== currentUserId;
+              return (
               <motion.div key={b?.id ?? i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
                 className="bg-[#111111] border border-white/5 rounded-xl p-5 flex items-center gap-4 hover:border-gold-400/20 transition-all group">
-                <div className="w-14 h-14 rounded-xl bg-gold-400/10 flex items-center justify-center flex-shrink-0">
-                  <FileText className="w-7 h-7 text-gold-400" />
+                <div className={`w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 ${isFromLibrary ? 'bg-purple-500/10' : 'bg-gold-400/10'}`}>
+                  {isFromLibrary ? <BookMarked className="w-7 h-7 text-purple-400" /> : <FileText className="w-7 h-7 text-gold-400" />}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <h3 className="font-semibold truncate text-white">{b?.title ?? 'Untitled'}</h3>
+                  <div className="flex items-center gap-2">
+                    <h3 className="font-semibold truncate text-white">{b?.title ?? 'Untitled'}</h3>
+                    {isFromLibrary && (
+                      <span className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20 font-medium">Library</span>
+                    )}
+                  </div>
                   <p className="text-sm text-platinum-500">{b?.author ?? 'Unknown'} • {b?.totalChapters ?? 1} chapter{(b?.totalChapters ?? 1) !== 1 ? 's' : ''} • {b?.fileType === 'image' ? '📷 Photo Upload' : (b?.fileType?.toUpperCase?.() ?? '')}</p>
                 </div>
                 {b?.masterVideoUrl && (
@@ -233,12 +274,15 @@ export function BooksContent() {
                   <button onClick={() => router.push(`/books/${b?.id}`)} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-gold-400/10 text-gold-400 hover:bg-gold-400/20 text-sm font-medium transition-all">
                     {b?.masterVideoUrl ? <><Play className="w-4 h-4" /> Watch</> : <>Create Video <ChevronRight className="w-4 h-4" /></>}
                   </button>
-                  <button onClick={() => handleDelete(b?.id ?? '')} className="p-2 rounded-lg hover:bg-red-500/10 text-platinum-600 hover:text-red-400 transition-all">
-                    <Trash2 className="w-4 h-4" />
-                  </button>
+                  {!isFromLibrary && (
+                    <button onClick={() => handleDelete(b?.id ?? '')} className="p-2 rounded-lg hover:bg-red-500/10 text-platinum-600 hover:text-red-400 transition-all">
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  )}
                 </div>
               </motion.div>
-            )) ?? []}
+              );
+            })}
           </div>
         )}
       </main>

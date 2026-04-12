@@ -11,13 +11,33 @@ export async function GET() {
     const userId = (session.user as { id?: string })?.id;
     if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
-    // Return ONLY user-owned/uploaded books (not site library books)
-    const books = await prisma.book.findMany({
+    // Get user's own uploaded/created books
+    const ownBooks = await prisma.book.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
       select: { id: true, title: true, author: true, fileName: true, fileType: true, totalChapters: true, createdAt: true, masterVideoUrl: true, masterThumbnailUrl: true, isPublic: true, userId: true },
     });
-    return NextResponse.json({ books });
+
+    // Get books added from Site Library via UserLibrary
+    const libraryEntries = await prisma.userLibrary.findMany({
+      where: { userId },
+      include: {
+        book: {
+          select: { id: true, title: true, author: true, fileName: true, fileType: true, totalChapters: true, createdAt: true, masterVideoUrl: true, masterThumbnailUrl: true, isPublic: true, userId: true },
+        },
+      },
+      orderBy: { addedAt: 'desc' },
+    });
+    const libraryBooks = libraryEntries.map((entry) => entry.book);
+
+    // Merge, deduplicate (own books take priority)
+    const ownBookIds = new Set(ownBooks.map((b) => b.id));
+    const mergedBooks = [
+      ...ownBooks,
+      ...libraryBooks.filter((b) => !ownBookIds.has(b.id)),
+    ];
+
+    return NextResponse.json({ books: mergedBooks });
   } catch (err: unknown) {
     console.error('Books fetch error:', err);
     return NextResponse.json({ error: 'Failed to fetch books' }, { status: 500 });
