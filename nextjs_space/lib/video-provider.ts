@@ -118,7 +118,7 @@ const higgsFieldProvider: VideoProvider = {
         image_urls: [opts.imageUrl],
         motion_strength: 0.8,
         enhance_prompt: true,
-        seed: Math.floor(Math.random() * 2147483647),
+        seed: Math.floor(Math.random() * 1000000),
       }),
       signal: AbortSignal.timeout(opts.maxWaitMs || 300000),
     });

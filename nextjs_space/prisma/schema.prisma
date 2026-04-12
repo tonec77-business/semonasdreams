@@ -185,7 +185,7 @@ model Project {
   errorMessage         String?
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
-  videoQuality         String                @default("slideshow")
+  videoQuality         String                @default("auto")
   totalCost            Int                   @default(0)
   capsuleMessage       String?
   isTimeCapsule        Boolean               @default(false)

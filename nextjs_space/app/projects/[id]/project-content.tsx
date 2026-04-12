@@ -154,7 +154,7 @@ export function ProjectContent() {
           setCustomPacing(p.pacing || 'balanced');
           setCustomSceneCount(p.sceneCount || 6);
           setCustomAesthetic(p.aestheticEngine || p.book?.aestheticEngine || null);
-          setCustomQuality(p.videoQuality || 'cinematic');
+          setCustomQuality(p.videoQuality || 'auto');
           setHasChanges(false);
         }
       }
@@ -285,7 +285,7 @@ export function ProjectContent() {
       customPacing !== (project.pacing || 'balanced') ||
       customSceneCount !== (project.sceneCount || 6) ||
       (customAesthetic || null) !== (project.aestheticEngine || project.book?.aestheticEngine || null) ||
-      customQuality !== (project.videoQuality || 'cinematic');
+      customQuality !== (project.videoQuality || 'auto');
     setHasChanges(changed);
   }, [customVoice, customPacing, customSceneCount, customAesthetic, customQuality, project]);
 
