@@ -35,11 +35,15 @@ export async function POST(request: Request) {
       );
     }
 
-    // Check if user is VIP or has a paid plan — give them free snaps
+    // Check if user is VIP, admin, or has a paid plan — give them free snaps
     const user = await prisma.user.findUnique({ where: { id: userId } });
-    const isVIP = user?.isVIP;
-    const isPaid = user?.subscriptionPlan && user.subscriptionPlan !== 'dreamer';
-    const freeSnap = isVIP || isPaid;
+    if (!user) {
+      return NextResponse.json({ error: 'Account not found. Please log out and log back in.' }, { status: 401 });
+    }
+    const isVIP = user.isVIP;
+    const isAdmin = user.role?.toLowerCase() === 'admin';
+    const isPaid = user.subscriptionPlan && user.subscriptionPlan !== 'dreamer';
+    const freeSnap = isVIP || isAdmin || isPaid;
 
     // Create the snap project
     const expiresAt = new Date();

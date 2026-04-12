@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server';
 import { prisma } from '@/lib/prisma';
 import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
+import { edgeTtsToBuffer } from '@/lib/edge-tts';
 
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
@@ -26,10 +27,10 @@ async function generateImage(prompt: string): Promise<string> {
     method: 'POST',
     headers: { 'Authorization': `Bearer ${LLM_API_KEY}`, 'Content-Type': 'application/json' },
     body: JSON.stringify({
-      model: 'gpt-4.1-mini',
+      model: 'gpt-5.1',
       messages: [{ role: 'user', content: prompt }],
       modalities: ['image'],
-      image_config: { size: '1792x1024', quality: 'high' },
+      image_config: { num_images: 1, aspect_ratio: '16:9' },
     }),
   });
   if (!res.ok) throw new Error(`Image generation error: ${res.status}`);
@@ -39,30 +40,6 @@ async function generateImage(prompt: string): Promise<string> {
     const imgPart = content.find((c: any) => c.type === 'image_url');
     return imgPart?.image_url?.url || '';
   }
-  return '';
-}
-
-async function generateNarration(text: string): Promise<string> {
-  const res = await fetch(LLM_API_URL, {
-    method: 'POST',
-    headers: { 'Authorization': `Bearer ${LLM_API_KEY}`, 'Content-Type': 'application/json' },
-    body: JSON.stringify({
-      model: 'gpt-4.1-mini',
-      messages: [{ role: 'user', content: text }],
-      modalities: ['audio'],
-      audio: { voice: 'sage', format: 'mp3' },
-    }),
-  });
-  if (!res.ok) throw new Error(`Audio generation error: ${res.status}`);
-  const data = await res.json();
-  const content = data.choices?.[0]?.message?.content;
-  if (Array.isArray(content)) {
-    const audioPart = content.find((c: any) => c.type === 'audio');
-    return audioPart?.audio?.data || ''; // base64
-  }
-  // Check audio field  
-  const audio = data.choices?.[0]?.message?.audio;
-  if (audio?.data) return audio.data;
   return '';
 }
 
@@ -154,13 +131,12 @@ Make prompts extremely visual and cinematic. Include lighting, camera angle, col
       throw new Error('No images were generated successfully');
     }
 
-    // Step 3: Generate narration audio
+    // Step 3: Generate narration audio using Edge TTS (same as main pipeline)
     const fullNarration = scenes.map((s: any) => s.narration).join(' ');
     let audioUrl = '';
     try {
-      const audioBase64 = await generateNarration(fullNarration);
-      if (audioBase64) {
-        const audioBuffer = Buffer.from(audioBase64, 'base64');
+      const audioBuffer = await edgeTtsToBuffer(fullNarration, 'en-US-GuyNeural');
+      if (audioBuffer && audioBuffer.length > 0) {
         const { uploadUrl, cloud_storage_path } = await generatePresignedUploadUrl(
           `snap-${snap.id}-narration.mp3`, 'audio/mpeg', true
         );

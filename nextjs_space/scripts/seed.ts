@@ -15,8 +15,8 @@ async function main() {
   const adminHash = await bcrypt.hash('Admin@2024!', 10);
   await prisma.user.upsert({
     where: { email: 'atone1977@yahoo.com' },
-    update: {},
-    create: { email: 'atone1977@yahoo.com', name: 'Admin', password: adminHash, role: 'admin' },
+    update: { role: 'admin', isVIP: true, vipType: 'forever', vipReason: 'Site owner' },
+    create: { email: 'atone1977@yahoo.com', name: 'Admin', password: adminHash, role: 'admin', isVIP: true, vipType: 'forever', vipReason: 'Site owner' },
   });
 
   const authorHash = await bcrypt.hash('Author@2024!', 10);

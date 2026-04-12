@@ -26,8 +26,12 @@ export async function POST(request: Request) {
     });
 
     return NextResponse.json({ success: true, message: 'Book added to your library' });
-  } catch (err: unknown) {
+  } catch (err: any) {
     console.error('Add to library error:', err);
+    // Handle foreign key violation (user session has stale userId after DB reset)
+    if (err?.code === 'P2003') {
+      return NextResponse.json({ error: 'Your session has expired. Please log out and log back in.' }, { status: 401 });
+    }
     return NextResponse.json({ error: 'Failed to add book' }, { status: 500 });
   }
 }

@@ -24,7 +24,9 @@ export default function SnapPage() {
 
   const userPlan = (session?.user as any)?.subscriptionPlan;
   const isVIP = (session?.user as any)?.isVIP;
-  const isFree = !isVIP && (!userPlan || userPlan === 'dreamer');
+  const userRole = (session?.user as any)?.role;
+  const isAdmin = userRole?.toLowerCase() === 'admin';
+  const isFree = !isVIP && !isAdmin && (!userPlan || userPlan === 'dreamer');
 
   useEffect(() => {
     if (status === 'unauthenticated') router.push('/login');
