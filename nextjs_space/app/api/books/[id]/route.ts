@@ -47,14 +47,45 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     if (!book) return NextResponse.json({ error: 'Book not found or not owned by you' }, { status: 404 });
 
     const body = await request.json();
-    const { fileName, fileType, cloud_storage_path } = body;
-    if (!fileName || !fileType || !cloud_storage_path) {
-      return NextResponse.json({ error: 'Missing required fields: fileName, fileType, cloud_storage_path' }, { status: 400 });
-    }
+    const { fileName, fileType, cloud_storage_path, images } = body;
 
-    // Extract text from the uploaded file
-    const fileUrl = await getFileUrl(cloud_storage_path, false);
+    // Multi-image path for adding chapters from multiple photos
     let extractedText = '';
+    if (images && Array.isArray(images) && images.length > 0) {
+      const pageTexts: string[] = [];
+      for (const img of images as { fileName: string; cloud_storage_path: string }[]) {
+        const imgUrl = await getFileUrl(img.cloud_storage_path, false);
+        const res = await fetch(imgUrl);
+        const buffer = Buffer.from(await res.arrayBuffer());
+        const base64 = buffer.toString('base64');
+        const ext = img.fileName?.split?.('.')?.pop?.()?.toLowerCase?.() ?? 'jpeg';
+        const mimeType = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+        const llmRes = await fetch('https://apps.abacus.ai/v1/chat/completions', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
+          body: JSON.stringify({
+            model: 'gpt-4.1-mini',
+            messages: [{ role: 'user', content: [
+              { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64}` } },
+              { type: 'text', text: 'This is a photograph or scan of book pages. Extract ALL the text content from this image exactly as it appears. Preserve paragraph breaks and any chapter/section headers. Return ONLY the extracted text, no commentary or descriptions of the image.' },
+            ]}],
+            max_tokens: 16000,
+          }),
+        });
+        if (llmRes.ok) {
+          const llmData = await llmRes.json();
+          const t = llmData?.choices?.[0]?.message?.content ?? '';
+          if (t) pageTexts.push(t);
+        }
+      }
+      extractedText = pageTexts.join('\n\n---\n\n');
+    } else {
+      if (!fileName || !fileType || !cloud_storage_path) {
+        return NextResponse.json({ error: 'Missing required fields: fileName, fileType, cloud_storage_path' }, { status: 400 });
+      }
+
+      // Extract text from the uploaded file
+      const fileUrl = await getFileUrl(cloud_storage_path, false);
 
     if (fileType === 'txt') {
       const res = await fetch(fileUrl);
@@ -120,6 +151,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
         extractedText = await res.text();
       }
     }
+    } // end else (single-file path)
 
     if (!extractedText || extractedText.length < 50) {
       return NextResponse.json({ error: 'Could not extract meaningful text from this file. Please try a different file.' }, { status: 400 });

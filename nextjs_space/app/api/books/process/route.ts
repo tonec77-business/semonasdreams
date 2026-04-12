@@ -14,7 +14,13 @@ export async function POST(request: Request) {
     if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await request.json();
-    const { fileName, fileType, cloud_storage_path, isPublic, title: providedTitle, author: providedAuthor, genre, description } = body;
+    const { fileName, fileType, cloud_storage_path, isPublic, title: providedTitle, author: providedAuthor, genre, description, images } = body;
+
+    // Multi-image upload path
+    if (images && Array.isArray(images) && images.length > 0) {
+      return handleMultiImageUpload(images, body, userId);
+    }
+
     if (!fileName || !fileType || !cloud_storage_path) {
       return NextResponse.json({ error: 'Missing fields' }, { status: 400 });
     }
@@ -150,6 +156,104 @@ export async function POST(request: Request) {
   } catch (err: unknown) {
     console.error('Book processing error:', err);
     return NextResponse.json({ error: 'Failed to process book' }, { status: 500 });
+  }
+}
+
+async function extractTextFromImage(cloud_storage_path: string, fileName: string): Promise<string> {
+  const fileUrl = await getFileUrl(cloud_storage_path, false);
+  const res = await fetch(fileUrl);
+  const buffer = Buffer.from(await res.arrayBuffer());
+  const base64 = buffer.toString('base64');
+  const ext = fileName?.split?.('.')?.pop?.()?.toLowerCase?.() ?? 'jpeg';
+  const mimeType = ext === 'png' ? 'image/png' : ext === 'webp' ? 'image/webp' : 'image/jpeg';
+
+  const llmRes = await fetch('https://apps.abacus.ai/v1/chat/completions', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
+    body: JSON.stringify({
+      model: 'gpt-4.1-mini',
+      messages: [{
+        role: 'user',
+        content: [
+          { type: 'image_url', image_url: { url: `data:${mimeType};base64,${base64}` } },
+          { type: 'text', text: 'This is a photograph or scan of book pages. Extract ALL the text content from this image exactly as it appears. Preserve paragraph breaks and any chapter/section headers. Return ONLY the extracted text, no commentary or descriptions of the image.' },
+        ],
+      }],
+      max_tokens: 16000,
+    }),
+  });
+  if (!llmRes.ok) throw new Error(`Failed to extract text from image: ${fileName}`);
+  const llmData = await llmRes.json();
+  return llmData?.choices?.[0]?.message?.content ?? '';
+}
+
+async function handleMultiImageUpload(
+  images: { fileName: string; fileType: string; cloud_storage_path: string }[],
+  body: Record<string, unknown>,
+  userId: string,
+) {
+  try {
+    const { isPublic, title: providedTitle, author: providedAuthor, genre, description } = body as {
+      isPublic?: boolean; title?: string; author?: string; genre?: string; description?: string;
+    };
+
+    // Extract text from each image in order (sequential to preserve page order)
+    const pageTexts: string[] = [];
+    for (const img of images) {
+      const text = await extractTextFromImage(img.cloud_storage_path, img.fileName);
+      if (text) pageTexts.push(text);
+    }
+
+    const extractedText = pageTexts.join('\n\n---\n\n');
+    if (!extractedText || extractedText.length < 50) {
+      return NextResponse.json({ error: 'Could not extract meaningful text from the images. Try clearer photos or more pages.' }, { status: 400 });
+    }
+
+    const truncatedText = extractedText.length > 100000 ? extractedText.substring(0, 100000) : extractedText;
+    const chapters = splitTextIntoChapters(truncatedText);
+    const title = (providedTitle as string) || images[0]?.fileName?.replace?.(/\.[^.]+$/, '') || 'Untitled';
+
+    // Use first image as cover
+    const coverUrl = await getFileUrl(images[0].cloud_storage_path, false);
+
+    const book = await prisma.book.create({
+      data: {
+        title,
+        author: (providedAuthor as string) || 'Unknown',
+        genre: (genre as string) || null,
+        description: (description as string) || null,
+        fileName: `${images.length} photo${images.length > 1 ? 's' : ''}`,
+        fileType: 'image',
+        cloudStoragePath: images[0].cloud_storage_path,
+        isPublic: isPublic ?? false,
+        extractedText: truncatedText,
+        totalChapters: Math.max(chapters?.length ?? 1, 1),
+        chapterData: JSON.stringify(chapters),
+        user: { connect: { id: userId } },
+        status: 'published',
+        coverImageUrl: coverUrl,
+      },
+    });
+
+    // Auto-extract characters (fire-and-forget)
+    extractAndCreateCharacters(book.id, truncatedText, title).catch((err) => {
+      console.error('Auto character extraction failed (non-blocking):', err);
+    });
+
+    // Notify admin
+    const uploader = await prisma.user.findUnique({ where: { id: userId }, select: { name: true, email: true } });
+    notifyAdminBookUpload(
+      uploader?.name ?? 'Unknown Author',
+      uploader?.email ?? '',
+      book.title,
+      (genre as string) || 'Not specified',
+      book.totalChapters,
+    ).catch(() => {});
+
+    return NextResponse.json({ book: { id: book.id, title: book.title, totalChapters: book.totalChapters } });
+  } catch (err: unknown) {
+    console.error('Multi-image book processing error:', err);
+    return NextResponse.json({ error: 'Failed to process images' }, { status: 500 });
   }
 }
 

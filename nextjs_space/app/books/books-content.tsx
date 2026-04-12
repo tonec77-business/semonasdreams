@@ -50,41 +50,77 @@ export function BooksContent() {
   }, [status, fetchBooks]);
 
   const handleUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e?.target?.files?.[0];
-    if (!file) return;
+    const files = e?.target?.files;
+    if (!files || files.length === 0) return;
     if (!copyrightAccepted) { setError('Please confirm copyright compliance before uploading.'); return; }
-    const ext = file.name?.split?.('.')?.pop?.()?.toLowerCase?.() ?? '';
-    if (!['pdf', 'txt', 'epub', 'jpg', 'jpeg', 'png', 'webp'].includes(ext)) { setError('Supported formats: PDF, TXT, EPUB, JPG, PNG, WEBP'); return; }
+
+    const imageExts = ['jpg', 'jpeg', 'png', 'webp'];
+    const allExts = [...Array.from(files)].map(f => f.name?.split?.('.')?.pop?.()?.toLowerCase?.() ?? '');
+    const allImages = allExts.every(ext => imageExts.includes(ext));
+    const allDocs = allExts.every(ext => ['pdf', 'txt', 'epub'].includes(ext));
+
+    // Validate: either all images (multi OK) or a single document
+    if (!allImages && !allDocs) {
+      if (allExts.some(ext => !['pdf', 'txt', 'epub', ...imageExts].includes(ext))) {
+        setError('Supported formats: PDF, TXT, EPUB, JPG, PNG, WEBP');
+      } else {
+        setError('Please upload either images OR a document — not both.');
+      }
+      return;
+    }
+    if (allDocs && files.length > 1) { setError('Please upload one document file at a time.'); return; }
+
     setError('');
     setUploading(true);
-    setUploadProgress('Getting upload URL...');
+
     try {
-      const presignRes = await fetch('/api/upload/presigned', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fileName: file.name, contentType: file.type || 'application/octet-stream', isPublic: false }),
-      });
-      if (!presignRes.ok) throw new Error('Failed to get upload URL');
-      const { uploadUrl, cloud_storage_path } = await presignRes.json();
+      // Upload all files to S3
+      const uploaded: { fileName: string; fileType: string; cloud_storage_path: string }[] = [];
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const ext = file.name?.split?.('.')?.pop?.()?.toLowerCase?.() ?? '';
+        setUploadProgress(allImages ? `Uploading image ${i + 1} of ${files.length}...` : 'Uploading file...');
 
-      setUploadProgress('Uploading file...');
-      const headers: Record<string, string> = { 'Content-Type': file.type || 'application/octet-stream' };
-      if (uploadUrl?.includes?.('content-disposition')) {
-        headers['Content-Disposition'] = 'attachment';
+        const presignRes = await fetch('/api/upload/presigned', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fileName: file.name, contentType: file.type || 'application/octet-stream', isPublic: false }),
+        });
+        if (!presignRes.ok) throw new Error('Failed to get upload URL');
+        const { uploadUrl, cloud_storage_path } = await presignRes.json();
+
+        const hdrs: Record<string, string> = { 'Content-Type': file.type || 'application/octet-stream' };
+        if (uploadUrl?.includes?.('content-disposition')) hdrs['Content-Disposition'] = 'attachment';
+        const uploadRes = await fetch(uploadUrl, { method: 'PUT', headers: hdrs, body: file });
+        if (!uploadRes.ok) throw new Error(`Failed to upload ${file.name}`);
+
+        uploaded.push({ fileName: file.name, fileType: ext, cloud_storage_path });
       }
-      const uploadRes = await fetch(uploadUrl, { method: 'PUT', headers, body: file });
-      if (!uploadRes.ok) throw new Error('Failed to upload file');
 
-      const isImage = ['jpg', 'jpeg', 'png', 'webp'].includes(ext);
-      setUploadProgress(isImage ? 'Reading text from image...' : 'Processing book text...');
-      const processRes = await fetch('/api/books/process', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fileName: file.name, fileType: ext, cloud_storage_path, isPublic: false }),
-      });
-      if (!processRes.ok) {
-        const errData = await processRes.json().catch(() => ({}));
-        throw new Error(errData?.error ?? 'Failed to process book');
+      // Process
+      if (allImages) {
+        setUploadProgress(`Reading text from ${uploaded.length} image${uploaded.length > 1 ? 's' : ''}...`);
+        const processRes = await fetch('/api/books/process', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ images: uploaded, isPublic: false }),
+        });
+        if (!processRes.ok) {
+          const errData = await processRes.json().catch(() => ({}));
+          throw new Error(errData?.error ?? 'Failed to process images');
+        }
+      } else {
+        setUploadProgress('Processing book text...');
+        const { fileName, fileType, cloud_storage_path } = uploaded[0];
+        const processRes = await fetch('/api/books/process', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fileName, fileType, cloud_storage_path, isPublic: false }),
+        });
+        if (!processRes.ok) {
+          const errData = await processRes.json().catch(() => ({}));
+          throw new Error(errData?.error ?? 'Failed to process book');
+        }
       }
       setUploadProgress('Done!');
       fetchBooks();
@@ -94,6 +130,8 @@ export function BooksContent() {
     } finally {
       setUploading(false);
       setUploadProgress('');
+      // Reset input so same files can be re-selected
+      if (e?.target) e.target.value = '';
     }
   };
 
@@ -144,11 +182,11 @@ export function BooksContent() {
           <label className={`flex flex-col items-center justify-center border-2 border-dashed rounded-xl p-10 transition-all cursor-pointer ${
             uploading || !copyrightAccepted ? 'border-platinum-800 opacity-50 cursor-not-allowed' : 'border-platinum-700 hover:border-gold-400/40 hover:bg-gold-400/5'
           }`}>
-            <input type="file" accept=".pdf,.txt,.epub,.jpg,.jpeg,.png,.webp" onChange={handleUpload} disabled={uploading || !copyrightAccepted} className="hidden" />
+            <input type="file" accept=".pdf,.txt,.epub,.jpg,.jpeg,.png,.webp" multiple onChange={handleUpload} disabled={uploading || !copyrightAccepted} className="hidden" />
             {uploading ? (
               <><Loader2 className="w-10 h-10 text-gold-400 animate-spin mb-3" /><p className="text-sm text-platinum-400">{uploadProgress}</p></>
             ) : (
-              <><Upload className="w-10 h-10 text-platinum-600 mb-3" /><p className="text-platinum-400">Drop your book or click to browse</p><p className="text-sm text-platinum-600 mt-1">PDF, TXT, EPUB, JPG, PNG • Max 100MB</p></>
+              <><Upload className="w-10 h-10 text-platinum-600 mb-3" /><p className="text-platinum-400">Drop your book or click to browse</p><p className="text-sm text-platinum-600 mt-1">PDF, TXT, EPUB — or select multiple photos of book pages (JPG, PNG)</p></>
             )}
           </label>
         </div>

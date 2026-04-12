@@ -126,38 +126,56 @@ export function BookDetailContent() {
   const [addChapterError, setAddChapterError] = useState('');
 
   const handleAddChapters = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e?.target?.files?.[0];
-    if (!file || !bookId) return;
-    const ext = file.name?.split?.('.')?.pop?.()?.toLowerCase?.() ?? '';
-    if (!['pdf', 'txt', 'epub', 'jpg', 'jpeg', 'png', 'webp'].includes(ext)) {
+    const files = e?.target?.files;
+    if (!files || files.length === 0 || !bookId) return;
+    const imageExts = ['jpg', 'jpeg', 'png', 'webp'];
+    const allExts = [...Array.from(files)].map(f => f.name?.split?.('.')?.pop?.()?.toLowerCase?.() ?? '');
+    const allImages = allExts.every(ext => imageExts.includes(ext));
+
+    if (!allImages && files.length > 1) {
+      setAddChapterError('Multiple files only supported for images. Upload one document at a time.');
+      return;
+    }
+    if (allExts.some(ext => !['pdf', 'txt', 'epub', ...imageExts].includes(ext))) {
       setAddChapterError('Supported: PDF, TXT, EPUB, JPG, PNG, WEBP');
       return;
     }
     setAddChapterError('');
     setAddingChapters(true);
-    setAddChapterProgress('Getting upload URL...');
+
     try {
-      const presignRes = await fetch('/api/upload/presigned', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fileName: file.name, contentType: file.type || 'application/octet-stream', isPublic: false }),
-      });
-      if (!presignRes.ok) throw new Error('Failed to get upload URL');
-      const { uploadUrl, cloud_storage_path } = await presignRes.json();
+      // Upload all files to S3
+      const uploaded: { fileName: string; fileType: string; cloud_storage_path: string }[] = [];
+      for (let i = 0; i < files.length; i++) {
+        const file = files[i];
+        const ext = file.name?.split?.('.')?.pop?.()?.toLowerCase?.() ?? '';
+        setAddChapterProgress(allImages ? `Uploading image ${i + 1} of ${files.length}...` : 'Uploading file...');
 
-      setAddChapterProgress('Uploading file...');
-      const headers: Record<string, string> = { 'Content-Type': file.type || 'application/octet-stream' };
-      if (uploadUrl?.includes?.('content-disposition')) {
-        headers['Content-Disposition'] = 'attachment';
+        const presignRes = await fetch('/api/upload/presigned', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ fileName: file.name, contentType: file.type || 'application/octet-stream', isPublic: false }),
+        });
+        if (!presignRes.ok) throw new Error('Failed to get upload URL');
+        const { uploadUrl, cloud_storage_path } = await presignRes.json();
+
+        const hdrs: Record<string, string> = { 'Content-Type': file.type || 'application/octet-stream' };
+        if (uploadUrl?.includes?.('content-disposition')) hdrs['Content-Disposition'] = 'attachment';
+        const uploadRes = await fetch(uploadUrl, { method: 'PUT', headers: hdrs, body: file });
+        if (!uploadRes.ok) throw new Error(`Failed to upload ${file.name}`);
+        uploaded.push({ fileName: file.name, fileType: ext, cloud_storage_path });
       }
-      const uploadRes = await fetch(uploadUrl, { method: 'PUT', headers, body: file });
-      if (!uploadRes.ok) throw new Error('Failed to upload file');
 
-      setAddChapterProgress('Processing and merging chapters...');
+      setAddChapterProgress(allImages ? `Reading text from ${uploaded.length} image${uploaded.length > 1 ? 's' : ''}...` : 'Processing and merging chapters...');
+
+      const patchBody = allImages && uploaded.length > 1
+        ? { images: uploaded }
+        : { fileName: uploaded[0].fileName, fileType: uploaded[0].fileType, cloud_storage_path: uploaded[0].cloud_storage_path };
+
       const patchRes = await fetch(`/api/books/${bookId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ fileName: file.name, fileType: ext, cloud_storage_path }),
+        body: JSON.stringify(patchBody),
       });
       if (!patchRes.ok) {
         const errData = await patchRes.json().catch(() => ({}));
@@ -165,7 +183,6 @@ export function BookDetailContent() {
       }
       const result = await patchRes.json();
       setAddChapterProgress(`Added ${result.newChaptersAdded} chapter${result.newChaptersAdded !== 1 ? 's' : ''}!`);
-      // Refresh book data
       await fetchBook();
       setTimeout(() => setAddChapterProgress(''), 3000);
     } catch (err: unknown) {
@@ -173,8 +190,7 @@ export function BookDetailContent() {
       setAddChapterError(msg);
     } finally {
       setAddingChapters(false);
-      // Reset input
-      e.target.value = '';
+      if (e?.target) e.target.value = '';
     }
   };
 
@@ -496,7 +512,7 @@ export function BookDetailContent() {
                     <label className={`inline-flex items-center gap-1.5 px-3 py-1 rounded-lg text-xs font-medium transition-all cursor-pointer ${
                       addingChapters ? 'bg-gold-400/10 text-gold-400' : 'bg-white/5 text-platinum-400 hover:bg-gold-400/10 hover:text-gold-400'
                     }`}>
-                      <input type="file" accept=".pdf,.txt,.epub,.jpg,.jpeg,.png,.webp" onChange={handleAddChapters} disabled={addingChapters} className="hidden" />
+                      <input type="file" accept=".pdf,.txt,.epub,.jpg,.jpeg,.png,.webp" multiple onChange={handleAddChapters} disabled={addingChapters} className="hidden" />
                       {addingChapters ? (
                         <><Loader2 className="w-3 h-3 animate-spin" /> {addChapterProgress}</>
                       ) : (
