@@ -242,6 +242,39 @@ async function main() {
   }
   console.log(`Auto-added ${allPublicBooks.length} public books to ${allUsers.length} users' libraries`);
 
+  // ═══════════════════════════════════════════════════════════════
+  // Default Admin TODOs
+  // ═══════════════════════════════════════════════════════════════
+  const defaultTodos = [
+    { title: 'Launch marketing campaign on Reddit & Twitter', category: 'marketing', priority: 'high', description: 'Post launch announcements on r/selfpublish, r/writing, r/indiefilm and Twitter/X' },
+    { title: 'Submit to Google Play Store', category: 'launch', priority: 'critical', description: 'Complete Google Play Store listing with screenshots, description, and privacy policy' },
+    { title: 'Add more public domain books to library', category: 'content', priority: 'medium', description: 'Expand the site library with more classic literature from Project Gutenberg' },
+    { title: 'Set up automated email drip campaigns', category: 'marketing', priority: 'medium', description: 'Welcome sequence for new signups: Day 1, Day 3, Day 7 emails' },
+    { title: 'Improve video generation quality', category: 'feature', priority: 'high', description: 'Explore higher resolution image generation and smoother transitions' },
+    { title: 'Add Apple App Store submission', category: 'launch', priority: 'high', description: 'Prepare and submit iOS app to Apple App Store' },
+    { title: 'Create author partnership program', category: 'marketing', priority: 'medium', description: 'Reach out to indie authors for partnerships and testimonials' },
+    { title: 'Set up analytics dashboard', category: 'infrastructure', priority: 'medium', description: 'Track user engagement, conversion rates, and video generation stats' },
+    { title: 'Add social sharing for generated videos', category: 'feature', priority: 'low', description: 'Let users share their movie clips directly to social media' },
+    { title: 'Bug: Fix HEIC upload on older Safari versions', category: 'bug', priority: 'low', description: 'Some users report HEIC uploads failing on Safari 15' },
+  ];
+
+  for (const todo of defaultTodos) {
+    const existing = await prisma.adminTodo.findFirst({ where: { title: todo.title } });
+    if (!existing) {
+      await prisma.adminTodo.create({
+        data: {
+          title: todo.title,
+          description: todo.description,
+          category: todo.category,
+          priority: todo.priority,
+          completed: false,
+          sortOrder: defaultTodos.indexOf(todo),
+        },
+      });
+    }
+  }
+  console.log('Seeded default admin TODOs');
+
   console.log('Seeded users successfully');
 }
 

@@ -219,6 +219,8 @@ model Scene {
   imagePath     String?
   audioUrl      String?
   audioPath     String?
+  duration      Float?       // seconds per scene (default from pacing)
+  effect        String?      // transition effect: fade, dissolve, zoom-in, zoom-out, slide-left, slide-right, ken-burns, none
   createdAt     DateTime     @default(now())
   updatedAt     DateTime     @updatedAt
   characterIds  String[]     @default([])

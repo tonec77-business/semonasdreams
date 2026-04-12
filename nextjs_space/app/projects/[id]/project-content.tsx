@@ -22,7 +22,20 @@ interface SceneItem {
   narrationText: string;
   imageUrl?: string;
   audioUrl?: string;
+  duration?: number | null;
+  effect?: string | null;
 }
+
+const SCENE_EFFECTS = [
+  { value: 'fade', label: 'Fade', icon: '🌅', desc: 'Smooth fade transition' },
+  { value: 'dissolve', label: 'Dissolve', icon: '✨', desc: 'Cross-dissolve blend' },
+  { value: 'zoom-in', label: 'Zoom In', icon: '🔍', desc: 'Dramatic zoom into scene' },
+  { value: 'zoom-out', label: 'Zoom Out', icon: '🔭', desc: 'Pull back reveal' },
+  { value: 'slide-left', label: 'Slide Left', icon: '◀️', desc: 'Slide from right' },
+  { value: 'slide-right', label: 'Slide Right', icon: '▶️', desc: 'Slide from left' },
+  { value: 'ken-burns', label: 'Ken Burns', icon: '🎥', desc: 'Slow pan & zoom' },
+  { value: 'none', label: 'None', icon: '⬜', desc: 'Hard cut' },
+];
 
 interface ProjectData {
   id: string;
@@ -107,6 +120,8 @@ export function ProjectContent() {
   // Scene editing
   const [editingSceneId, setEditingSceneId] = useState<string | null>(null);
   const [editNarration, setEditNarration] = useState('');
+  const [editDuration, setEditDuration] = useState<number>(8);
+  const [editEffect, setEditEffect] = useState<string>('fade');
   const [savingScene, setSavingScene] = useState(false);
   const [regeneratingImage, setRegeneratingImage] = useState<string | null>(null);
   // Scene Remix
@@ -420,6 +435,8 @@ export function ProjectContent() {
   const handleEditScene = (scene: SceneItem) => {
     setEditingSceneId(scene.id);
     setEditNarration(scene.narrationText);
+    setEditDuration(scene.duration ?? 8);
+    setEditEffect(scene.effect ?? 'fade');
   };
 
   const handleSaveSceneNarration = async (sceneId: string) => {
@@ -428,12 +445,12 @@ export function ProjectContent() {
       const res = await fetch(`/api/projects/${projectId}/scenes/${sceneId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ narrationText: editNarration }),
+        body: JSON.stringify({ narrationText: editNarration, duration: editDuration, effect: editEffect }),
       });
       if (res.ok) {
         setProject(p => p ? {
           ...p,
-          scenes: p.scenes.map(s => s.id === sceneId ? { ...s, narrationText: editNarration } : s),
+          scenes: p.scenes.map(s => s.id === sceneId ? { ...s, narrationText: editNarration, duration: editDuration, effect: editEffect } : s),
         } : p);
         setEditingSceneId(null);
       }
@@ -1190,40 +1207,99 @@ export function ProjectContent() {
                               <button
                                 onClick={() => handleEditScene(scene)}
                                 className="flex-shrink-0 p-1 rounded-lg hover:bg-white/10 text-platinum-500 hover:text-gold-400 transition-all"
-                                title="Edit narration"
+                                title="Edit scene (narration, duration, effects)"
                               >
                                 <Pencil className="w-3.5 h-3.5" />
                               </button>
                             )}
                           </div>
 
-                          {/* Narration editing */}
+                          {/* Scene editing panel */}
                           {editingSceneId === scene.id ? (
-                            <div className="mt-2 space-y-2">
-                              <textarea
-                                value={editNarration}
-                                onChange={e => setEditNarration(e.target.value)}
-                                rows={3}
-                                className="w-full bg-black/50 border border-white/20 rounded-lg px-3 py-2 text-xs text-white resize-none focus:border-gold-400 focus:outline-none"
-                              />
-                              <div className="flex gap-2">
+                            <div className="mt-2 space-y-3">
+                              {/* Narration */}
+                              <div>
+                                <label className="text-[10px] uppercase tracking-wider text-platinum-500 mb-1 block">Narration</label>
+                                <textarea
+                                  value={editNarration}
+                                  onChange={e => setEditNarration(e.target.value)}
+                                  rows={3}
+                                  className="w-full bg-black/50 border border-white/20 rounded-lg px-3 py-2 text-xs text-white resize-none focus:border-gold-400 focus:outline-none"
+                                />
+                              </div>
+
+                              {/* Duration slider */}
+                              <div>
+                                <label className="text-[10px] uppercase tracking-wider text-platinum-500 mb-1 flex items-center gap-1.5">
+                                  <Clock className="w-3 h-3" /> Duration: <span className="text-gold-400 font-semibold">{editDuration}s</span>
+                                </label>
+                                <input
+                                  type="range"
+                                  min={2}
+                                  max={25}
+                                  step={1}
+                                  value={editDuration}
+                                  onChange={e => setEditDuration(Number(e.target.value))}
+                                  className="w-full h-1.5 rounded-full appearance-none cursor-pointer bg-white/10 accent-gold-400 [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-3.5 [&::-webkit-slider-thumb]:h-3.5 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:bg-gold-400 [&::-webkit-slider-thumb]:shadow-md"
+                                />
+                                <div className="flex justify-between text-[9px] text-platinum-600 mt-0.5">
+                                  <span>2s</span><span>Quick</span><span>Normal</span><span>Cinematic</span><span>25s</span>
+                                </div>
+                              </div>
+
+                              {/* Transition effect */}
+                              <div>
+                                <label className="text-[10px] uppercase tracking-wider text-platinum-500 mb-1.5 flex items-center gap-1.5">
+                                  <ArrowRightLeft className="w-3 h-3" /> Transition Effect
+                                </label>
+                                <div className="grid grid-cols-4 gap-1">
+                                  {SCENE_EFFECTS.map(fx => (
+                                    <button
+                                      key={fx.value}
+                                      onClick={() => setEditEffect(fx.value)}
+                                      className={`px-1.5 py-1 rounded-lg text-center transition-all ${
+                                        editEffect === fx.value
+                                          ? 'bg-gold-400/20 border border-gold-400/50 text-gold-400'
+                                          : 'bg-white/[0.03] border border-white/10 text-platinum-500 hover:border-white/20'
+                                      }`}
+                                      title={fx.desc}
+                                    >
+                                      <span className="text-xs">{fx.icon}</span>
+                                      <p className="text-[9px] mt-0.5 leading-tight">{fx.label}</p>
+                                    </button>
+                                  ))}
+                                </div>
+                              </div>
+
+                              <div className="flex gap-2 pt-1">
                                 <button
                                   onClick={() => handleSaveSceneNarration(scene.id)}
                                   disabled={savingScene}
-                                  className="px-3 py-1 rounded-lg bg-gold-400/20 text-gold-400 text-xs hover:bg-gold-400/30 transition-all disabled:opacity-50"
+                                  className="px-3 py-1.5 rounded-lg bg-gold-400/20 text-gold-400 text-xs hover:bg-gold-400/30 transition-all disabled:opacity-50 flex items-center gap-1"
                                 >
-                                  {savingScene ? 'Saving...' : 'Save'}
+                                  {savingScene ? <><Loader2 className="w-3 h-3 animate-spin" /> Saving...</> : <><Check className="w-3 h-3" /> Save All</>}
                                 </button>
                                 <button
                                   onClick={() => setEditingSceneId(null)}
-                                  className="px-3 py-1 rounded-lg bg-white/5 text-platinum-400 text-xs hover:bg-white/10 transition-all"
+                                  className="px-3 py-1.5 rounded-lg bg-white/5 text-platinum-400 text-xs hover:bg-white/10 transition-all"
                                 >
                                   Cancel
                                 </button>
                               </div>
                             </div>
                           ) : (
-                            <p className="text-xs text-platinum-600 mt-1 line-clamp-2">{scene?.narrationText ?? scene?.description ?? ''}</p>
+                            <>
+                              <p className="text-xs text-platinum-600 mt-1 line-clamp-2">{scene?.narrationText ?? scene?.description ?? ''}</p>
+                              {/* Scene metadata badges */}
+                              <div className="flex items-center gap-1.5 mt-2 flex-wrap">
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/5 text-[10px] text-platinum-500">
+                                  <Clock className="w-2.5 h-2.5" /> {scene.duration ?? 8}s
+                                </span>
+                                <span className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded bg-white/5 text-[10px] text-platinum-500">
+                                  <ArrowRightLeft className="w-2.5 h-2.5" /> {SCENE_EFFECTS.find(fx => fx.value === (scene.effect ?? 'fade'))?.label ?? 'Fade'}
+                                </span>
+                              </div>
+                            </>
                           )}
                           
                           {/* Scene Player */}

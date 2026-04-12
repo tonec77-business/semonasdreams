@@ -22,6 +22,11 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     if (typeof body.narrationText === 'string') updateData.narrationText = body.narrationText;
     if (typeof body.description === 'string') updateData.description = body.description;
     if (typeof body.title === 'string') updateData.title = body.title;
+    if (typeof body.duration === 'number' && body.duration >= 1 && body.duration <= 30) updateData.duration = body.duration;
+    if (typeof body.effect === 'string') {
+      const validEffects = ['fade', 'dissolve', 'zoom-in', 'zoom-out', 'slide-left', 'slide-right', 'ken-burns', 'none'];
+      if (validEffects.includes(body.effect)) updateData.effect = body.effect;
+    }
     
     const updated = await prisma.scene.update({ where: { id: params.sceneId }, data: updateData });
     return NextResponse.json({ scene: updated });
