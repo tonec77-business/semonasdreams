@@ -10,15 +10,13 @@ const PUBLIC_BOOK_DETAIL = /^\/books\/[^/]+$/; // /books/[id] — individual boo
 const AUTH_PATHS = ['/dashboard', '/books', '/projects', '/author'];
 
 export default async function middleware(req: NextRequest) {
-  const host = req.headers.get('host') || '';
+  const forwardedHost = req.headers.get('x-forwarded-host') || '';
   const path = req.nextUrl.pathname;
 
   // 301 redirect non-canonical domains to semonasdreams.com (SEO canonical)
-  if (host && !host.includes('localhost') && !host.includes(CANONICAL_DOMAIN)) {
-    const url = new URL(req.url);
-    url.hostname = CANONICAL_DOMAIN;
-    url.port = '';
-    url.protocol = 'https:';
+  // Only redirect when x-forwarded-host is present and is a known non-canonical domain
+  if (forwardedHost && forwardedHost.includes('abacusai.app')) {
+    const url = new URL(`https://${CANONICAL_DOMAIN}${path}${req.nextUrl.search}`);
     return NextResponse.redirect(url, 301);
   }
 
