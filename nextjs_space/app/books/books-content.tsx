@@ -3,7 +3,7 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import { Header } from '../components/header';
-import { BookOpen, Upload, Trash2, Loader2, FileText, ChevronRight, AlertTriangle, CheckSquare, Film, Play, Library, Search, BookMarked } from 'lucide-react';
+import { BookOpen, Upload, Trash2, Loader2, FileText, ChevronRight, AlertTriangle, CheckSquare, Film, Play, Library, Search, BookMarked, Users, Calendar, Tag, Star } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { CloudBackground } from '../components/cloud-background';
 import { HummingbirdBackground } from '../components/hummingbird-bg';
@@ -20,6 +20,11 @@ interface BookItem {
   masterThumbnailUrl?: string | null;
   userId?: string;
   isPublic?: boolean;
+  description?: string | null;
+  genre?: string | null;
+  coverImageUrl?: string | null;
+  adaptationScore?: number | null;
+  _count?: { characters: number; projects: number };
 }
 
 export function BooksContent() {
@@ -249,36 +254,98 @@ export function BooksContent() {
           <div className="grid gap-4">
             {filtered.map((b, i) => {
               const isFromLibrary = b?.userId !== currentUserId;
+              const charCount = b?._count?.characters ?? 0;
+              const projectCount = b?._count?.projects ?? 0;
+              const addedDate = b?.createdAt ? new Date(b.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' }) : '';
               return (
               <motion.div key={b?.id ?? i} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: i * 0.05 }}
-                className="bg-[#111111] border border-white/5 rounded-xl p-5 flex items-center gap-4 hover:border-gold-400/20 transition-all group">
-                <div className={`w-14 h-14 rounded-xl flex items-center justify-center flex-shrink-0 ${isFromLibrary ? 'bg-purple-500/10' : 'bg-gold-400/10'}`}>
-                  {isFromLibrary ? <BookMarked className="w-7 h-7 text-purple-400" /> : <FileText className="w-7 h-7 text-gold-400" />}
-                </div>
-                <div className="flex-1 min-w-0">
-                  <div className="flex items-center gap-2">
-                    <h3 className="font-semibold truncate text-white">{b?.title ?? 'Untitled'}</h3>
-                    {isFromLibrary && (
-                      <span className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20 font-medium">Library</span>
-                    )}
-                  </div>
-                  <p className="text-sm text-platinum-500">{b?.author ?? 'Unknown'} • {b?.totalChapters ?? 1} chapter{(b?.totalChapters ?? 1) !== 1 ? 's' : ''} • {b?.fileType === 'image' ? '📷 Photo Upload' : (b?.fileType?.toUpperCase?.() ?? '')}</p>
-                </div>
-                {b?.masterVideoUrl && (
-                  <div className="flex items-center gap-1 px-2 py-1 rounded-full bg-gold-400/10 border border-gold-400/20 flex-shrink-0">
-                    <Film className="w-3 h-3 text-gold-400" />
-                    <span className="text-xs text-gold-400 font-medium">Video Ready</span>
-                  </div>
-                )}
-                <div className="flex items-center gap-2">
-                  <button onClick={() => router.push(`/books/${b?.id}`)} className="flex items-center gap-1 px-4 py-2 rounded-lg bg-gold-400/10 text-gold-400 hover:bg-gold-400/20 text-sm font-medium transition-all">
-                    {b?.masterVideoUrl ? <><Play className="w-4 h-4" /> Watch</> : <>Create Video <ChevronRight className="w-4 h-4" /></>}
-                  </button>
-                  {!isFromLibrary && (
-                    <button onClick={() => handleDelete(b?.id ?? '')} className="p-2 rounded-lg hover:bg-red-500/10 text-platinum-600 hover:text-red-400 transition-all">
-                      <Trash2 className="w-4 h-4" />
-                    </button>
+                className="bg-[#111111] border border-white/5 rounded-xl overflow-hidden hover:border-gold-400/20 transition-all group">
+                <div className="flex">
+                  {/* Cover Image / Icon */}
+                  {b?.coverImageUrl ? (
+                    <div className="w-24 sm:w-32 flex-shrink-0 bg-[#0a0a0a] relative">
+                      {/* eslint-disable-next-line @next/next/no-img-element */}
+                      <img src={b.coverImageUrl} alt={b?.title ?? 'Book cover'} className="w-full h-full object-cover min-h-[120px]" />
+                    </div>
+                  ) : (
+                    <div className={`w-24 sm:w-32 flex-shrink-0 flex items-center justify-center min-h-[120px] ${isFromLibrary ? 'bg-purple-500/5' : 'bg-gold-400/5'}`}>
+                      {isFromLibrary ? <BookMarked className="w-10 h-10 text-purple-400/40" /> : <FileText className="w-10 h-10 text-gold-400/40" />}
+                    </div>
                   )}
+
+                  {/* Content */}
+                  <div className="flex-1 min-w-0 p-4 sm:p-5 flex flex-col justify-between">
+                    <div>
+                      <div className="flex items-center gap-2 flex-wrap mb-1">
+                        <h3 className="font-semibold text-white text-base sm:text-lg leading-tight">{b?.title ?? 'Untitled'}</h3>
+                        {isFromLibrary && (
+                          <span className="flex-shrink-0 text-[10px] px-1.5 py-0.5 rounded bg-purple-500/10 text-purple-300 border border-purple-500/20 font-medium">Library</span>
+                        )}
+                        {b?.masterVideoUrl && (
+                          <span className="flex-shrink-0 inline-flex items-center gap-1 text-[10px] px-1.5 py-0.5 rounded bg-gold-400/10 text-gold-400 border border-gold-400/20 font-medium">
+                            <Film className="w-3 h-3" /> Video Ready
+                          </span>
+                        )}
+                      </div>
+                      <p className="text-sm text-platinum-400 mb-2">{b?.author ?? 'Unknown'}</p>
+
+                      {/* Description preview */}
+                      {b?.description && (
+                        <p className="text-xs text-platinum-600 leading-relaxed mb-3 line-clamp-2 hidden sm:block">{b.description}</p>
+                      )}
+
+                      {/* Metadata chips */}
+                      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-platinum-500">
+                        <span className="inline-flex items-center gap-1">
+                          <BookOpen className="w-3 h-3 text-platinum-600" />
+                          {b?.totalChapters ?? 1} ch.
+                        </span>
+                        {b?.genre && (
+                          <span className="inline-flex items-center gap-1">
+                            <Tag className="w-3 h-3 text-platinum-600" />
+                            {b.genre}
+                          </span>
+                        )}
+                        {charCount > 0 && (
+                          <span className="inline-flex items-center gap-1">
+                            <Users className="w-3 h-3 text-platinum-600" />
+                            {charCount} character{charCount !== 1 ? 's' : ''}
+                          </span>
+                        )}
+                        {projectCount > 0 && (
+                          <span className="inline-flex items-center gap-1">
+                            <Film className="w-3 h-3 text-platinum-600" />
+                            {projectCount} video{projectCount !== 1 ? 's' : ''}
+                          </span>
+                        )}
+                        {b?.adaptationScore != null && b.adaptationScore > 0 && (
+                          <span className="inline-flex items-center gap-1">
+                            <Star className="w-3 h-3 text-gold-400" />
+                            {b.adaptationScore}% cinematic
+                          </span>
+                        )}
+                        <span className="inline-flex items-center gap-1 text-platinum-600">
+                          <Calendar className="w-3 h-3" />
+                          {addedDate}
+                        </span>
+                        <span className="text-platinum-700">
+                          {b?.fileType === 'image' ? '📷 Photo' : (b?.fileType?.toUpperCase?.() ?? '')}
+                        </span>
+                      </div>
+                    </div>
+
+                    {/* Actions */}
+                    <div className="flex items-center gap-2 mt-3">
+                      <button onClick={() => router.push(`/books/${b?.id}`)} className="flex items-center gap-1.5 px-4 py-2 rounded-lg bg-gold-400/10 text-gold-400 hover:bg-gold-400/20 text-sm font-medium transition-all">
+                        {b?.masterVideoUrl ? <><Play className="w-4 h-4" /> Watch</> : <>Create Video <ChevronRight className="w-4 h-4" /></>}
+                      </button>
+                      {!isFromLibrary && (
+                        <button onClick={() => handleDelete(b?.id ?? '')} className="p-2 rounded-lg hover:bg-red-500/10 text-platinum-600 hover:text-red-400 transition-all">
+                          <Trash2 className="w-4 h-4" />
+                        </button>
+                      )}
+                    </div>
+                  </div>
                 </div>
               </motion.div>
               );

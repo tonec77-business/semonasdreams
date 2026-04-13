@@ -15,7 +15,7 @@ export async function GET() {
     const ownBooks = await prisma.book.findMany({
       where: { userId },
       orderBy: { createdAt: 'desc' },
-      select: { id: true, title: true, author: true, fileName: true, fileType: true, totalChapters: true, createdAt: true, masterVideoUrl: true, masterThumbnailUrl: true, isPublic: true, userId: true, _count: { select: { characters: true } } },
+      select: { id: true, title: true, author: true, fileName: true, fileType: true, totalChapters: true, createdAt: true, masterVideoUrl: true, masterThumbnailUrl: true, isPublic: true, userId: true, description: true, genre: true, coverImageUrl: true, adaptationScore: true, _count: { select: { characters: true, projects: true } } },
     });
 
     // Get books added from Site Library via UserLibrary
@@ -23,7 +23,7 @@ export async function GET() {
       where: { userId },
       include: {
         book: {
-          select: { id: true, title: true, author: true, fileName: true, fileType: true, totalChapters: true, createdAt: true, masterVideoUrl: true, masterThumbnailUrl: true, isPublic: true, userId: true, _count: { select: { characters: true } } },
+          select: { id: true, title: true, author: true, fileName: true, fileType: true, totalChapters: true, createdAt: true, masterVideoUrl: true, masterThumbnailUrl: true, isPublic: true, userId: true, description: true, genre: true, coverImageUrl: true, adaptationScore: true, _count: { select: { characters: true, projects: true } } },
         },
       },
       orderBy: { addedAt: 'desc' },
