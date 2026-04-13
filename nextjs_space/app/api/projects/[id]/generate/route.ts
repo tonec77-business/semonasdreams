@@ -532,9 +532,11 @@ Respond ONLY with valid JSON array:
             const vidKey = `in_${i + 1}`;
             inputFiles[vidKey] = lumaUrl;
             inputParts.push(`-i {{${vidKey}}}`);
-            // Luma clips are ~5s — loop if needed to fill audio duration, then trim
+            // Luma clips are ~5s — freeze the last frame (tpad) to fill audio duration instead of looping
+            // This avoids the jarring visual loop effect
+            const padFrames = Math.max(0, Math.ceil((dur - 5) * fps));
             filterParts.push(
-              `[${i}:v]loop=-1:size=${5 * fps}:start=0,scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},trim=0:${dur},setpts=PTS-STARTPTS[v${i}]`
+              `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},tpad=stop_mode=clone:stop_duration=${Math.max(0, dur - 5)},trim=0:${dur},setpts=PTS-STARTPTS[v${i}]`
             );
           } else if (videoQuality === 'cinematic') {
             // CINEMATIC KEN BURNS (paid users / studio fallback)
