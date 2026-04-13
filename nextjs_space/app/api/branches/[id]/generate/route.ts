@@ -11,7 +11,7 @@ import { edgeTtsToBuffer, EDGE_TTS_OUTPUT_FORMAT } from '@/lib/edge-tts';
 import { getVoiceById } from '@/lib/voices';
 import { getAestheticEngine } from '@/lib/aesthetic-engines';
 
-const LLM_API_URL = 'https://routellm.abacus.ai/v1/chat/completions';
+const LLM_API_URL = 'https://apps.abacus.ai/v1/chat/completions';
 const FFMPEG_CREATE_URL = 'https://apps.abacus.ai/api/createRunFfmpegCommandRequest';
 const FFMPEG_STATUS_URL = 'https://apps.abacus.ai/api/getRunFfmpegCommandStatus';
 

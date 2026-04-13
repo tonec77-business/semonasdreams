@@ -6,7 +6,7 @@ import { edgeTtsToBuffer } from '@/lib/edge-tts';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 120;
 
-const LLM_API_URL = 'https://routellm.abacus.ai/v1/chat/completions';
+const LLM_API_URL = 'https://apps.abacus.ai/v1/chat/completions';
 const LLM_API_KEY = process.env.ABACUSAI_API_KEY;
 const FFMPEG_API_URL = process.env.FFMPEG_API_URL;
 const FFMPEG_API_KEY = process.env.FFMPEG_API_KEY;

@@ -6,7 +6,7 @@ import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
 
 export const dynamic = 'force-dynamic';
 
-const LLM_API_URL = 'https://routellm.abacus.ai/v1/chat/completions';
+const LLM_API_URL = 'https://apps.abacus.ai/v1/chat/completions';
 
 // POST - Lock a character and generate a base reference image
 export async function POST(req: Request, { params }: { params: { id: string } }) {

@@ -52,7 +52,7 @@ export async function POST(request: Request, { params }: { params: { id: string 
 
           const tasks = scenes.filter(s => !!s).map((scene, i) => async () => {
             try {
-              const imgRes = await fetch('https://routellm.abacus.ai/v1/chat/completions', {
+              const imgRes = await fetch('https://apps.abacus.ai/v1/chat/completions', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
                 body: JSON.stringify({

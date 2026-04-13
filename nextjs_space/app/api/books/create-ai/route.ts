@@ -7,7 +7,7 @@ import { deductCredits } from '@/lib/usage-tracking';
 export const dynamic = 'force-dynamic';
 export const maxDuration = 300;
 
-const LLM_API_URL = 'https://routellm.abacus.ai/v1/chat/completions';
+const LLM_API_URL = 'https://apps.abacus.ai/v1/chat/completions';
 
 interface ChapterData {
   index: number;

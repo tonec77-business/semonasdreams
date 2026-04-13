@@ -8,7 +8,7 @@ import { getAestheticEngine } from '@/lib/aesthetic-engines';
 import { checkPaidAccess, CREDIT_COSTS } from '@/lib/usage-limits';
 import { deductCredits } from '@/lib/usage-tracking';
 
-const LLM_API_URL = 'https://routellm.abacus.ai/v1/chat/completions';
+const LLM_API_URL = 'https://apps.abacus.ai/v1/chat/completions';
 
 // GET - list remixes for a scene
 export async function GET(request: Request, { params }: { params: { id: string; sceneId: string } }) {

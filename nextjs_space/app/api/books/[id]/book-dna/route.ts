@@ -51,7 +51,7 @@ Provide a DNA profile with these elements (each as an array of {name, value} obj
 Respond ONLY with valid JSON:
 {"genres": [{"name": "string", "value": number}], "moods": [{"name": "string", "value": number}], "themes": [{"name": "string", "value": number}], "pacing": {"slow": number, "medium": number, "fast": number, "climactic": number}, "visualStyle": [{"name": "string", "value": number}], "era": "string", "complexity": number, "colorPalette": ["#hex", "#hex", "#hex", "#hex", "#hex"]}`;
 
-    const llmRes = await fetch('https://routellm.abacus.ai/v1/chat/completions', {
+    const llmRes = await fetch('https://apps.abacus.ai/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${process.env.ABACUSAI_API_KEY}` },
       body: JSON.stringify({

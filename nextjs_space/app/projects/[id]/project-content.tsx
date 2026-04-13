@@ -400,14 +400,102 @@ export function ProjectContent() {
     } catch (err: unknown) {
       if (err instanceof Error && err.name === 'AbortError') {
         setProgressMessage('Generation cancelled');
+        setGenerating(false);
+        await fetchProject();
+        return;
       } else {
         console.error(err);
-        setProgressMessage('An error occurred');
+        setProgressMessage('Stream disconnected, checking status...');
       }
     }
 
-    setGenerating(false);
-    await fetchProject();
+    // Stream ended without a completed/error event — the server may still be processing.
+    // Fetch the latest status and start polling if still generating.
+    const latestRes = await fetch(`/api/projects/${projectId}`).catch(() => null);
+    const latestData = latestRes?.ok ? await latestRes.json().catch(() => null) : null;
+    const latestProject = latestData?.project;
+
+    if (latestProject?.status === 'completed') {
+      setProject(latestProject);
+      setGenerating(false);
+      setProgress(100);
+      setProgressMessage('Video generated successfully!');
+      setCurrentStep('complete');
+      if (!celebrationShownRef.current) {
+        celebrationShownRef.current = true;
+        setShowCelebration(true);
+        notifyVideoComplete(latestProject.title, latestProject.book?.title || 'Your Book');
+      }
+    } else if (latestProject?.status === 'failed') {
+      setProject(latestProject);
+      setGenerating(false);
+      setProgressMessage(latestProject.errorMessage || 'Generation failed');
+      setCurrentStep('error');
+    } else if (latestProject?.status === 'generating') {
+      // Server is still working — keep the generating UI and poll
+      setProject(latestProject);
+      setProgressMessage('Video is still being generated...');
+      setCurrentStep('polling');
+
+      // Start polling until it finishes
+      const pollId = setInterval(async () => {
+        try {
+          const pRes = await fetch(`/api/projects/${projectId}`);
+          if (!pRes.ok) return;
+          const pData = await pRes.json();
+          const p = pData?.project;
+          if (!p) return;
+
+          if (p.status === 'completed') {
+            clearInterval(pollId);
+            setProject(p);
+            setGenerating(false);
+            setProgress(100);
+            setProgressMessage('Video generated successfully!');
+            setCurrentStep('complete');
+            if (!celebrationShownRef.current) {
+              celebrationShownRef.current = true;
+              setShowCelebration(true);
+              notifyVideoComplete(p.title, p.book?.title || 'Your Book');
+            }
+          } else if (p.status === 'failed') {
+            clearInterval(pollId);
+            setProject(p);
+            setGenerating(false);
+            setProgressMessage(p.errorMessage || 'Generation failed');
+            setCurrentStep('error');
+          } else if (p.status === 'generating') {
+            // Update progress based on scenes
+            const scenesWithImages = p.scenes?.filter((s: SceneItem) => s.imageUrl)?.length || 0;
+            const scenesWithAudio = p.scenes?.filter((s: SceneItem) => s.audioUrl)?.length || 0;
+            const totalScenes = p.scenes?.length || 1;
+            if (p.videoUrl) {
+              setProgress(95);
+              setProgressMessage('Finalizing video...');
+            } else if (scenesWithAudio > 0) {
+              setProgress(50 + Math.round((scenesWithAudio / totalScenes) * 25));
+              setProgressMessage(`Generating narration ${scenesWithAudio}/${totalScenes}...`);
+              setCurrentStep('audio');
+            } else if (scenesWithImages > 0) {
+              setProgress(15 + Math.round((scenesWithImages / totalScenes) * 35));
+              setProgressMessage(`Generating images ${scenesWithImages}/${totalScenes}...`);
+              setCurrentStep('images');
+            }
+          } else {
+            clearInterval(pollId);
+            setProject(p);
+            setGenerating(false);
+          }
+        } catch { /* network error, keep polling */ }
+      }, 5000);
+      // Store poll interval so cleanup can clear it
+      pollingRef.current = pollId;
+    } else {
+      // Unknown state — just stop generating
+      if (latestProject) setProject(latestProject);
+      setGenerating(false);
+      setProgressMessage('');
+    }
   };
 
   const handleCancel = async () => {

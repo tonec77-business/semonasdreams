@@ -7,7 +7,7 @@ import OpenAI from 'openai';
 
 const openai = new OpenAI({
   apiKey: process.env.ABACUSAI_API_KEY,
-  baseURL: 'https://routellm.abacus.ai/v1',
+  baseURL: 'https://apps.abacus.ai/v1',
 });
 
 // This endpoint is called by the scheduled task daily

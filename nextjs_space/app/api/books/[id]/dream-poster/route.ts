@@ -55,7 +55,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     const posterPrompt = `Create a stunning movie poster for "${book.title}" by ${book.author}. Genre: ${book.genre || 'Drama'}. Characters: ${characterNames}. Story: ${textSample.slice(0, 500)}. Style: ${styleGuides[style] || styleGuides.cinematic}. Include the movie title "${book.title}" prominently at the top. Professional Hollywood quality movie poster composition.`;
 
     // Generate image using RouteLLM with image modality
-    const llmRes = await fetch('https://routellm.abacus.ai/v1/chat/completions', {
+    const llmRes = await fetch('https://apps.abacus.ai/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${process.env.ABACUSAI_API_KEY}` },
       body: JSON.stringify({

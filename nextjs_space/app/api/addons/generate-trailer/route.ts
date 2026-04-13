@@ -45,7 +45,7 @@ export async function POST(req: Request) {
     const textSample = (book.extractedText || book.description || '').slice(0, 2000);
 
     // Step 1: Generate a cinematic trailer script using LLM
-    const scriptRes = await fetch('https://routellm.abacus.ai/v1/chat/completions', {
+    const scriptRes = await fetch('https://apps.abacus.ai/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${process.env.ABACUSAI_API_KEY}` },
       body: JSON.stringify({

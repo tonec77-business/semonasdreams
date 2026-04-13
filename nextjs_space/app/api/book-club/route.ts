@@ -146,7 +146,7 @@ export async function POST(req: Request) {
 }
 
 async function generateAIStarter(genre: string, week: number, year: number) {
-  const LLM_API_URL = 'https://routellm.abacus.ai/v1/chat/completions';
+  const LLM_API_URL = 'https://apps.abacus.ai/v1/chat/completions';
 
   const genrePrompts: Record<string, string> = {
     kids: 'a magical adventure for children aged 6-10 with wonder, friendship, and gentle lessons',

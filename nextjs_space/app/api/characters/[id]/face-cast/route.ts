@@ -135,7 +135,7 @@ export async function PATCH(
     try {
       const apiKey = process.env.ABACUSAI_API_KEY;
       if (apiKey) {
-        const response = await fetch('https://routellm.abacus.ai/v1/chat/completions', {
+        const response = await fetch('https://apps.abacus.ai/v1/chat/completions', {
           method: 'POST',
           headers: {
             'Authorization': `Bearer ${apiKey}`,

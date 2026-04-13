@@ -52,7 +52,7 @@ Rate this book on a 1-100 scale for cinematic adaptation potential. Provide scor
 Respond ONLY with valid JSON:
 {"visual": number, "dialogue": number, "pacing": number, "emotional": number, "worldbuilding": number, "overall": number, "summary": "string"}`;
 
-    const llmRes = await fetch('https://routellm.abacus.ai/v1/chat/completions', {
+    const llmRes = await fetch('https://apps.abacus.ai/v1/chat/completions', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${process.env.ABACUSAI_API_KEY}` },
       body: JSON.stringify({

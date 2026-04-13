@@ -8,7 +8,7 @@ import { getAestheticEngine } from '@/lib/aesthetic-engines';
 import { checkRerollLimit, CREDIT_COSTS } from '@/lib/usage-limits';
 import { deductCredits, logUsage } from '@/lib/usage-tracking';
 
-const LLM_API_URL = 'https://routellm.abacus.ai/v1/chat/completions';
+const LLM_API_URL = 'https://apps.abacus.ai/v1/chat/completions';
 
 export async function POST(request: Request, { params }: { params: { id: string; sceneId: string } }) {
   try {
