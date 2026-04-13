@@ -58,22 +58,40 @@ export async function POST(request: Request, { params }: { params: { id: string 
   }
 }
 
-// PATCH - like a submission
+// PATCH - like a submission (server-side deduplicated)
 export async function PATCH(request: Request, { params }: { params: { id: string } }) {
   try {
     const session = await getServerSession(authOptions);
     if (!session?.user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    const userId = (session.user as { id?: string })?.id;
+    if (!userId) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const body = await request.json();
     const { submissionId } = body;
     if (!submissionId) return NextResponse.json({ error: 'Missing submissionId' }, { status: 400 });
 
-    const submission = await prisma.challengeSubmission.update({
-      where: { id: submissionId },
-      data: { likes: { increment: 1 } },
+    // Check if already liked
+    const existingLike = await prisma.submissionLike.findUnique({
+      where: { submissionId_userId: { submissionId, userId } },
     });
 
-    return NextResponse.json({ likes: submission.likes });
+    if (existingLike) {
+      // Unlike: remove the like
+      await prisma.submissionLike.delete({ where: { id: existingLike.id } });
+      const submission = await prisma.challengeSubmission.update({
+        where: { id: submissionId },
+        data: { likes: { decrement: 1 } },
+      });
+      return NextResponse.json({ likes: submission.likes, liked: false });
+    } else {
+      // Like: add the like
+      await prisma.submissionLike.create({ data: { submissionId, userId } });
+      const submission = await prisma.challengeSubmission.update({
+        where: { id: submissionId },
+        data: { likes: { increment: 1 } },
+      });
+      return NextResponse.json({ likes: submission.likes, liked: true });
+    }
   } catch (err) {
     console.error('Error liking submission:', err);
     return NextResponse.json({ error: 'Failed' }, { status: 500 });

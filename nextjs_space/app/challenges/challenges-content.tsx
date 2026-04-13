@@ -67,7 +67,7 @@ export function ChallengesContent() {
   const [aiGenerating, setAiGenerating] = useState(false);
   const [newChallenge, setNewChallenge] = useState({
     title: '', description: '', bookGenre: '', difficulty: 'intermediate',
-    startsAt: '', endsAt: '',
+    startsAt: '', endsAt: '', prize: '',
   });
 
   const handleAIGenerate = async () => {
@@ -83,6 +83,7 @@ export function ChallengesContent() {
           difficulty: data.challenge.difficulty || 'intermediate',
           startsAt: data.challenge.startsAt || '',
           endsAt: data.challenge.endsAt || '',
+          prize: data.challenge.prize || '',
         });
         if (!showCreate) setShowCreate(true);
       } else {
@@ -131,6 +132,7 @@ export function ChallengesContent() {
         body: JSON.stringify({
           ...newChallenge,
           bookGenre: newChallenge.bookGenre || null,
+          prize: newChallenge.prize || null,
         }),
       });
       if (res.ok) {
@@ -145,7 +147,7 @@ export function ChallengesContent() {
         };
         setChallenges(prev => [enriched, ...prev]);
         setShowCreate(false);
-        setNewChallenge({ title: '', description: '', bookGenre: '', difficulty: 'intermediate', startsAt: '', endsAt: '' });
+        setNewChallenge({ title: '', description: '', bookGenre: '', difficulty: 'intermediate', startsAt: '', endsAt: '', prize: '' });
       } else {
         const err = await res.json();
         alert(err.error || 'Failed to create challenge');
@@ -276,6 +278,16 @@ export function ChallengesContent() {
                       <option value="advanced">💎 Advanced</option>
                     </select>
                   </div>
+                </div>
+
+                <div>
+                  <label className="text-sm text-platinum-400 mb-1.5 block">Prize (optional)</label>
+                  <input
+                    value={newChallenge.prize}
+                    onChange={e => setNewChallenge(p => ({ ...p, prize: e.target.value }))}
+                    placeholder="e.g., Winner gets 1 free month of Visionary"
+                    className="w-full bg-black/50 border border-white/20 rounded-lg px-3 py-2.5 text-white text-sm focus:border-gold-400 focus:outline-none placeholder:text-platinum-600"
+                  />
                 </div>
 
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">

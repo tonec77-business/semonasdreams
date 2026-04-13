@@ -42,7 +42,7 @@ export async function POST(request: Request) {
     if (user.role !== 'admin') return NextResponse.json({ error: 'Admin only' }, { status: 403 });
 
     const body = await request.json();
-    const { title, description, bookGenre, difficulty, startsAt, endsAt, bannerImageUrl } = body;
+    const { title, description, bookGenre, difficulty, startsAt, endsAt, bannerImageUrl, prize } = body;
 
     if (!title || !description || !startsAt || !endsAt) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
@@ -57,6 +57,7 @@ export async function POST(request: Request) {
         startsAt: new Date(startsAt),
         endsAt: new Date(endsAt),
         bannerImageUrl: bannerImageUrl || null,
+        prize: prize || null,
         isActive: true,
       },
     });

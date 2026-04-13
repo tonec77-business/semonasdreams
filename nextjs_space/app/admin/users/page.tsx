@@ -592,6 +592,13 @@ export default function AdminUsersPage() {
             <FileText className="w-4 h-4" />
             TODO List
           </a>
+          <a
+            href="/admin/ideas"
+            className="px-5 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-all bg-white/5 text-purple-400 border border-white/10 hover:border-purple-500/30 hover:bg-purple-500/10"
+          >
+            💡
+            Ideas
+          </a>
         </div>
 
         {/* ═══════════ USERS TAB ═══════════ */}
