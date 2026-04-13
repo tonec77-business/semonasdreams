@@ -64,10 +64,38 @@ export function ChallengesContent() {
   const isAdmin = (session?.user as { role?: string } | undefined)?.role === 'admin';
   const [showCreate, setShowCreate] = useState(false);
   const [creating, setCreating] = useState(false);
+  const [aiGenerating, setAiGenerating] = useState(false);
   const [newChallenge, setNewChallenge] = useState({
     title: '', description: '', bookGenre: '', difficulty: 'intermediate',
     startsAt: '', endsAt: '',
   });
+
+  const handleAIGenerate = async () => {
+    setAiGenerating(true);
+    try {
+      const res = await fetch('/api/challenges/generate', { method: 'POST' });
+      if (res.ok) {
+        const data = await res.json();
+        setNewChallenge({
+          title: data.challenge.title || '',
+          description: data.challenge.description || '',
+          bookGenre: data.challenge.bookGenre || '',
+          difficulty: data.challenge.difficulty || 'intermediate',
+          startsAt: data.challenge.startsAt || '',
+          endsAt: data.challenge.endsAt || '',
+        });
+        if (!showCreate) setShowCreate(true);
+      } else {
+        const err = await res.json();
+        alert(err.error || 'AI generation failed. Try again!');
+      }
+    } catch (err) {
+      console.error('AI generate error:', err);
+      alert('Failed to generate. Please try again.');
+    } finally {
+      setAiGenerating(false);
+    }
+  };
 
   useEffect(() => {
     if (status === 'unauthenticated') router.replace('/login');
@@ -178,12 +206,22 @@ export function ChallengesContent() {
         {isAdmin && (
           <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="mb-8">
             {!showCreate ? (
-              <button
-                onClick={() => setShowCreate(true)}
-                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-600 to-amber-600 text-sm font-semibold text-black hover:from-gold-500 hover:to-amber-500 transition-all shadow-lg shadow-gold-500/20"
-              >
-                <Plus className="w-4 h-4" /> Create New Challenge
-              </button>
+              <div className="flex items-center gap-3 flex-wrap">
+                <button
+                  onClick={() => setShowCreate(true)}
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-600 to-amber-600 text-sm font-semibold text-black hover:from-gold-500 hover:to-amber-500 transition-all shadow-lg shadow-gold-500/20"
+                >
+                  <Plus className="w-4 h-4" /> Create New Challenge
+                </button>
+                <button
+                  onClick={handleAIGenerate}
+                  disabled={aiGenerating}
+                  className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-purple-600 to-indigo-600 text-sm font-semibold text-white hover:from-purple-500 hover:to-indigo-500 transition-all shadow-lg shadow-purple-500/20 disabled:opacity-50"
+                >
+                  {aiGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                  {aiGenerating ? 'AI Thinking...' : 'AI Generate Challenge'}
+                </button>
+              </div>
             ) : (
               <div className="rounded-xl border border-gold-400/30 bg-obsidian-900/80 backdrop-blur-sm p-6 space-y-4">
                 <div className="flex items-center justify-between mb-2">
@@ -265,14 +303,22 @@ export function ChallengesContent() {
                   </div>
                 </div>
 
-                <div className="flex gap-3 pt-2">
+                <div className="flex gap-3 pt-2 flex-wrap">
                   <button
                     onClick={handleCreateChallenge}
-                    disabled={creating}
+                    disabled={creating || aiGenerating}
                     className="px-6 py-2.5 rounded-lg bg-gold-400 text-black font-medium hover:bg-gold-300 transition-all disabled:opacity-50 flex items-center gap-2"
                   >
                     {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
                     {creating ? 'Creating...' : 'Launch Challenge'}
+                  </button>
+                  <button
+                    onClick={handleAIGenerate}
+                    disabled={aiGenerating || creating}
+                    className="px-6 py-2.5 rounded-lg bg-gradient-to-r from-purple-600 to-indigo-600 text-white font-medium hover:from-purple-500 hover:to-indigo-500 transition-all disabled:opacity-50 flex items-center gap-2"
+                  >
+                    {aiGenerating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Sparkles className="w-4 h-4" />}
+                    {aiGenerating ? 'Generating...' : 'AI Fill'}
                   </button>
                   <button
                     onClick={() => setShowCreate(false)}
