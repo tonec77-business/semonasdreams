@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 import { Header } from '../components/header';
 import { CloudBackground } from '../components/cloud-background';
-import { Trophy, Clock, Users, Flame, Star, ArrowRight, Sparkles, ChevronRight, BookOpen } from 'lucide-react';
+import { Trophy, Clock, Users, Flame, Star, ArrowRight, Sparkles, ChevronRight, BookOpen, Plus, X, Loader2, Calendar } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Link from 'next/link';
 
@@ -61,6 +61,13 @@ export function ChallengesContent() {
   const [challenges, setChallenges] = useState<Challenge[]>([]);
   const [loading, setLoading] = useState(true);
   const [filter, setFilter] = useState<'all' | 'live' | 'upcoming' | 'past'>('all');
+  const isAdmin = (session?.user as { role?: string } | undefined)?.role === 'admin';
+  const [showCreate, setShowCreate] = useState(false);
+  const [creating, setCreating] = useState(false);
+  const [newChallenge, setNewChallenge] = useState({
+    title: '', description: '', bookGenre: '', difficulty: 'intermediate',
+    startsAt: '', endsAt: '',
+  });
 
   useEffect(() => {
     if (status === 'unauthenticated') router.replace('/login');
@@ -82,6 +89,46 @@ export function ChallengesContent() {
     }
     if (status === 'authenticated') load();
   }, [status]);
+
+  const handleCreateChallenge = async () => {
+    if (!newChallenge.title || !newChallenge.description || !newChallenge.startsAt || !newChallenge.endsAt) {
+      alert('Please fill in title, description, start date, and end date.');
+      return;
+    }
+    setCreating(true);
+    try {
+      const res = await fetch('/api/challenges', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          ...newChallenge,
+          bookGenre: newChallenge.bookGenre || null,
+        }),
+      });
+      if (res.ok) {
+        const data = await res.json();
+        const now = new Date();
+        const enriched = {
+          ...data.challenge,
+          submissionCount: 0,
+          isLive: new Date(data.challenge.startsAt) <= now && new Date(data.challenge.endsAt) > now,
+          isUpcoming: new Date(data.challenge.startsAt) > now,
+          isPast: new Date(data.challenge.endsAt) <= now,
+        };
+        setChallenges(prev => [enriched, ...prev]);
+        setShowCreate(false);
+        setNewChallenge({ title: '', description: '', bookGenre: '', difficulty: 'intermediate', startsAt: '', endsAt: '' });
+      } else {
+        const err = await res.json();
+        alert(err.error || 'Failed to create challenge');
+      }
+    } catch (err) {
+      console.error('Create challenge error:', err);
+      alert('Failed to create challenge. Please try again.');
+    } finally {
+      setCreating(false);
+    }
+  };
 
   const filtered = challenges.filter(c => {
     if (filter === 'live') return c.isLive;
@@ -126,6 +173,118 @@ export function ChallengesContent() {
             Weekly creative prompts to push your cinematic storytelling. Adapt scenes, reimagine genres, and showcase your directorial vision.
           </p>
         </motion.div>
+
+        {/* Create Challenge (Admin) */}
+        {isAdmin && (
+          <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: 0.1 }} className="mb-8">
+            {!showCreate ? (
+              <button
+                onClick={() => setShowCreate(true)}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-xl bg-gradient-to-r from-gold-600 to-amber-600 text-sm font-semibold text-black hover:from-gold-500 hover:to-amber-500 transition-all shadow-lg shadow-gold-500/20"
+              >
+                <Plus className="w-4 h-4" /> Create New Challenge
+              </button>
+            ) : (
+              <div className="rounded-xl border border-gold-400/30 bg-obsidian-900/80 backdrop-blur-sm p-6 space-y-4">
+                <div className="flex items-center justify-between mb-2">
+                  <h3 className="text-lg font-bold text-white flex items-center gap-2">
+                    <Trophy className="w-5 h-5 text-gold-400" /> New Challenge
+                  </h3>
+                  <button onClick={() => setShowCreate(false)} className="text-platinum-500 hover:text-white transition-colors">
+                    <X className="w-5 h-5" />
+                  </button>
+                </div>
+
+                <div>
+                  <label className="text-sm text-platinum-400 mb-1.5 block">Title *</label>
+                  <input
+                    value={newChallenge.title}
+                    onChange={e => setNewChallenge(p => ({ ...p, title: e.target.value }))}
+                    placeholder="e.g., Gothic Horror Showdown"
+                    className="w-full bg-black/50 border border-white/20 rounded-lg px-3 py-2.5 text-white text-sm focus:border-gold-400 focus:outline-none placeholder:text-platinum-600"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-sm text-platinum-400 mb-1.5 block">Description *</label>
+                  <textarea
+                    value={newChallenge.description}
+                    onChange={e => setNewChallenge(p => ({ ...p, description: e.target.value }))}
+                    placeholder="Describe the challenge, rules, and what participants should create..."
+                    rows={3}
+                    className="w-full bg-black/50 border border-white/20 rounded-lg px-3 py-2.5 text-white text-sm resize-none focus:border-gold-400 focus:outline-none placeholder:text-platinum-600"
+                  />
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm text-platinum-400 mb-1.5 block">Genre (optional)</label>
+                    <input
+                      value={newChallenge.bookGenre}
+                      onChange={e => setNewChallenge(p => ({ ...p, bookGenre: e.target.value }))}
+                      placeholder="e.g., Horror, Fantasy, Sci-Fi"
+                      className="w-full bg-black/50 border border-white/20 rounded-lg px-3 py-2.5 text-white text-sm focus:border-gold-400 focus:outline-none placeholder:text-platinum-600"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm text-platinum-400 mb-1.5 block">Difficulty</label>
+                    <select
+                      value={newChallenge.difficulty}
+                      onChange={e => setNewChallenge(p => ({ ...p, difficulty: e.target.value }))}
+                      className="w-full bg-black/50 border border-white/20 rounded-lg px-3 py-2.5 text-white text-sm focus:border-gold-400 focus:outline-none"
+                    >
+                      <option value="beginner">🌱 Beginner</option>
+                      <option value="intermediate">🔥 Intermediate</option>
+                      <option value="advanced">💎 Advanced</option>
+                    </select>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="text-sm text-platinum-400 mb-1.5 block flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5" /> Start Date *
+                    </label>
+                    <input
+                      type="datetime-local"
+                      value={newChallenge.startsAt}
+                      onChange={e => setNewChallenge(p => ({ ...p, startsAt: e.target.value }))}
+                      className="w-full bg-black/50 border border-white/20 rounded-lg px-3 py-2.5 text-white text-sm focus:border-gold-400 focus:outline-none [color-scheme:dark]"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-sm text-platinum-400 mb-1.5 block flex items-center gap-1.5">
+                      <Calendar className="w-3.5 h-3.5" /> End Date *
+                    </label>
+                    <input
+                      type="datetime-local"
+                      value={newChallenge.endsAt}
+                      onChange={e => setNewChallenge(p => ({ ...p, endsAt: e.target.value }))}
+                      className="w-full bg-black/50 border border-white/20 rounded-lg px-3 py-2.5 text-white text-sm focus:border-gold-400 focus:outline-none [color-scheme:dark]"
+                    />
+                  </div>
+                </div>
+
+                <div className="flex gap-3 pt-2">
+                  <button
+                    onClick={handleCreateChallenge}
+                    disabled={creating}
+                    className="px-6 py-2.5 rounded-lg bg-gold-400 text-black font-medium hover:bg-gold-300 transition-all disabled:opacity-50 flex items-center gap-2"
+                  >
+                    {creating ? <Loader2 className="w-4 h-4 animate-spin" /> : <Plus className="w-4 h-4" />}
+                    {creating ? 'Creating...' : 'Launch Challenge'}
+                  </button>
+                  <button
+                    onClick={() => setShowCreate(false)}
+                    className="px-6 py-2.5 rounded-lg bg-white/10 text-white hover:bg-white/20 transition-all"
+                  >
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            )}
+          </motion.div>
+        )}
 
         {/* Featured Live Challenge */}
         {liveChallenges.length > 0 && (
