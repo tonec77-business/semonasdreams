@@ -9,7 +9,7 @@ import Image from 'next/image';
 import { motion } from 'framer-motion';
 import {
   ArrowLeft, Wand2, User, Loader2, Film, Palette, BookOpen,
-  MapPin, Clock, Sparkles, RefreshCw, Trash2, Plus, ChevronDown, ChevronUp
+  MapPin, Clock, Sparkles, RefreshCw, Trash2, Plus, ChevronDown, ChevronUp, Clapperboard
 } from 'lucide-react';
 
 interface Scene { title: string; description: string; narration: string; imageUrl?: string; }
@@ -43,6 +43,7 @@ export function AnimatedDetailContent() {
   const [showCharForm, setShowCharForm] = useState(false);
   const [newChar, setNewChar] = useState({ name: '', role: 'main', appearance: '', personality: '' });
   const [addingChar, setAddingChar] = useState(false);
+  const [converting, setConverting] = useState(false);
 
   useEffect(() => {
     if (authStatus === 'unauthenticated') router.replace('/login');
@@ -72,6 +73,21 @@ export function AnimatedDetailContent() {
       }
     } catch (e) { alert('Error: ' + (e instanceof Error ? e.message : 'Please try again.')); }
     setRegenerating(false);
+  };
+
+  const handleConvertToMovie = async () => {
+    if (!confirm('Convert this animated story into a cinematic movie project? This will create a new movie project you can customize and generate.')) return;
+    setConverting(true);
+    try {
+      const res = await fetch(`/api/animated/${projectId}/convert-to-movie`, { method: 'POST' });
+      const data = await res.json();
+      if (res.ok && data.projectId) {
+        router.push(`/projects/${data.projectId}`);
+      } else {
+        alert(data?.error || 'Failed to convert. Please try again.');
+      }
+    } catch (e) { alert('Error: ' + (e instanceof Error ? e.message : 'Please try again.')); }
+    setConverting(false);
   };
 
   const handleAddCharacter = async () => {
@@ -156,7 +172,17 @@ export function AnimatedDetailContent() {
           </div>
 
           {/* Actions */}
-          <div className="flex items-center gap-3 mb-8">
+          <div className="flex items-center gap-3 mb-8 flex-wrap">
+            {project.status === 'completed' && (
+              <button
+                onClick={handleConvertToMovie}
+                disabled={converting}
+                className="flex items-center gap-2 px-5 py-2.5 rounded-lg bg-gradient-to-r from-gold-600 to-amber-600 text-sm font-semibold text-black hover:from-gold-500 hover:to-amber-500 transition-all shadow-lg shadow-gold-500/20 disabled:opacity-50"
+              >
+                {converting ? <Loader2 className="w-4 h-4 animate-spin" /> : <Clapperboard className="w-4 h-4" />}
+                {converting ? 'Converting...' : 'Convert to Movie'}
+              </button>
+            )}
             <button
               onClick={handleRegenerate}
               className="flex items-center gap-2 px-4 py-2 rounded-lg border border-white/10 text-sm text-platinum-300 hover:text-white hover:border-gold-500/50 transition-all"
