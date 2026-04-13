@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
 import { checkPaidAccess } from '@/lib/usage-limits';
+import { mapArtStyleToEngine } from '@/lib/aesthetic-engines';
 
 export const dynamic = 'force-dynamic';
 
@@ -47,6 +48,9 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
     const chapterData = JSON.stringify(chapters);
 
+    // Map animated art style → aesthetic engine for visual consistency
+    const aestheticEngine = mapArtStyleToEngine(animated.artStyle) || null;
+
     // Create a Book from the animated story
     const book = await prisma.book.create({
       data: {
@@ -62,6 +66,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         description: `Converted from animated story: ${animated.title}`,
         isAIGenerated: true,
         userId: user.id,
+        aestheticEngine,
       },
     });
 
@@ -77,6 +82,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         userId: user.id,
         bookId: book.id,
         status: 'draft',
+        aestheticEngine,
       },
     });
 

@@ -4,6 +4,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
 import { checkPaidAccess } from '@/lib/usage-limits';
+import { getAestheticEngine } from '@/lib/aesthetic-engines';
 
 async function parallelLimit<T>(tasks: (() => Promise<T>)[], limit: number): Promise<T[]> {
   const results: T[] = new Array(tasks.length);
@@ -33,11 +34,17 @@ export async function POST(request: Request, { params }: { params: { id: string 
 
     const project = await prisma.project.findFirst({
       where: { id: params?.id, userId },
-      include: { scenes: { orderBy: { orderIndex: 'asc' } } },
+      include: { scenes: { orderBy: { orderIndex: 'asc' } }, book: { select: { aestheticEngine: true } } },
     });
     if (!project) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
     await prisma.project.update({ where: { id: params.id }, data: { status: 'generating_images' } });
+
+    // Resolve aesthetic engine for style-consistent image generation
+    const engineId = project.aestheticEngine || project.book?.aestheticEngine;
+    const engine = engineId ? getAestheticEngine(engineId) : null;
+    const stylePrompt = engine?.stylePrompt || '';
+    const negativePrompt = engine?.negativePrompt || '';
 
     const scenes = project?.scenes ?? [];
     const encoder = new TextEncoder();
@@ -52,12 +59,22 @@ export async function POST(request: Request, { params }: { params: { id: string 
 
           const tasks = scenes.filter(s => !!s).map((scene, i) => async () => {
             try {
+              // Build style-aware image prompt
+              let imageContent = `Cinematic, high-quality illustration: ${scene?.description ?? scene?.title ?? 'A dramatic moment'}.`;
+              if (stylePrompt) {
+                imageContent += ` VISUAL STYLE: ${stylePrompt}.`;
+                if (negativePrompt) imageContent += ` AVOID: ${negativePrompt}.`;
+              } else {
+                imageContent += ` Style: Rich colors, dramatic lighting, detailed backgrounds, like a high-quality animated movie frame.`;
+              }
+              imageContent += ` No text or words in the image.`;
+
               const imgRes = await fetch('https://apps.abacus.ai/v1/chat/completions', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
                 body: JSON.stringify({
                   model: 'gpt-5.1',
-                  messages: [{ role: 'user', content: `Create a beautiful, cinematic book illustration in a digital painting style. Scene: ${scene?.description ?? scene?.title ?? 'A dramatic moment'}. Style: Rich colors, dramatic lighting, detailed backgrounds, like a high-quality animated movie frame. No text or words in the image.` }],
+                  messages: [{ role: 'user', content: imageContent }],
                   modalities: ['image'],
                   image_config: { num_images: 1, aspect_ratio: '16:9' },
                 }),

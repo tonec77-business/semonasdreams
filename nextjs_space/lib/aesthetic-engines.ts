@@ -129,7 +129,77 @@ export const AESTHETIC_ENGINES: AestheticEngine[] = [
     colorPalette: { primary: '#f5f5f0', secondary: '#8b8b7a', accent: '#2c2c2c' },
     isPremium: false,
   },
+  // --- Animation Art Style Engines (used when converting animated stories to movies) ---
+  {
+    id: 'pixar-3d',
+    name: 'pixar-3d',
+    displayName: 'Pixar / 3D Animation',
+    description: 'Polished 3D cartoon style inspired by Pixar and DreamWorks, with vibrant colors, expressive characters, and detailed environments.',
+    category: 'standard',
+    stylePrompt: 'Pixar 3D animation style, polished 3D rendered, vibrant saturated colors, smooth rounded character designs, expressive cartoon faces, detailed textured environments, cinematic Pixar lighting, subsurface scattering on skin, Disney Pixar quality, DreamWorks animation aesthetic, soft global illumination, whimsical 3D world',
+    negativePrompt: 'flat, 2D, sketch, watercolor, photorealistic, dark, gritty, anime, hand-drawn',
+    colorPalette: { primary: '#4A90D9', secondary: '#FF6B35', accent: '#FFD700' },
+    isPremium: false,
+  },
+  {
+    id: 'anime-animation',
+    name: 'anime-animation',
+    displayName: 'Anime Animation',
+    description: 'Japanese anime style with expressive characters, dynamic action poses, and bold color palettes.',
+    category: 'standard',
+    stylePrompt: 'high quality anime animation style, Japanese anime aesthetic, vibrant colors, detailed character designs, expressive eyes, dynamic poses, clean line art, cel-shaded coloring, anime background art, cinematic anime composition, manga-inspired, professional anime production quality',
+    negativePrompt: '3D render, photorealistic, western cartoon, oil painting, sketch, low quality',
+    colorPalette: { primary: '#E91E63', secondary: '#2196F3', accent: '#FFEB3B' },
+    isPremium: false,
+  },
+  {
+    id: 'ghibli-animation',
+    name: 'ghibli-animation',
+    displayName: 'Studio Ghibli',
+    description: 'Whimsical, hand-drawn style inspired by Studio Ghibli with lush natural environments and gentle character designs.',
+    category: 'premium',
+    stylePrompt: 'Studio Ghibli animation style, hand-drawn aesthetic, lush watercolor-like backgrounds, whimsical and magical atmosphere, soft natural lighting, detailed nature scenes, gentle character designs, Miyazaki-inspired environments, warm inviting colors, nostalgic and dreamlike, European countryside meets Japanese animation',
+    negativePrompt: '3D render, photorealistic, dark, gritty, cyberpunk, minimalist, sharp digital',
+    colorPalette: { primary: '#4CAF50', secondary: '#87CEEB', accent: '#FFB74D' },
+    isPremium: true,
+  },
+  {
+    id: 'comic-book',
+    name: 'comic-book',
+    displayName: 'Comic Book',
+    description: 'Bold comic book style with strong ink lines, vibrant panels, and dynamic action compositions.',
+    category: 'standard',
+    stylePrompt: 'comic book illustration style, bold black ink outlines, vibrant panel colors, dynamic action composition, halftone shading, speech bubble aesthetic, Marvel DC comic art quality, graphic novel illustration, dramatic angles, strong shadows, superhero comic aesthetic',
+    negativePrompt: 'photorealistic, 3D render, watercolor, soft, muted, anime, minimalist',
+    colorPalette: { primary: '#D32F2F', secondary: '#1565C0', accent: '#FFC107' },
+    isPremium: false,
+  },
+  {
+    id: 'dark-fantasy-animation',
+    name: 'dark-fantasy-animation',
+    displayName: 'Dark Fantasy',
+    description: 'Moody, atmospheric dark fantasy with detailed environments, dramatic lighting, and a sense of danger.',
+    category: 'premium',
+    stylePrompt: 'dark fantasy animation style, moody atmospheric lighting, dramatic shadows, detailed gothic environments, mystical and dangerous atmosphere, muted dark color palette with glowing accents, fantasy creature designs, enchanted forests, crumbling castles, ethereal magic effects, cinematic dark fantasy composition',
+    negativePrompt: 'bright, cheerful, cartoon, Pixar, minimalist, flat colors, sunny',
+    colorPalette: { primary: '#1B1B2F', secondary: '#7B2D8E', accent: '#00E5FF' },
+    isPremium: true,
+  },
 ];
+
+// Maps animated project artStyle values to aesthetic engine IDs
+const ART_STYLE_TO_ENGINE: Record<string, string> = {
+  'pixar': 'pixar-3d',
+  'anime': 'anime-animation',
+  'ghibli': 'ghibli-animation',
+  'comic': 'comic-book',
+  'dark-fantasy': 'dark-fantasy-animation',
+  'watercolor': 'watercolor-dream',
+};
+
+export function mapArtStyleToEngine(artStyle: string): string | null {
+  return ART_STYLE_TO_ENGINE[artStyle] || null;
+}
 
 export function getAestheticEngine(id: string): AestheticEngine | undefined {
   return AESTHETIC_ENGINES.find(e => e.id === id || e.name === id);
