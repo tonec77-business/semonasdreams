@@ -8,8 +8,13 @@ const inter = Inter({ subsets: ['latin'] });
 
 export const dynamic = 'force-dynamic';
 
+const CANONICAL_DOMAIN = 'https://semonasdreams.com';
+
 export const metadata: Metadata = {
-  metadataBase: new URL(process.env.NEXTAUTH_URL ?? 'http://localhost:3000'),
+  metadataBase: new URL(CANONICAL_DOMAIN),
+  alternates: {
+    canonical: '/',
+  },
   title: {
     default: "Semona's Dreams - Turn Your Books or Thoughts to Movies",
     template: "%s | Semona's Dreams",

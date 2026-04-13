@@ -1,12 +1,32 @@
-import { withAuth } from 'next-auth/middleware';
 import { NextResponse, NextRequest } from 'next/server';
 import { getToken } from 'next-auth/jwt';
+
+const CANONICAL_DOMAIN = 'semonasdreams.com';
 
 // Paths that are always public (no auth required)
 const PUBLIC_BOOK_DETAIL = /^\/books\/[^/]+$/; // /books/[id] — individual book pages for SEO
 
+// Auth-protected path patterns
+const AUTH_PATHS = ['/dashboard', '/books', '/projects', '/author'];
+
 export default async function middleware(req: NextRequest) {
+  const host = req.headers.get('host') || '';
   const path = req.nextUrl.pathname;
+
+  // 301 redirect non-canonical domains to semonasdreams.com (SEO canonical)
+  if (host && !host.includes('localhost') && !host.includes(CANONICAL_DOMAIN)) {
+    const url = new URL(req.url);
+    url.hostname = CANONICAL_DOMAIN;
+    url.port = '';
+    url.protocol = 'https:';
+    return NextResponse.redirect(url, 301);
+  }
+
+  // Only run auth logic on protected paths
+  const isAuthPath = AUTH_PATHS.some(p => path === p || path.startsWith(p + '/'));
+  if (!isAuthPath) {
+    return NextResponse.next();
+  }
 
   // Allow individual book detail pages through without auth (for SEO / Googlebot)
   if (PUBLIC_BOOK_DETAIL.test(path)) {
@@ -33,5 +53,5 @@ export default async function middleware(req: NextRequest) {
 }
 
 export const config = {
-  matcher: ['/dashboard/:path*', '/books/:path*', '/projects/:path*', '/author/:path*'],
+  matcher: ['/((?!_next/static|_next/image|favicon\\.svg|hummingbird|sw\\.js|manifest\\.json|api/).*)'],
 };
