@@ -1,6 +1,6 @@
 /**
  * Video Transition Effects for FFmpeg xfade filter
- * Creates cinematic transitions between scenes instead of abrupt cuts
+ * Creates cinematic, smooth transitions between scenes for a cohesive film feel
  */
 
 export interface TransitionConfig {
@@ -11,18 +11,20 @@ export interface TransitionConfig {
 }
 
 /**
- * Available FFmpeg xfade transition types.
- * These are cycled through for variety.
+ * Curated cinematic transitions — soft dissolves and smooth pushes only.
+ * Gimmicky wipes (circlecrop, radial, wipeleft) removed for a cohesive film feel.
+ * Order is deliberate: alternates between dissolve-family and smooth-push-family
+ * so consecutive scenes never use the same transition *type*.
  */
 export const CINEMATIC_TRANSITIONS: TransitionConfig[] = [
   { name: 'fade', ffmpegName: 'fade', label: 'Crossfade', description: 'Classic smooth dissolve' },
-  { name: 'fadeblack', ffmpegName: 'fadeblack', label: 'Fade to Black', description: 'Fade through black' },
+  { name: 'smoothleft', ffmpegName: 'smoothleft', label: 'Smooth Left', description: 'Smooth horizontal push left' },
   { name: 'dissolve', ffmpegName: 'dissolve', label: 'Dissolve', description: 'Pixel dissolve blend' },
-  { name: 'wipeleft', ffmpegName: 'wipeleft', label: 'Wipe Left', description: 'Horizontal wipe transition' },
-  { name: 'smoothleft', ffmpegName: 'smoothleft', label: 'Smooth Left', description: 'Smooth horizontal push' },
-  { name: 'circlecrop', ffmpegName: 'circlecrop', label: 'Circle Reveal', description: 'Circle iris reveal' },
-  { name: 'radial', ffmpegName: 'radial', label: 'Radial Wipe', description: 'Clock-like radial wipe' },
-  { name: 'smoothdown', ffmpegName: 'smoothdown', label: 'Smooth Down', description: 'Smooth vertical push' },
+  { name: 'smoothright', ffmpegName: 'smoothright', label: 'Smooth Right', description: 'Smooth horizontal push right' },
+  { name: 'fadeblack', ffmpegName: 'fadeblack', label: 'Fade to Black', description: 'Fade through black — scene break' },
+  { name: 'smoothup', ffmpegName: 'smoothup', label: 'Smooth Up', description: 'Smooth vertical push up' },
+  { name: 'fade', ffmpegName: 'fade', label: 'Crossfade Alt', description: 'Classic smooth dissolve (repeat for weight)' },
+  { name: 'smoothdown', ffmpegName: 'smoothdown', label: 'Smooth Down', description: 'Smooth vertical push down' },
 ];
 
 /**
@@ -101,42 +103,88 @@ export function buildXfadeChain(
 
 /**
  * Build audio chain that aligns with xfade video transitions.
- * Uses concat for audio (not crossfade) with slight overlap fades.
- * The total audio is trimmed to match video duration.
+ * Uses acrossfade between consecutive audio segments for smooth blending
+ * that mirrors the video crossfade overlap.
  * 
  * @param sceneDurations - Per-scene durations
  * @param numScenes - Total number of video scenes (some may not have audio)
  * @param transitionDuration - Same td used for video
+ * @param audioInputOffset - The index of the first audio input in the FFmpeg command (e.g. if 5 video inputs come first, offset=5)
  * @returns filter chain string for audio
  */
 export function buildAudioChainForXfade(
   sceneDurations: number[],
   numScenes: number,
-  transitionDuration: number = 1.0
+  transitionDuration: number = 1.0,
+  audioInputOffset?: number
 ): { filterChain: string; hasAudio: boolean } {
   const n = numScenes;
   if (n === 0) return { filterChain: '', hasAudio: false };
 
   const minSceneDuration = Math.min(...sceneDurations);
   const safeTd = Math.min(transitionDuration, minSceneDuration * 0.4);
+  const offset = audioInputOffset ?? n; // default: audio inputs follow N video inputs
 
-  // Build audio filters: pad each to its scene duration with fade in/out
+  // Longer, softer fades for a cinematic audio blend
+  const fadeInDur = Math.min(0.8, safeTd);
+  const fadeOutDur = Math.min(1.0, safeTd * 1.2);
+
+  // Prep each audio stream: pad to scene length, gentle fade in/out
   const audioFilters: string[] = [];
   for (let i = 0; i < n; i++) {
     const dur = sceneDurations[i];
-    const fadeOut = Math.max(dur - 0.5, 0.5);
+    const fadeOutStart = Math.max(dur - fadeOutDur, 0.5);
     audioFilters.push(
-      `[${n + i}:a]apad=whole_dur=${dur},atrim=0:${dur},afade=t=in:st=0:d=0.3,afade=t=out:st=${fadeOut}:d=0.5[a${i}]`
+      `[${offset + i}:a]apad=whole_dur=${dur},atrim=0:${dur},afade=t=in:st=0:d=${fadeInDur.toFixed(2)},afade=t=out:st=${fadeOutStart.toFixed(2)}:d=${fadeOutDur.toFixed(2)}[a${i}]`
     );
   }
 
-  const audioConcatInputs = Array.from({ length: n }, (_, i) => `[a${i}]`).join('');
-  const audioConcat = `${audioConcatInputs}concat=n=${n}:v=0:a=1[outa]`;
+  // For a single scene, no crossfade needed
+  if (n === 1) {
+    return {
+      filterChain: audioFilters[0] + '; [a0]anull[outa]',
+      hasAudio: true,
+    };
+  }
+
+  // Build acrossfade chain between consecutive audio segments
+  // acrossfade overlaps audio by safeTd to match the video xfade overlap
+  const crossfadeParts: string[] = [];
+  let prevLabel = '[a0]';
+  for (let k = 0; k < n - 1; k++) {
+    const outLabel = k < n - 2 ? `[axf${k}]` : '[outa]';
+    // Use equal-power crossfade curve for natural-sounding blend
+    crossfadeParts.push(
+      `${prevLabel}[a${k + 1}]acrossfade=d=${safeTd.toFixed(2)}:c1=tri:c2=tri${outLabel}`
+    );
+    prevLabel = outLabel;
+  }
 
   return {
-    filterChain: audioFilters.join('; ') + '; ' + audioConcat,
+    filterChain: audioFilters.join('; ') + '; ' + crossfadeParts.join('; '),
     hasAudio: true,
   };
+}
+
+/**
+ * Build a cinematic color-grading / post-processing filter that is appended
+ * AFTER the xfade chain output ([outv]).  This ties all scenes together with
+ * a unified warm film look, subtle vignette, and gentle contrast boost.
+ *
+ * Returns the filter string to append (already prefixed with "; ").
+ * Apply it only when there are 2+ scenes (otherwise [outv] doesn't exist yet).
+ */
+export function buildCinematicPostFilter(inputLabel: string = '[outv]', outputLabel: string = '[outv_graded]'): string {
+  // Warm cinematic grade: slight highlights lift, shadow warmth, gentle contrast
+  // eq: slight contrast and saturation bump
+  // colorbalance: warm shadows (more red/yellow), cool highlights (slight blue lift for filmic depth)
+  // vignette: subtle edge darkening
+  const filters = [
+    `${inputLabel}eq=contrast=1.04:saturation=1.08:brightness=0.01[_eq]`,
+    `[_eq]colorbalance=rs=0.04:gs=0.02:bs=-0.02:rh=-0.02:gh=0.0:bh=0.03[_cb]`,
+    `[_cb]vignette=PI/5${outputLabel}`,
+  ];
+  return filters.join('; ');
 }
 
 /**

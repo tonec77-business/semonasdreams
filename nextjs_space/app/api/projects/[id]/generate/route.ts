@@ -10,7 +10,7 @@ import { logUsage, deductCredits } from '@/lib/usage-tracking';
 import { checkVideoGenerationLimit, checkMotionVideoLimit, CREDIT_COSTS } from '@/lib/usage-limits';
 import { generateMotionVideoWithFallback, getAvailableProviders, PROVIDER_CLIP_DURATIONS } from '@/lib/video-provider';
 import { withRetry } from '@/lib/retry';
-import { buildXfadeChain } from '@/lib/video-transitions';
+import { buildXfadeChain, buildCinematicPostFilter } from '@/lib/video-transitions';
 
 export const dynamic = 'force-dynamic';
 const MAX_AUTO_RETRIES = 1; // Auto-retry the entire pipeline once on failure
@@ -409,15 +409,23 @@ Respond ONLY with valid JSON array:
         }
         console.log(`[Video Assembly] Per-scene durations:`, sceneDurations, `default=${defaultDuration}s`);
 
-        // Ken Burns effect builder (per-scene frames)
+        // Ken Burns effect builder — slower, more cinematic zoom/pan motions
+        // Effects alternate zoom-in / zoom-out / pan-L / pan-R / pan-up / diagonal
+        // so consecutive scenes always have contrasting motion direction.
         const buildKenBurns = (effectIndex: number, sceneFrames: number) => {
           const effects = [
-            `zoompan=z='min(zoom+0.001,1.3)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${sceneFrames}:s=1280x720:fps=${fps}`,
-            `zoompan=z='if(lte(zoom,1.0),1.3,max(1.001,zoom-0.001))':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${sceneFrames}:s=1280x720:fps=${fps}`,
-            `zoompan=z='min(zoom+0.0005,1.15)':x='if(lte(on,1),0,min(x+2,iw-iw/zoom))':y='ih/2-(ih/zoom/2)':d=${sceneFrames}:s=1280x720:fps=${fps}`,
-            `zoompan=z='min(zoom+0.0005,1.15)':x='if(lte(on,1),iw-iw/zoom,max(x-2,0))':y='ih/2-(ih/zoom/2)':d=${sceneFrames}:s=1280x720:fps=${fps}`,
-            `zoompan=z='min(zoom+0.0012,1.35)':x='iw/2-(iw/zoom/2)':y='if(lte(on,1),ih/4,min(y+0.5,ih/2-ih/zoom/2))':d=${sceneFrames}:s=1280x720:fps=${fps}`,
-            `zoompan=z='min(zoom+0.0008,1.25)':x='if(lte(on,1),0,min(x+1.5,iw/2-iw/zoom/2))':y='if(lte(on,1),0,min(y+0.8,ih/2-ih/zoom/2))':d=${sceneFrames}:s=1280x720:fps=${fps}`,
+            // 0: Gentle zoom-in to center
+            `zoompan=z='min(zoom+0.0006,1.20)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${sceneFrames}:s=1280x720:fps=${fps}`,
+            // 1: Slow zoom-out from tight crop
+            `zoompan=z='if(lte(zoom,1.0),1.20,max(1.001,zoom-0.0006))':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${sceneFrames}:s=1280x720:fps=${fps}`,
+            // 2: Slow pan left-to-right with very gentle zoom
+            `zoompan=z='min(zoom+0.0003,1.10)':x='if(lte(on,1),0,min(x+1.2,iw-iw/zoom))':y='ih/2-(ih/zoom/2)':d=${sceneFrames}:s=1280x720:fps=${fps}`,
+            // 3: Slow pan right-to-left with very gentle zoom
+            `zoompan=z='min(zoom+0.0003,1.10)':x='if(lte(on,1),iw-iw/zoom,max(x-1.2,0))':y='ih/2-(ih/zoom/2)':d=${sceneFrames}:s=1280x720:fps=${fps}`,
+            // 4: Gentle upward drift with subtle zoom-in
+            `zoompan=z='min(zoom+0.0005,1.18)':x='iw/2-(iw/zoom/2)':y='if(lte(on,1),ih/3,min(y+0.4,ih/2-ih/zoom/2))':d=${sceneFrames}:s=1280x720:fps=${fps}`,
+            // 5: Slow diagonal drift (top-left → center) with zoom
+            `zoompan=z='min(zoom+0.0005,1.18)':x='if(lte(on,1),0,min(x+0.8,iw/2-iw/zoom/2))':y='if(lte(on,1),0,min(y+0.5,ih/2-ih/zoom/2))':d=${sceneFrames}:s=1280x720:fps=${fps}`,
           ];
           return effects[effectIndex % effects.length];
         };
@@ -521,8 +529,8 @@ Respond ONLY with valid JSON array:
         // ---- BUILD FFMPEG COMMAND with cinematic crossfade transitions ----
         // For each scene, use either Luma clip (video), Ken Burns (image), or slideshow (image)
         const hasLumaClips = motionClipUrls.some(Boolean);
-        // Transition duration between scenes (seconds) - creates smooth crossfades
-        const transitionDur = isPaidUser ? 1.2 : 0.8;
+        // Transition duration between scenes (seconds) — longer = smoother, more cinematic
+        const transitionDur = isPaidUser ? 1.5 : 1.0;
 
         for (let i = 0; i < n; i++) {
           const lumaUrl = motionClipUrls[i];
@@ -607,24 +615,51 @@ Respond ONLY with valid JSON array:
         // Build cinematic xfade transition chain between scenes
         const xfadeResult = buildXfadeChain(sceneDurations, transitionDur);
 
+        // Cinematic color grading: warm tones, vignette, gentle contrast
+        const postFilter = n > 1
+          ? buildCinematicPostFilter('[outv]', '[outv_graded]')
+          : '';
+        const finalVideoLabel = n > 1 ? '[outv_graded]' : '[outv]';
+
         let filterComplex: string;
         let mapArgs: string;
         if (hasAnyAudio) {
+          // Build smooth audio crossfade chain (matches video xfade overlap)
+          const fadeInDur = Math.min(0.8, transitionDur);
+          const fadeOutDur = Math.min(1.0, transitionDur * 1.2);
           const audioFilters = Array.from({ length: n }, (_, i) => {
             const dur = sceneDurations[i];
-            return `[${n + i}:a]apad=whole_dur=${dur},atrim=0:${dur},afade=t=in:st=0:d=0.3,afade=t=out:st=${Math.max(dur - 0.3, 0.3)}:d=0.3[a${i}]`;
+            const fadeOutStart = Math.max(dur - fadeOutDur, 0.5);
+            return `[${n + i}:a]apad=whole_dur=${dur},atrim=0:${dur},afade=t=in:st=0:d=${fadeInDur.toFixed(2)},afade=t=out:st=${fadeOutStart.toFixed(2)}:d=${fadeOutDur.toFixed(2)}[a${i}]`;
           }).join('; ');
-          const audioConcatInputs = Array.from({ length: n }, (_, i) => `[a${i}]`).join('');
+
+          // Use acrossfade between consecutive audio segments for seamless blending
+          let audioChain: string;
+          if (n === 1) {
+            audioChain = audioFilters + '; [a0]anull[outa]';
+          } else {
+            const safeTd = Math.min(transitionDur, Math.min(...sceneDurations) * 0.4);
+            const crossfadeParts: string[] = [];
+            let prevLabel = '[a0]';
+            for (let k = 0; k < n - 1; k++) {
+              const outLabel = k < n - 2 ? `[axf${k}]` : '[outa]';
+              crossfadeParts.push(`${prevLabel}[a${k + 1}]acrossfade=d=${safeTd.toFixed(2)}:c1=tri:c2=tri${outLabel}`);
+              prevLabel = outLabel;
+            }
+            audioChain = audioFilters + '; ' + crossfadeParts.join('; ');
+          }
+
           filterComplex = filterParts.join('; ') + '; ' +
-            xfadeResult.filterChain + '; ' +
-            audioFilters + `; ${audioConcatInputs}concat=n=${n}:v=0:a=1[outa]`;
-          mapArgs = '-map "[outv]" -map "[outa]" -c:v libx264 -c:a aac -b:a 192k -shortest';
+            xfadeResult.filterChain +
+            (postFilter ? '; ' + postFilter : '') +
+            '; ' + audioChain;
+          mapArgs = `-map "${finalVideoLabel}" -map "[outa]" -c:v libx264 -c:a aac -b:a 192k -shortest`;
         } else {
-          filterComplex = filterParts.join('; ') + '; ' + xfadeResult.filterChain;
-          mapArgs = '-map "[outv]" -c:v libx264';
+          filterComplex = filterParts.join('; ') + '; ' + xfadeResult.filterChain + (postFilter ? '; ' + postFilter : '');
+          mapArgs = `-map "${finalVideoLabel}" -c:v libx264`;
         }
 
-        const ffmpegCommand = `${inputParts.join(' ')} -filter_complex "${filterComplex}" ${mapArgs} -pix_fmt yuv420p -r 24 -preset fast -crf 23 -movflags +faststart {{out_1}}`;
+        const ffmpegCommand = `${inputParts.join(' ')} -filter_complex "${filterComplex}" ${mapArgs} -pix_fmt yuv420p -r 24 -preset medium -crf 20 -movflags +faststart {{out_1}}`;
 
         await sendEvent(controller, { step: 'video', message: 'Final video assembly in progress...', progress: hasLumaClips ? 90 : 80 });
 

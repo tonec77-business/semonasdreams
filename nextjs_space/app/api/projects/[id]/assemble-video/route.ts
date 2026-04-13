@@ -4,7 +4,7 @@ import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
 import { prisma } from '@/lib/prisma';
 import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
-import { buildXfadeChain } from '@/lib/video-transitions';
+import { buildXfadeChain, buildCinematicPostFilter } from '@/lib/video-transitions';
 
 function safeSend(controller: ReadableStreamDefaultController, encoder: TextEncoder, data: Record<string, unknown>) {
   try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`)); } catch { /* closed */ }
@@ -80,14 +80,28 @@ export async function POST(request: Request, { params }: { params: { id: string 
           const numAudio = Object.keys(audioInputs).length;
           const hasAudio = numAudio > 0;
           const duration = 10; // seconds per image for slideshow
+          const fps = 24;
+          const transitionDur = 1.0; // smooth 1s transitions
           const inputParts: string[] = [];
           const filterParts: string[] = [];
           const sceneDurations: number[] = [];
 
-          // Image inputs (indices 0 to numImages-1)
+          // Ken Burns effects for slideshow — gentle motion instead of static images
+          const kenBurnsEffects = [
+            (frames: number) => `zoompan=z='min(zoom+0.0006,1.20)':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=1280x720:fps=${fps}`,
+            (frames: number) => `zoompan=z='if(lte(zoom,1.0),1.20,max(1.001,zoom-0.0006))':x='iw/2-(iw/zoom/2)':y='ih/2-(ih/zoom/2)':d=${frames}:s=1280x720:fps=${fps}`,
+            (frames: number) => `zoompan=z='min(zoom+0.0003,1.10)':x='if(lte(on,1),0,min(x+1.2,iw-iw/zoom))':y='ih/2-(ih/zoom/2)':d=${frames}:s=1280x720:fps=${fps}`,
+            (frames: number) => `zoompan=z='min(zoom+0.0003,1.10)':x='if(lte(on,1),iw-iw/zoom,max(x-1.2,0))':y='ih/2-(ih/zoom/2)':d=${frames}:s=1280x720:fps=${fps}`,
+            (frames: number) => `zoompan=z='min(zoom+0.0005,1.18)':x='iw/2-(iw/zoom/2)':y='if(lte(on,1),ih/3,min(y+0.4,ih/2-ih/zoom/2))':d=${frames}:s=1280x720:fps=${fps}`,
+            (frames: number) => `zoompan=z='min(zoom+0.0005,1.18)':x='if(lte(on,1),0,min(x+0.8,iw/2-iw/zoom/2))':y='if(lte(on,1),0,min(y+0.5,ih/2-ih/zoom/2))':d=${frames}:s=1280x720:fps=${fps}`,
+          ];
+
+          // Image inputs with Ken Burns motion (indices 0 to numImages-1)
           for (let i = 0; i < numImages; i++) {
-            inputParts.push('-loop 1 -t ' + duration + ' -i {{in_' + (i + 1) + '}}');
-            filterParts.push('[' + i + ':v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1[v' + i + ']');
+            const sceneFrames = duration * fps;
+            inputParts.push('-i {{in_' + (i + 1) + '}}');
+            const kbEffect = kenBurnsEffects[i % kenBurnsEffects.length](sceneFrames);
+            filterParts.push('[' + i + ':v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,' + kbEffect + '[v' + i + ']');
             sceneDurations.push(duration);
           }
 
@@ -97,18 +111,43 @@ export async function POST(request: Request, { params }: { params: { id: string 
           }
 
           // Build cinematic crossfade transitions between scenes
-          const xfadeResult = buildXfadeChain(sceneDurations, 0.8);
+          const xfadeResult = buildXfadeChain(sceneDurations, transitionDur);
 
-          let mapParts = '-map "[outv]"';
-          let codecParts = '-c:v libx264 -pix_fmt yuv420p -r 24 -preset fast -crf 23';
-          let filterComplex = filterParts.join('; ') + '; ' + xfadeResult.filterChain;
+          // Add cinematic color grading post-filter
+          const postFilter = numImages > 1 ? buildCinematicPostFilter('[outv]', '[outv_graded]') : '';
+          const finalVideoLabel = numImages > 1 ? '[outv_graded]' : '[outv]';
 
-          // If we have audio, concatenate all audio streams
+          let mapParts = `-map "${finalVideoLabel}"`;
+          let codecParts = '-c:v libx264 -pix_fmt yuv420p -r 24 -preset medium -crf 20';
+          let filterComplex = filterParts.join('; ') + '; ' + xfadeResult.filterChain + (postFilter ? '; ' + postFilter : '');
+
+          // If we have audio, use smooth crossfade blending
           if (hasAudio) {
-            const audioStreams = Array.from({ length: numAudio }, (_, j) => '[' + (numImages + j) + ':a]').join('');
-            filterComplex += '; ' + audioStreams + 'concat=n=' + numAudio + ':v=0:a=1[outa]';
+            const fadeInDur = Math.min(0.8, transitionDur);
+            const fadeOutDur = Math.min(1.0, transitionDur * 1.2);
+            const audioFilters = Array.from({ length: numAudio }, (_, j) => {
+              const dur = sceneDurations[audioSceneMap[j]] || duration;
+              const fadeOutStart = Math.max(dur - fadeOutDur, 0.5);
+              return `[${numImages + j}:a]apad=whole_dur=${dur},atrim=0:${dur},afade=t=in:st=0:d=${fadeInDur.toFixed(2)},afade=t=out:st=${fadeOutStart.toFixed(2)}:d=${fadeOutDur.toFixed(2)}[a${j}]`;
+            }).join('; ');
+
+            let audioChain: string;
+            if (numAudio === 1) {
+              audioChain = audioFilters + '; [a0]anull[outa]';
+            } else {
+              const safeTd = Math.min(transitionDur, Math.min(...sceneDurations) * 0.4);
+              const crossfadeParts: string[] = [];
+              let prevLabel = '[a0]';
+              for (let k = 0; k < numAudio - 1; k++) {
+                const outLabel = k < numAudio - 2 ? `[axf${k}]` : '[outa]';
+                crossfadeParts.push(`${prevLabel}[a${k + 1}]acrossfade=d=${safeTd.toFixed(2)}:c1=tri:c2=tri${outLabel}`);
+                prevLabel = outLabel;
+              }
+              audioChain = audioFilters + '; ' + crossfadeParts.join('; ');
+            }
+            filterComplex += '; ' + audioChain;
             mapParts += ' -map "[outa]"';
-            codecParts += ' -c:a aac -b:a 128k -shortest';
+            codecParts += ' -c:a aac -b:a 192k -shortest';
           }
 
           const ffmpegCommand = inputParts.join(' ') + ' -filter_complex "' + filterComplex + '" ' + mapParts + ' ' + codecParts + ' -movflags +faststart {{out_1}}';
