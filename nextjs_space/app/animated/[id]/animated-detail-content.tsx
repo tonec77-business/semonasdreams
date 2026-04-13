@@ -67,9 +67,10 @@ export function AnimatedDetailContent() {
         const data = await res.json();
         setProject(data);
       } else {
-        alert('Regeneration failed. Please try again.');
+        const errData = await res.json().catch(() => ({}));
+        alert(errData?.error || 'Regeneration failed. Please try again.');
       }
-    } catch { alert('Error. Please try again.'); }
+    } catch (e) { alert('Error: ' + (e instanceof Error ? e.message : 'Please try again.')); }
     setRegenerating(false);
   };
 

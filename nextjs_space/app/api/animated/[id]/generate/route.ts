@@ -7,7 +7,7 @@ import { deductCredits } from '@/lib/usage-tracking';
 
 export const dynamic = 'force-dynamic';
 
-const LLM_URL = 'https://routellm.abacus.ai/v1/chat/completions';
+const LLM_URL = 'https://apps.abacus.ai/v1/chat/completions';
 
 async function callLLM(messages: Array<{role:string;content:string}>, model = 'gpt-4.1-mini') {
   const res = await fetch(LLM_URL, {
@@ -202,8 +202,9 @@ ${storyText}` },
 
     return NextResponse.json(updatedProject);
   } catch (error: unknown) {
-    console.error('Generation failed:', error);
+    const errMsg = error instanceof Error ? error.message : String(error);
+    console.error('Generation failed:', errMsg, error);
     await prisma.animatedProject.update({ where: { id: params.id }, data: { status: 'draft' } });
-    return NextResponse.json({ error: 'Generation failed. Please try again.' }, { status: 500 });
+    return NextResponse.json({ error: `Generation failed: ${errMsg}` }, { status: 500 });
   }
 }
