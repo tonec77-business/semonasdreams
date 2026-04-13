@@ -25,20 +25,31 @@ async function generateImage(prompt: string) {
     method: 'POST',
     headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
     body: JSON.stringify({
-      model: 'gpt-4.1-mini',
+      model: 'gpt-5.1',
       messages: [{ role: 'user', content: prompt }],
       modalities: ['image'],
-      image_config: { size: '1024x1024', quality: 'standard' },
+      image_config: { aspect_ratio: '16:9', quality: 'medium' },
     }),
   });
-  if (!res.ok) throw new Error(`Image gen error: ${res.status}`);
+  if (!res.ok) {
+    const errText = await res.text().catch(() => '');
+    console.error(`Image gen error ${res.status}:`, errText);
+    throw new Error(`Image gen error: ${res.status}`);
+  }
   const data = await res.json();
-  // Extract image URL from response
+  // Images come in choices[].message.images as data URLs
+  const images = data.choices?.[0]?.message?.images;
+  if (images && images.length > 0) {
+    const imgObj = images[0];
+    // Can be { type: 'image_url', image_url: { url: '...' } } or just a string
+    if (typeof imgObj === 'string') return imgObj;
+    if (imgObj?.image_url?.url) return imgObj.image_url.url;
+    if (imgObj?.url) return imgObj.url;
+  }
+  // Fallback: check content for URL
   const content = data.choices?.[0]?.message?.content || '';
   const urlMatch = content.match(/https?:\/\/[^\s"'<>]+\.(png|jpg|jpeg|webp)[^\s"'<>]*/i);
   if (urlMatch) return urlMatch[0];
-  // Try image_results
-  if (data.choices?.[0]?.message?.image_results?.[0]?.url) return data.choices[0].message.image_results[0].url;
   return null;
 }
 
