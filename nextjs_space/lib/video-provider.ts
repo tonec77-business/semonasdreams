@@ -16,6 +16,13 @@ export interface VideoGenerationOptions {
   onProgress?: (provider: string, state: string, elapsed: number) => void;
 }
 
+/** Approximate clip duration (seconds) each provider generates */
+export const PROVIDER_CLIP_DURATIONS: Record<string, number> = {
+  Luma: 9,
+  Kling: 10,
+  Higgsfield: 5,
+};
+
 export interface VideoProvider {
   name: string;
   isAvailable(): boolean;
@@ -49,6 +56,7 @@ const lumaProvider: VideoProvider = {
         model: 'ray-flash-2',
         keyframes: { frame0: { type: 'image', url: opts.imageUrl } },
         aspect_ratio: opts.aspectRatio || '16:9',
+        duration: 9,           // max duration for ray-flash-2 (9s)
         loop: false,
       }),
     });
@@ -257,7 +265,7 @@ const klingProvider: VideoProvider = {
         prompt: opts.prompt,
         negative_prompt: 'blurry, distorted faces, glitch, static, watermark',
         mode: 'std',                     // standard mode (cheaper, faster)
-        duration: '5',                   // 5 seconds per clip
+        duration: '10',                  // 10 seconds per clip for smooth continuous video
         aspect_ratio: opts.aspectRatio === '16:9' ? '16:9' : '16:9',
       }),
     });

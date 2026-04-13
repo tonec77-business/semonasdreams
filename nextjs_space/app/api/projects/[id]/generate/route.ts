@@ -8,7 +8,7 @@ import { getVoiceById } from '@/lib/voices';
 import { getAestheticEngine } from '@/lib/aesthetic-engines';
 import { logUsage, deductCredits } from '@/lib/usage-tracking';
 import { checkVideoGenerationLimit, checkMotionVideoLimit, CREDIT_COSTS } from '@/lib/usage-limits';
-import { generateMotionVideoWithFallback, getAvailableProviders } from '@/lib/video-provider';
+import { generateMotionVideoWithFallback, getAvailableProviders, PROVIDER_CLIP_DURATIONS } from '@/lib/video-provider';
 import { withRetry } from '@/lib/retry';
 import { buildXfadeChain } from '@/lib/video-transitions';
 
@@ -431,6 +431,7 @@ Respond ONLY with valid JSON array:
         // ---- AI MOTION VIDEO: Multi-provider fallback (Luma → Kling → Ken Burns) ----
         // Track which scenes got AI motion clips vs fallback to Ken Burns
         const motionClipUrls: (string | null)[] = new Array(n).fill(null);
+        const motionClipProviders: (string | null)[] = new Array(n).fill(null);
 
         if (useLuma) {
           const providers = getAvailableProviders();
@@ -475,6 +476,7 @@ Respond ONLY with valid JSON array:
               });
 
               motionClipUrls[i] = videoUrl;
+              motionClipProviders[i] = provider;
               motionCompleted++;
               console.log(`[Motion] Scene ${i + 1} done via ${provider} (${motionCompleted}/${n})`);
 
@@ -528,16 +530,44 @@ Respond ONLY with valid JSON array:
           const sceneFrames = dur * fps;
 
           if (lumaUrl) {
-            // LUMA AI MOTION: Use the generated video clip directly
+            // AI MOTION: Use the generated video clip with smart time-stretching
             const vidKey = `in_${i + 1}`;
             inputFiles[vidKey] = lumaUrl;
             inputParts.push(`-i {{${vidKey}}}`);
-            // Luma clips are ~5s — freeze the last frame (tpad) to fill audio duration instead of looping
-            // This avoids the jarring visual loop effect
-            const padFrames = Math.max(0, Math.ceil((dur - 5) * fps));
-            filterParts.push(
-              `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},tpad=stop_mode=clone:stop_duration=${Math.max(0, dur - 5)},trim=0:${dur},setpts=PTS-STARTPTS[v${i}]`
-            );
+
+            // Determine native clip duration from the provider that generated it
+            const providerName = motionClipProviders[i] || 'Luma';
+            const nativeClipDur = PROVIDER_CLIP_DURATIONS[providerName] || 9;
+
+            if (dur <= nativeClipDur) {
+              // Scene fits within the clip — just trim to exact duration
+              filterParts.push(
+                `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},trim=0:${dur},setpts=PTS-STARTPTS[v${i}]`
+              );
+            } else {
+              // Scene is longer than the clip — apply cinematic slow-motion to stretch
+              // Calculate slowdown factor: e.g., 10s clip → 15s scene = 0.67x speed (gentle slow-mo)
+              // Cap at 0.5x (half speed) to avoid looking too unnatural
+              const slowFactor = Math.max(0.5, nativeClipDur / dur);
+              const stretchedDur = nativeClipDur / slowFactor; // how long the clip becomes after slow-mo
+
+              if (stretchedDur >= dur) {
+                // Slow-motion alone fills the scene — trim to exact duration
+                filterParts.push(
+                  `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},setpts=${(1 / slowFactor).toFixed(3)}*PTS,trim=0:${dur},setpts=PTS-STARTPTS[v${i}]`
+                );
+              } else {
+                // Slow-motion + gentle Ken Burns on the last frame for remaining time
+                // This creates a smooth visual continuation instead of a jarring freeze
+                const remainingDur = Math.ceil(dur - stretchedDur + 1); // +1s overlap for smooth concat
+                const remainFrames = remainingDur * fps;
+                // Slow the clip, then pad the last frame with a subtle zoom
+                filterParts.push(
+                  `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},setpts=${(1 / slowFactor).toFixed(3)}*PTS,tpad=stop_mode=clone:stop_duration=${remainingDur},trim=0:${dur},setpts=PTS-STARTPTS[v${i}]`
+                );
+              }
+              console.log(`[Motion] Scene ${i + 1}: ${nativeClipDur}s clip → ${dur}s target (${slowFactor.toFixed(2)}x slow-mo, provider=${providerName})`);
+            }
           } else if (videoQuality === 'cinematic') {
             // CINEMATIC KEN BURNS (paid users / studio fallback)
             const imgKey = `in_${i + 1}`;
