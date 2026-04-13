@@ -681,11 +681,23 @@ Respond ONLY with valid JSON array:
 
         if (!videoUrl) throw new Error('Video assembly timed out');
 
+        // Preserve old video URL in history before overwriting
+        const oldUrls: string[] = project.previousVideoUrls
+          ? JSON.parse(project.previousVideoUrls)
+          : [];
+        if (project.videoUrl) {
+          oldUrls.push(project.videoUrl);
+        }
         // Update project
         const thumbUrl = validScenes[0]?.imageUrl || '';
         await prisma.project.update({
           where: { id: params.id },
-          data: { status: 'completed', videoUrl, thumbnailUrl: thumbUrl },
+          data: {
+            status: 'completed',
+            videoUrl,
+            thumbnailUrl: thumbUrl,
+            previousVideoUrls: oldUrls.length > 0 ? JSON.stringify(oldUrls) : null,
+          },
         });
 
         // Fire-and-forget video assembly usage log

@@ -150,9 +150,21 @@ export async function POST(request: Request, { params }: { params: { id: string 
             if (status === 'SUCCESS') {
               const videoUrl = statusResult?.result?.result?.out_1;
               if (videoUrl) {
+                // Preserve old video URL in history before overwriting
+                const oldUrls: string[] = project.previousVideoUrls
+                  ? JSON.parse(project.previousVideoUrls)
+                  : [];
+                if (project.videoUrl) {
+                  oldUrls.push(project.videoUrl);
+                }
                 const updatedProject = await prisma.project.update({
                   where: { id: params.id },
-                  data: { status: 'completed', videoUrl, thumbnailUrl: validScenes?.[0]?.imageUrl ?? null },
+                  data: {
+                    status: 'completed',
+                    videoUrl,
+                    thumbnailUrl: validScenes?.[0]?.imageUrl ?? null,
+                    previousVideoUrls: oldUrls.length > 0 ? JSON.stringify(oldUrls) : null,
+                  },
                 });
                 safeSend(controller, encoder, { status: 'completed', videoUrl, message: 'Video ready!' });
                 // Send notification (fire and forget)

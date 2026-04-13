@@ -151,6 +151,26 @@ export function DashboardContent() {
           ))}
         </div>
 
+        {/* Quick Access Tabs */}
+        <div className="mb-6 sm:mb-8 flex flex-wrap gap-2">
+          {[
+            { href: '/animated', label: 'Animated Stories', icon: Wand2, color: 'from-pink-500 to-purple-500' },
+            { href: '/full-movie', label: 'Full Movies', icon: Film, color: 'from-amber-500 to-orange-500' },
+            { href: '/books', label: 'My Books', icon: BookOpen, color: 'from-gold-400 to-gold-500' },
+            { href: '/what-if', label: 'What If', icon: GitBranch, color: 'from-purple-500 to-indigo-500' },
+            { href: '/challenges', label: 'Challenges', icon: Trophy, color: 'from-yellow-500 to-amber-500' },
+          ].map((tab) => (
+            <Link
+              key={tab.href}
+              href={tab.href}
+              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r bg-white/[0.04] border border-white/10 text-sm font-medium text-platinum-300 hover:border-gold-400/30 hover:text-white hover:bg-white/[0.07] transition-all group"
+            >
+              <tab.icon className="w-4 h-4 text-gold-400 group-hover:scale-110 transition-transform" />
+              <span>{tab.label}</span>
+            </Link>
+          ))}
+        </div>
+
         {/* Feature Buttons */}
         <div className="mb-8 sm:mb-10">
           <h2 className="text-lg sm:text-xl font-semibold mb-4 text-white">Explore Features</h2>

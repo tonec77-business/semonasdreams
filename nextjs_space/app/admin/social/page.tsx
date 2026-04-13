@@ -12,7 +12,7 @@ import {
   CheckCircle2, Circle, ArrowLeft, Zap, Target, BarChart3,
   TrendingUp, Heart, Users, AlertCircle, LayoutGrid, Download,
 } from 'lucide-react';
-import NextImage from 'next/image';
+// NextImage removed — using plain <img> for external URLs to avoid loading issues
 
 // ── Types ─────────────────────────────────────────────
 interface SocialPost {
@@ -630,7 +630,8 @@ export default function AdminSocialPage() {
                             ) : (
                               <a key={i} href={trimmed} target="_blank" rel="noopener noreferrer" className="flex-shrink-0">
                                 <div className="relative w-16 h-16 rounded-lg overflow-hidden border border-white/10 bg-white/5 hover:border-gold-500/40 transition-all">
-                                  <NextImage src={trimmed} alt={`Media ${i + 1}`} fill className="object-cover" unoptimized />
+                                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                                  <img src={trimmed} alt={`Media ${i + 1}`} className="w-full h-full object-cover" loading="lazy" />
                                 </div>
                               </a>
                             );
@@ -849,12 +850,8 @@ export default function AdminSocialPage() {
                   return (
                     <div key={slide.slideNumber} className="relative group">
                       <div className="relative aspect-square rounded-lg overflow-hidden border border-white/10 bg-white/5">
-                        {isDataUri ? (
-                          // eslint-disable-next-line @next/next/no-img-element
-                          <img src={slide.imageUrl} alt={slide.description} className="w-full h-full object-cover" />
-                        ) : (
-                          <NextImage src={slide.imageUrl} alt={slide.description} fill className="object-cover" unoptimized />
-                        )}
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img src={slide.imageUrl} alt={slide.description} className="w-full h-full object-cover" />
                       </div>
                       <p className="text-xs text-white/40 mt-2 text-center">{slide.description}</p>
                       {!isDataUri && (

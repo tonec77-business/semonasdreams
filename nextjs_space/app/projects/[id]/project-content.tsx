@@ -49,6 +49,7 @@ interface ProjectData {
   videoQuality?: string;
   videoUrl?: string;
   thumbnailUrl?: string;
+  previousVideoUrls?: string | null;
   errorMessage?: string;
   retryCount?: number;
   isTimeCapsule?: boolean;
@@ -1182,6 +1183,45 @@ export function ProjectContent() {
                         <RefreshCw className="w-5 h-5" /> Regenerate
                       </button>
                     </div>
+
+                    {/* Previous Video Versions */}
+                    {project.previousVideoUrls && (() => {
+                      try {
+                        const oldUrls: string[] = JSON.parse(project.previousVideoUrls);
+                        if (oldUrls.length === 0) return null;
+                        return (
+                          <div className="mt-6 pt-6 border-t border-white/5">
+                            <h3 className="text-sm font-medium text-platinum-400 mb-3 flex items-center gap-2">
+                              <Clock className="w-4 h-4" /> Previous Versions ({oldUrls.length})
+                            </h3>
+                            <div className="space-y-2">
+                              {oldUrls.map((url, i) => (
+                                <div key={i} className="flex items-center justify-between bg-white/[0.03] border border-white/5 rounded-lg px-4 py-3">
+                                  <span className="text-sm text-platinum-500">Version {i + 1}</span>
+                                  <div className="flex items-center gap-2">
+                                    <button
+                                      onClick={() => { setModalVideoSrc(url); setShowVideoModal(true); }}
+                                      className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-white/5 text-platinum-400 text-xs hover:bg-white/10 transition-all"
+                                    >
+                                      <Play className="w-3.5 h-3.5" /> Watch
+                                    </button>
+                                    {canDownload && (
+                                      <a
+                                        href={url}
+                                        download
+                                        className="flex items-center gap-1.5 px-3 py-1.5 rounded-lg bg-gold-500/10 text-gold-400 text-xs hover:bg-gold-500/20 transition-all"
+                                      >
+                                        <Download className="w-3.5 h-3.5" /> Download
+                                      </a>
+                                    )}
+                                  </div>
+                                </div>
+                              ))}
+                            </div>
+                          </div>
+                        );
+                      } catch { return null; }
+                    })()}
                   </div>
                 ) : (
                   // Ready to Generate View

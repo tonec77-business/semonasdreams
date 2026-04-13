@@ -186,6 +186,7 @@ model Project {
   videoUrl             String?
   videoPath            String?
   thumbnailUrl         String?
+  previousVideoUrls    String?
   errorMessage         String?
   createdAt            DateTime              @default(now())
   updatedAt            DateTime              @updatedAt
