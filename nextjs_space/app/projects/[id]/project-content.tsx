@@ -560,7 +560,7 @@ export function ProjectContent() {
   };
 
   const handleWatchScene = (index: number) => {
-    setPlayingSceneIndex(index);
+    setPlayingSceneIndex(prev => prev === index ? null : index);
   };
 
   // Scene editing handlers
@@ -1488,25 +1488,61 @@ export function ProjectContent() {
                           
                           {/* Scene Player */}
                           <AnimatePresence>
-                            {playingSceneIndex === i && scene?.audioUrl && (
+                            {playingSceneIndex === i && scene?.imageUrl && (
                               <motion.div
                                 initial={{ opacity: 0, height: 0 }}
                                 animate={{ opacity: 1, height: 'auto' }}
                                 exit={{ opacity: 0, height: 0 }}
                                 className="mt-3"
                               >
-                                <audio
-                                  controls
-                                  autoPlay
-                                  className="w-full h-10"
-                                  src={scene.audioUrl}
-                                  onEnded={() => setPlayingSceneIndex(null)}
-                                />
+                                <div className="relative rounded-xl overflow-hidden bg-black border border-white/10">
+                                  {/* Ken Burns animated preview */}
+                                  <div className="aspect-video overflow-hidden relative">
+                                    <img
+                                      src={scene.imageUrl}
+                                      alt={scene?.title ?? `Scene ${i + 1}`}
+                                      className="w-full h-full object-cover"
+                                      style={{
+                                        animation: `kenBurns${i % 4} ${scene.duration ?? 8}s ease-in-out infinite`,
+                                      }}
+                                    />
+                                    {/* Cinematic letterbox bars */}
+                                    <div className="absolute inset-x-0 top-0 h-[8%] bg-gradient-to-b from-black to-transparent pointer-events-none" />
+                                    <div className="absolute inset-x-0 bottom-0 h-[8%] bg-gradient-to-t from-black to-transparent pointer-events-none" />
+                                    {/* Narration text overlay */}
+                                    <div className="absolute bottom-3 left-3 right-3 text-center">
+                                      <p className="text-[11px] text-white/80 bg-black/60 backdrop-blur-sm rounded-lg px-3 py-1.5 line-clamp-2 italic">
+                                        {scene.narrationText}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  {/* Audio + controls */}
+                                  <div className="flex items-center gap-2 p-2 bg-[#0a0a0a]">
+                                    <button
+                                      onClick={() => setPlayingSceneIndex(null)}
+                                      className="flex-shrink-0 w-7 h-7 rounded-full bg-white/10 hover:bg-white/20 flex items-center justify-center transition-colors"
+                                      title="Stop"
+                                    >
+                                      <span className="w-2.5 h-2.5 bg-white rounded-sm" />
+                                    </button>
+                                    {scene.audioUrl ? (
+                                      <audio
+                                        controls
+                                        autoPlay
+                                        className="w-full h-8 [&::-webkit-media-controls-panel]:bg-transparent"
+                                        src={scene.audioUrl}
+                                        onEnded={() => setPlayingSceneIndex(null)}
+                                      />
+                                    ) : (
+                                      <span className="text-[10px] text-platinum-500 italic">No audio generated yet</span>
+                                    )}
+                                  </div>
+                                </div>
                               </motion.div>
                             )}
                           </AnimatePresence>
 
-                          {scene?.audioUrl && playingSceneIndex !== i && !editingSceneId && (
+                          {playingSceneIndex !== i && !editingSceneId && (scene?.audioUrl || scene?.imageUrl) && (
                             <button
                               onClick={() => handleWatchScene(i)}
                               className="mt-3 w-full flex items-center justify-center gap-2 py-2 rounded-lg bg-white/5 hover:bg-white/10 text-sm text-platinum-400 transition-all"
