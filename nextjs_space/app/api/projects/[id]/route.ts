@@ -36,7 +36,7 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       return NextResponse.json({ error: 'Cannot modify a project that is generating or completed' }, { status: 400 });
     }
     const body = await request.json();
-    const allowedFields: Record<string, boolean> = { voiceStyle: true, sceneCount: true, pacing: true, aestheticEngine: true, videoQuality: true };
+    const allowedFields: Record<string, boolean> = { voiceStyle: true, voiceMode: true, sceneCount: true, pacing: true, aestheticEngine: true, videoQuality: true };
     const updateData: Record<string, unknown> = {};
     for (const key of Object.keys(body)) {
       if (allowedFields[key]) updateData[key] = body[key];

@@ -11,6 +11,7 @@ import { checkVideoGenerationLimit, checkMotionVideoLimit, CREDIT_COSTS } from '
 import { generateMotionVideoWithFallback, getAvailableProviders, PROVIDER_CLIP_DURATIONS } from '@/lib/video-provider';
 import { withRetry } from '@/lib/retry';
 import { buildXfadeChain, buildCinematicPostFilter } from '@/lib/video-transitions';
+import { assignCharacterVoices, parseDialogueScript, type VoiceCast } from '@/lib/character-voices';
 
 export const dynamic = 'force-dynamic';
 const MAX_AUTO_RETRIES = 1; // Auto-retry the entire pipeline once on failure
@@ -197,11 +198,37 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 - Each narration should pick up where the previous left off, like chapters in an audiobook flowing together.`
           : '';
 
+        // Character voices mode: build structured dialogue prompt
+        const useCharacterVoices = project.voiceMode === 'character_voices';
+        const bookCharacters = project.book?.characters || [];
+        let voiceCast: VoiceCast | null = null;
+
+        if (useCharacterVoices && bookCharacters.length > 0) {
+          voiceCast = assignCharacterVoices(bookCharacters, project.voiceStyle);
+          console.log(`[VoiceCast] Narrator: ${voiceCast.narratorVoice}, Characters: ${Object.entries(voiceCast.characterVoices).map(([k, v]) => `${k}→${v.voiceId}`).join(', ')}`);
+        }
+
+        const characterNamesList = bookCharacters.map(c => c.name).join(', ');
+        const dialogueInstructions = useCharacterVoices && bookCharacters.length > 0
+          ? `\n\nIMPORTANT — CHARACTER DIALOGUE FORMAT:
+Write the narration as a SCREENPLAY with a mix of narrator description and character dialogue.
+Format each line with the speaker name in ALL CAPS followed by a colon:
+  NARRATOR: Description of action or scene setting.
+  ${bookCharacters[0]?.name?.toUpperCase() || 'CHARACTER'}: "Their spoken dialogue here."
+
+Available characters: ${characterNamesList}
+- Use NARRATOR for scene descriptions, transitions, and internal thoughts.
+- Give major characters at least 1-2 spoken lines per scene where they appear.
+- Character dialogue should feel natural and reveal personality.
+- Alternate between narrator and characters for a cinematic flow.
+- Keep character names EXACTLY as listed (ALL CAPS in the speaker label).`
+          : '';
+
         const analyzePrompt = `Analyze this book chapter and create exactly ${targetScenes} sequential scenes for a continuous cinematic video adaptation.
 For each scene, provide:
 1. A short title (3-5 words)
 2. A detailed visual description for image generation (50-80 words, cinematic, specific visual elements, camera angle, lighting, mood)
-3. Narration text to be spoken (${pacingInstruction} ${styleInstruction})
+3. Narration text to be spoken (${pacingInstruction} ${styleInstruction})${dialogueInstructions}
 ${continuityInstructions}
 
 Chapter Text:
@@ -347,51 +374,227 @@ Respond ONLY with valid JSON array:
             progress: 50 
           });
         }
+
+        if (useCharacterVoices && voiceCast) {
+          await sendEvent(controller, {
+            step: 'audio',
+            message: `🎭 Character Voices mode — ${Object.keys(voiceCast.characterVoices).length} characters cast`,
+            progress: 50,
+          });
+        }
         
         const updatedScenes = await prisma.scene.findMany({ where: { projectId: params.id }, orderBy: { orderIndex: 'asc' } });
         let audioCompleted = 0;
         // Track audio duration per scene index so video assembly can match
         const audioDurations = new Map<number, number>();
 
+        /**
+         * Helper: upload a buffer to S3 and return the public URL.
+         */
+        async function uploadAudioBuffer(buffer: Buffer, filename: string): Promise<string> {
+          const { uploadUrl, cloud_storage_path } = await generatePresignedUploadUrl(filename, 'audio/mpeg', true);
+          const uploadHeaders: Record<string, string> = { 'Content-Type': 'audio/mpeg' };
+          const presignedUrl = new URL(uploadUrl);
+          const signedHeaders = presignedUrl.searchParams.get('X-Amz-SignedHeaders') || '';
+          if (signedHeaders.includes('content-disposition')) {
+            uploadHeaders['Content-Disposition'] = 'attachment';
+          }
+          await fetch(uploadUrl, { method: 'PUT', headers: uploadHeaders, body: buffer });
+          return await getFileUrl(cloud_storage_path, true);
+        }
+
+        /**
+         * Generate multi-voice audio for a scene (character voices mode).
+         * 1. Parse narration into dialogue lines (SPEAKER: text)
+         * 2. Generate TTS for each line with the character's assigned voice
+         * 3. Merge all clips sequentially via FFmpeg concat
+         */
+        async function generateMultiVoiceAudio(
+          sceneNarration: string,
+          sceneIndex: number,
+          cast: VoiceCast
+        ): Promise<{ audioUrl: string; durationSec: number } | null> {
+          const dialogueLines = parseDialogueScript(sceneNarration);
+          if (dialogueLines.length === 0) return null;
+
+          console.log(`[MultiVoice] Scene ${sceneIndex + 1}: ${dialogueLines.length} dialogue lines`);
+
+          // Generate TTS for each line
+          const lineBuffers: Buffer[] = [];
+          for (const line of dialogueLines) {
+            let voice = cast.narratorVoice; // default to narrator
+            if (line.speaker !== 'NARRATOR') {
+              const charVoice = cast.characterVoices[line.speaker];
+              if (charVoice) {
+                voice = charVoice.voiceId;
+              } else {
+                // Unknown character — try to find a close match
+                const upperKeys = Object.keys(cast.characterVoices);
+                const match = upperKeys.find(k => k.includes(line.speaker) || line.speaker.includes(k));
+                if (match) voice = cast.characterVoices[match].voiceId;
+              }
+            }
+
+            try {
+              const buf = await edgeTtsToBuffer(
+                line.text,
+                voice,
+                EDGE_TTS_OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3
+              );
+              if (buf.length > 0) lineBuffers.push(buf);
+            } catch (err) {
+              console.error(`[MultiVoice] TTS failed for "${line.speaker}": ${err}`);
+            }
+          }
+
+          if (lineBuffers.length === 0) return null;
+
+          // If only 1 line, no need to merge
+          if (lineBuffers.length === 1) {
+            const audioUrl = await uploadAudioBuffer(lineBuffers[0], `audio_${params.id}_${sceneIndex}_multi.mp3`);
+            const durationSec = lineBuffers[0].length / (48000 / 8);
+            return { audioUrl, durationSec };
+          }
+
+          // Upload each line clip, then merge via FFmpeg concat
+          const lineUrls: string[] = [];
+          for (let li = 0; li < lineBuffers.length; li++) {
+            const url = await uploadAudioBuffer(lineBuffers[li], `audio_${params.id}_${sceneIndex}_line${li}.mp3`);
+            lineUrls.push(url);
+          }
+
+          // Build FFmpeg concat command
+          const inputFiles: Record<string, string> = {};
+          const inputParts: string[] = [];
+          for (let li = 0; li < lineUrls.length; li++) {
+            const key = `in_${li}`;
+            inputFiles[key] = lineUrls[li];
+            inputParts.push(`-i {{${key}}}`);
+          }
+          // Add a tiny silence between lines for natural pacing (0.15s)
+          const silenceFilter = `-f lavfi -t 0.15 -i anullsrc=channel_layout=mono:sample_rate=24000`;
+          inputParts.push(silenceFilter);
+          const silenceIdx = lineUrls.length;
+
+          // Build concat filter: line0 + silence + line1 + silence + ... + lineN
+          const concatParts: string[] = [];
+          for (let li = 0; li < lineUrls.length; li++) {
+            concatParts.push(`[${li}:a]`);
+            if (li < lineUrls.length - 1) concatParts.push(`[${silenceIdx}:a]`);
+          }
+          const totalStreams = lineUrls.length + (lineUrls.length - 1); // lines + silences between
+          const filterComplex = `${concatParts.join('')}concat=n=${totalStreams}:v=0:a=1[outa]`;
+
+          const ffmpegCommand = `${inputParts.join(' ')} -filter_complex "${filterComplex}" -map "[outa]" -c:a libmp3lame -b:a 48k -ar 24000 -ac 1 {{out_1}}`;
+
+          try {
+            const ffmpegRes = await fetch(FFMPEG_CREATE_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({
+                deployment_token: process.env.ABACUSAI_API_KEY,
+                input_files: inputFiles,
+                output_files: { out_1: 'merged_audio.mp3' },
+                ffmpeg_command: ffmpegCommand,
+                max_command_run_seconds: 120,
+              }),
+            });
+            if (!ffmpegRes.ok) {
+              console.error(`[MultiVoice] FFmpeg merge failed: ${await ffmpegRes.text().catch(() => 'unknown')}`);
+              // Fallback: just use the first line buffer
+              const audioUrl = await uploadAudioBuffer(lineBuffers[0], `audio_${params.id}_${sceneIndex}_fallback.mp3`);
+              const durationSec = lineBuffers.reduce((sum, b) => sum + b.length, 0) / (48000 / 8);
+              return { audioUrl, durationSec };
+            }
+            const ffmpegData = await ffmpegRes.json();
+            const requestId = ffmpegData?.request_id;
+            if (!requestId) throw new Error('No request_id from FFmpeg');
+
+            // Poll for completion
+            for (let attempt = 0; attempt < 60; attempt++) {
+              await new Promise(r => setTimeout(r, 2000));
+              const statusRes = await fetch(FFMPEG_STATUS_URL, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ request_id: requestId, deployment_token: process.env.ABACUSAI_API_KEY }),
+              });
+              const statusData = await statusRes.json();
+              const status = statusData?.status ?? 'FAILED';
+
+              if (status === 'SUCCESS') {
+                const mergedUrl = statusData?.result?.result?.out_1 ?? '';
+                if (mergedUrl) {
+                  // Estimate duration from total buffer sizes + silence gaps
+                  const totalBufSize = lineBuffers.reduce((sum, b) => sum + b.length, 0);
+                  const durationSec = totalBufSize / (48000 / 8) + (lineUrls.length - 1) * 0.15;
+                  return { audioUrl: mergedUrl, durationSec };
+                }
+                break;
+              } else if (status === 'FAILED') {
+                console.error(`[MultiVoice] FFmpeg merge execution failed:`, statusData?.result?.error);
+                break;
+              }
+            }
+          } catch (err) {
+            console.error(`[MultiVoice] FFmpeg merge error:`, err);
+          }
+
+          // Fallback if merge failed
+          const audioUrl = await uploadAudioBuffer(lineBuffers[0], `audio_${params.id}_${sceneIndex}_fallback.mp3`);
+          const durationSec = lineBuffers.reduce((sum, b) => sum + b.length, 0) / (48000 / 8);
+          return { audioUrl, durationSec };
+        }
+
         const audioTasks = updatedScenes.map((scene, i) => async () => {
           if (!scene.narrationText) { audioCompleted++; return; }
           try {
-            const buffer = await edgeTtsToBuffer(
-              scene.narrationText,
-              selectedVoice,
-              EDGE_TTS_OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3
-            );
+            let audioUrl: string | null = null;
+            let audioDurationSec = 0;
 
-            if (buffer.length > 0) {
-              const { uploadUrl, cloud_storage_path } = await generatePresignedUploadUrl(
-                `audio_${params.id}_${i}.mp3`, 'audio/mpeg', true
-              );
-              const uploadHeaders: Record<string, string> = { 'Content-Type': 'audio/mpeg' };
-              const presignedUrl = new URL(uploadUrl);
-              const signedHeaders = presignedUrl.searchParams.get('X-Amz-SignedHeaders') || '';
-              if (signedHeaders.includes('content-disposition')) {
-                uploadHeaders['Content-Disposition'] = 'attachment';
+            if (useCharacterVoices && voiceCast) {
+              // Multi-voice character dialogue
+              const result = await generateMultiVoiceAudio(scene.narrationText, i, voiceCast);
+              if (result) {
+                audioUrl = result.audioUrl;
+                audioDurationSec = result.durationSec;
               }
-              await fetch(uploadUrl, { method: 'PUT', headers: uploadHeaders, body: buffer });
-              const audioUrl = await getFileUrl(cloud_storage_path, true);
+            }
+
+            if (!audioUrl) {
+              // Standard single-voice narration (fallback or normal mode)
+              const buffer = await edgeTtsToBuffer(
+                scene.narrationText,
+                selectedVoice,
+                EDGE_TTS_OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3
+              );
+              if (buffer.length > 0) {
+                audioUrl = await uploadAudioBuffer(buffer, `audio_${params.id}_${i}.mp3`);
+                audioDurationSec = buffer.length / (48000 / 8);
+              }
+            }
+
+            if (audioUrl) {
               await prisma.scene.update({ where: { id: scene.id }, data: { audioUrl } });
-              // Calculate and store audio duration for this scene
-              const audioDurationSec = buffer.length / (48000 / 8);
               audioDurations.set(i, audioDurationSec);
-              // Fire-and-forget usage log
-              logUsage({ userId, projectId: params.id, operationType: 'tts', model: 'msedge-tts', audioDuration: audioDurationSec, metadata: { sceneIndex: i, voice: selectedVoice } }).catch(() => {});
+              logUsage({
+                userId, projectId: params.id, operationType: 'tts',
+                model: useCharacterVoices ? 'msedge-tts-multivoice' : 'msedge-tts',
+                audioDuration: audioDurationSec,
+                metadata: { sceneIndex: i, voice: selectedVoice, multiVoice: useCharacterVoices },
+              }).catch(() => {});
             }
           } catch (ttsErr) {
             console.error(`TTS generation failed for scene ${i}:`, ttsErr);
             sendEvent(controller, { step: 'audio', message: `Warning: Audio for scene ${i + 1} could not be generated, will use silence`, progress: 50 + Math.round((audioCompleted / updatedScenes.length) * 25) });
           }
           audioCompleted++;
-          sendEvent(controller, { step: 'audio', message: `Generated narration ${audioCompleted}/${updatedScenes.length}...`, progress: 50 + Math.round((audioCompleted / updatedScenes.length) * 25) });
+          sendEvent(controller, { step: 'audio', message: `${useCharacterVoices ? '🎭' : '🎙️'} Generated ${useCharacterVoices ? 'character voices' : 'narration'} ${audioCompleted}/${updatedScenes.length}...`, progress: 50 + Math.round((audioCompleted / updatedScenes.length) * 25) });
         });
 
-        const audioConcurrency = updatedScenes.length >= 12 ? 5 : 3;
+        // Lower concurrency for multi-voice (more FFmpeg calls per scene)
+        const audioConcurrency = useCharacterVoices ? 2 : (updatedScenes.length >= 12 ? 5 : 3);
         await parallelLimit(audioTasks, audioConcurrency);
-        await sendEvent(controller, { step: 'audio', message: 'All narration generated', progress: 75 });
+        await sendEvent(controller, { step: 'audio', message: useCharacterVoices ? '🎭 All character voices generated' : 'All narration generated', progress: 75 });
 
         // ========== STEP 4: ASSEMBLE VIDEO ==========
         await sendEvent(controller, { step: 'video', message: useLuma ? 'Generating AI motion video clips...' : 'Assembling final video...', progress: 76 });

@@ -181,6 +181,7 @@ model Project {
   chapterTitle         String                @default("Chapter 1")
   chapterText          String?
   voiceStyle           String                @default("dramatic")
+  voiceMode            String                @default("narration")  // "narration" = single narrator, "character_voices" = hybrid narrator + character dialogue (Studio only)
   userId               String
   bookId               String
   videoUrl             String?
