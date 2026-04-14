@@ -87,7 +87,7 @@ export function CreateBookContent() {
         if (res.ok) {
           const data = await res.json();
           setUserPlan(data.plan || 'dreamer');
-          setHasAccess(ALLOWED_PLANS.includes((data.plan || '').toLowerCase()));
+          setHasAccess(data.hasFullAccess || ALLOWED_PLANS.includes((data.plan || '').toLowerCase()));
         }
       } catch (err) {
         console.error(err);
