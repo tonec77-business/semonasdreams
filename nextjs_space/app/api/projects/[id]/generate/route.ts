@@ -186,11 +186,23 @@ export async function POST(req: Request, { params }: { params: { id: string } })
         const pacingInstruction = pacingGuide[project.pacing] || pacingGuide.balanced;
         const targetScenes = project.sceneCount || 6;
 
-        const analyzePrompt = `Analyze this book chapter and identify exactly ${targetScenes} key visual scenes for a video adaptation.
+        const continuityInstructions = targetScenes >= 10
+          ? `\n\nCRITICAL — CINEMATIC CONTINUITY RULES:
+- This is a CONTINUOUS FILM, not separate vignettes. Each scene must flow seamlessly into the next like a real movie.
+- Scenes should follow a clear narrative arc: establishing → rising tension → climax → resolution.
+- Visual continuity: maintain consistent character appearances, clothing, time of day, and lighting across consecutive scenes.
+- Transition naturally: end each scene's visual description with elements that lead into the next (e.g., a character turning toward a door → next scene shows what's beyond it).
+- Vary shot types like a real film: wide establishing shots → medium shots → close-ups → over-shoulder → aerial.
+- Narration should flow as one continuous story — no "In this scene..." or "We see..." meta-language.
+- Each narration should pick up where the previous left off, like chapters in an audiobook flowing together.`
+          : '';
+
+        const analyzePrompt = `Analyze this book chapter and create exactly ${targetScenes} sequential scenes for a continuous cinematic video adaptation.
 For each scene, provide:
 1. A short title (3-5 words)
-2. A detailed visual description for image generation (50-80 words, cinematic, specific visual elements)
+2. A detailed visual description for image generation (50-80 words, cinematic, specific visual elements, camera angle, lighting, mood)
 3. Narration text to be spoken (${pacingInstruction} ${styleInstruction})
+${continuityInstructions}
 
 Chapter Text:
 ${project.chapterText}
@@ -203,7 +215,7 @@ Respond ONLY with valid JSON array:
           const analyzeRes = await fetch(LLM_API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
-            body: JSON.stringify({ model: 'gpt-4.1-mini', messages: [{ role: 'user', content: analyzePrompt }], max_tokens: 4000 }),
+            body: JSON.stringify({ model: 'gpt-4.1-mini', messages: [{ role: 'user', content: analyzePrompt }], max_tokens: targetScenes >= 15 ? 8000 : targetScenes >= 10 ? 6000 : 4000 }),
           });
           if (!analyzeRes.ok) throw new Error('Failed to analyze scenes');
           const analyzeData = await analyzeRes.json();
@@ -311,7 +323,8 @@ Respond ONLY with valid JSON array:
           sendEvent(controller, { step: 'images', message: `Generated image ${imagesCompleted}/${totalScenes}...`, progress: 15 + Math.round((imagesCompleted / totalScenes) * 35) });
         });
 
-        await parallelLimit(imageTasks, 3);
+        const imageConcurrency = totalScenes >= 12 ? 5 : 3;
+        await parallelLimit(imageTasks, imageConcurrency);
         await sendEvent(controller, { step: 'images', message: 'All images generated', progress: 50 });
 
         // ========== STEP 3: GENERATE AUDIO (Edge TTS with Custom Voice) ==========
@@ -376,7 +389,8 @@ Respond ONLY with valid JSON array:
           sendEvent(controller, { step: 'audio', message: `Generated narration ${audioCompleted}/${updatedScenes.length}...`, progress: 50 + Math.round((audioCompleted / updatedScenes.length) * 25) });
         });
 
-        await parallelLimit(audioTasks, 3);
+        const audioConcurrency = updatedScenes.length >= 12 ? 5 : 3;
+        await parallelLimit(audioTasks, audioConcurrency);
         await sendEvent(controller, { step: 'audio', message: 'All narration generated', progress: 75 });
 
         // ========== STEP 4: ASSEMBLE VIDEO ==========
@@ -448,7 +462,8 @@ Respond ONLY with valid JSON array:
 
           await sendEvent(controller, { step: 'video', message: `Generating AI motion clips for ${n} scenes (${providerNames})...`, progress: 77 });
 
-          // Build cinematic motion prompts from scene descriptions
+          // Build cinematic motion prompts — diverse camera movements for continuous film feel
+          // More prompts = less repetition across many scenes
           const motionPrompts = [
             'Slow cinematic camera push forward with subtle parallax depth',
             'Gentle camera drift to the right with atmospheric particle movement',
@@ -456,6 +471,16 @@ Respond ONLY with valid JSON array:
             'Smooth camera pan across the scene with cinematic depth of field',
             'Ethereal slow motion with gentle wind and ambient movement',
             'Slow dolly shot with soft focus transition and volumetric lighting',
+            'Cinematic crane shot rising upward revealing the full scene',
+            'Tracking shot following the subject with smooth steady movement',
+            'Slow push-in close-up with shallow depth of field and bokeh',
+            'Sweeping wide angle establishing shot with atmospheric haze',
+            'Intimate handheld-style drift with natural subtle movement',
+            'Smooth orbit around the subject with dramatic rim lighting',
+            'Slow tilt up revealing the environment with golden hour lighting',
+            'Dolly zoom creating dramatic perspective shift and tension',
+            'Floating aerial perspective gently descending into the scene',
+            'Slow lateral tracking with foreground elements creating depth layers',
           ];
 
           let motionCompleted = 0;
@@ -514,8 +539,9 @@ Respond ONLY with valid JSON array:
             }
           });
 
-          // Run motion generations with concurrency of 2
-          await parallelLimit(motionTasks, 2);
+          // Run motion generations — higher concurrency for more scenes to keep total time reasonable
+          const motionConcurrency = n >= 12 ? 3 : 2;
+          await parallelLimit(motionTasks, motionConcurrency);
 
           const motionSuccessCount = motionClipUrls.filter(Boolean).length;
           console.log(`[Motion] ${motionSuccessCount}/${n} clips generated successfully`);
@@ -673,7 +699,7 @@ Respond ONLY with valid JSON array:
               input_files: inputFiles,
               output_files: { out_1: 'video.mp4' },
               ffmpeg_command: ffmpegCommand,
-              max_command_run_seconds: 600,
+              max_command_run_seconds: n >= 15 ? 1200 : n >= 10 ? 900 : 600,
             }),
           });
           if (!ffmpegRes.ok) throw new Error('Failed to create FFmpeg request');

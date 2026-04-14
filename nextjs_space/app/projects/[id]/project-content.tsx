@@ -76,11 +76,14 @@ const PACING_OPTIONS = [
 ];
 
 const SCENE_COUNT_OPTIONS = [
-  { value: 3, label: '3 Scenes', desc: 'Brief highlight reel' },
-  { value: 4, label: '4 Scenes', desc: 'Compact story' },
-  { value: 6, label: '6 Scenes', desc: 'Recommended' },
-  { value: 8, label: '8 Scenes', desc: 'Detailed adaptation' },
-  { value: 10, label: '10 Scenes', desc: 'Full cinematic' },
+  { value: 3, label: '3 Scenes', desc: 'Brief highlight reel', tier: 'all' },
+  { value: 4, label: '4 Scenes', desc: 'Compact story', tier: 'all' },
+  { value: 6, label: '6 Scenes', desc: 'Recommended', tier: 'all' },
+  { value: 8, label: '8 Scenes', desc: 'Detailed adaptation', tier: 'all' },
+  { value: 10, label: '10 Scenes', desc: 'Full cinematic', tier: 'all' },
+  { value: 12, label: '12 Scenes', desc: 'Extended film', tier: 'paid' },
+  { value: 15, label: '15 Scenes', desc: 'Feature-length feel', tier: 'paid' },
+  { value: 20, label: '20 Scenes', desc: 'Full movie experience', tier: 'studio' },
 ];
 
 export function ProjectContent() {
@@ -1004,20 +1007,33 @@ export function ProjectContent() {
                                 <Layers className="w-4 h-4 text-gold-400" /> Number of Scenes
                               </label>
                               <div className="flex flex-wrap gap-2">
-                                {SCENE_COUNT_OPTIONS.map(opt => (
-                                  <button
-                                    key={opt.value}
-                                    onClick={() => setCustomSceneCount(opt.value)}
-                                    className={`px-4 py-2.5 rounded-xl border transition-all ${
-                                      customSceneCount === opt.value
-                                        ? 'border-gold-400/50 bg-gold-400/10 text-gold-400'
-                                        : 'border-white/10 bg-white/[0.02] text-platinum-400 hover:border-white/20'
-                                    }`}
-                                  >
-                                    <span className="text-sm font-medium">{opt.label}</span>
-                                    <span className="text-xs block text-platinum-500 mt-0.5">{opt.desc}</span>
-                                  </button>
-                                ))}
+                                {SCENE_COUNT_OPTIONS.map(opt => {
+                                  const isPaidTier = opt.tier === 'paid' || opt.tier === 'studio';
+                                  const isStudioTier = opt.tier === 'studio';
+                                  const planLower = userPlan.toLowerCase();
+                                  const isStudioUser = hasFullAccess || planLower === 'studio';
+                                  const isPaidUser = isStudioUser || planLower === 'visionary' || planLower === 'storyteller';
+                                  const locked = (isPaidTier && !isPaidUser) || (isStudioTier && !isStudioUser);
+                                  return (
+                                    <button
+                                      key={opt.value}
+                                      onClick={() => !locked && setCustomSceneCount(opt.value)}
+                                      className={`px-4 py-2.5 rounded-xl border transition-all relative ${
+                                        locked
+                                          ? 'border-white/5 bg-white/[0.01] text-platinum-600 cursor-not-allowed opacity-50'
+                                          : customSceneCount === opt.value
+                                            ? 'border-gold-400/50 bg-gold-400/10 text-gold-400'
+                                            : 'border-white/10 bg-white/[0.02] text-platinum-400 hover:border-white/20'
+                                      }`}
+                                      title={locked ? `Requires ${isStudioTier ? 'Studio' : 'paid'} plan` : opt.desc}
+                                    >
+                                      <span className="text-sm font-medium">{opt.label}</span>
+                                      <span className="text-xs block text-platinum-500 mt-0.5">
+                                        {locked ? (isStudioTier ? '🔒 Studio' : '🔒 Upgrade') : opt.desc}
+                                      </span>
+                                    </button>
+                                  );
+                                })}
                               </div>
                             </div>
 
