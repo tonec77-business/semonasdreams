@@ -115,6 +115,7 @@ export function BookDetailContent() {
   // Dream Cast Poster
   const [posterUrl, setPosterUrl] = useState<string | null>(null);
   const [posterLoading, setPosterLoading] = useState(false);
+  const [posterError, setPosterError] = useState<string | null>(null);
   const [posterStyle, setPosterStyle] = useState('cinematic');
   // Active tab for insights
   const [activeInsight, setActiveInsight] = useState<'score' | 'dna' | 'poster'>('score');
@@ -286,17 +287,24 @@ export function BookDetailContent() {
 
   const generatePoster = async () => {
     setPosterLoading(true);
+    setPosterError(null);
     try {
       const res = await fetch(`/api/books/${bookId}/dream-poster`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ style: posterStyle }),
       });
-      if (res.ok) {
-        const data = await res.json();
+      const data = await res.json().catch(() => ({}));
+      if (res.ok && data.posterUrl) {
         setPosterUrl(data.posterUrl);
+      } else {
+        const msg = data?.error || 'Failed to generate poster. Please try again.';
+        setPosterError(msg);
       }
-    } catch (err) { console.error(err); }
+    } catch (err) {
+      console.error(err);
+      setPosterError('Something went wrong. Please try again.');
+    }
     setPosterLoading(false);
   };
 
@@ -744,6 +752,11 @@ export function BookDetailContent() {
                             className="px-6 py-2.5 rounded-xl bg-gold-400/10 border border-gold-400/20 text-gold-400 hover:bg-gold-400/20 transition-all disabled:opacity-50 text-sm font-medium">
                             {posterLoading ? <><Loader2 className="w-4 h-4 animate-spin inline mr-2" />Generating Poster...</> : <><ImageIcon className="w-4 h-4 inline mr-2" />Generate Poster</>}
                           </button>
+                          {posterError && (
+                            <div className="mt-3 px-4 py-2.5 rounded-lg bg-red-500/10 border border-red-500/20 text-red-400 text-sm text-center">
+                              {posterError}
+                            </div>
+                          )}
                         </div>
                       ) : (
                         <div className="text-center">
