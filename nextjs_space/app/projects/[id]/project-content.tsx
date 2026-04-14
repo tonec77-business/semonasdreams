@@ -296,6 +296,44 @@ export function ProjectContent() {
     };
   }, [project, loading, generating, autoGenerate, projectId]); // eslint-disable-line react-hooks/exhaustive-deps
 
+  // Safety-net polling: while generating is true, poll every 8s to catch completion
+  // even if the SSE stream disconnects and the fallback polling gets cleaned up
+  useEffect(() => {
+    if (!generating || !projectId) return;
+
+    const safetyPollId = setInterval(async () => {
+      try {
+        const res = await fetch(`/api/projects/${projectId}`);
+        if (!res.ok) return;
+        const data = await res.json();
+        const p = data?.project;
+        if (!p) return;
+
+        if (p.status === 'completed') {
+          clearInterval(safetyPollId);
+          setProject(p);
+          setGenerating(false);
+          setProgress(100);
+          setProgressMessage('Video generated successfully!');
+          setCurrentStep('complete');
+          if (!celebrationShownRef.current) {
+            celebrationShownRef.current = true;
+            setShowCelebration(true);
+            notifyVideoComplete(p.title, p.book?.title || 'Your Book');
+          }
+        } else if (p.status === 'failed') {
+          clearInterval(safetyPollId);
+          setProject(p);
+          setGenerating(false);
+          setProgressMessage(p.errorMessage || 'Generation failed');
+          setCurrentStep('error');
+        }
+      } catch { /* network error, keep polling */ }
+    }, 8000);
+
+    return () => clearInterval(safetyPollId);
+  }, [generating, projectId]); // eslint-disable-line react-hooks/exhaustive-deps
+
   // Track changes
   useEffect(() => {
     if (!project) return;
