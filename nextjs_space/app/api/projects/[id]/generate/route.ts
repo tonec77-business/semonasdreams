@@ -690,19 +690,27 @@ Respond ONLY with valid JSON array:
         await sendEvent(controller, { step: 'video', message: 'Final video assembly in progress...', progress: hasLumaClips ? 90 : 80 });
 
         // FFmpeg assembly with retry on transient failures
+        console.log(`[FFmpeg] Command length: ${ffmpegCommand.length} chars, inputs: ${Object.keys(inputFiles).length}, scenes: ${n}`);
+        console.log(`[FFmpeg] Input files:`, JSON.stringify(Object.keys(inputFiles)));
         const requestId = await withRetry(async () => {
+          const ffmpegPayload = {
+            deployment_token: process.env.ABACUSAI_API_KEY,
+            input_files: inputFiles,
+            output_files: { out_1: 'video.mp4' },
+            ffmpeg_command: ffmpegCommand,
+            max_command_run_seconds: n >= 15 ? 1200 : n >= 10 ? 900 : 600,
+          };
           const ffmpegRes = await fetch(FFMPEG_CREATE_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              deployment_token: process.env.ABACUSAI_API_KEY,
-              input_files: inputFiles,
-              output_files: { out_1: 'video.mp4' },
-              ffmpeg_command: ffmpegCommand,
-              max_command_run_seconds: n >= 15 ? 1200 : n >= 10 ? 900 : 600,
-            }),
+            body: JSON.stringify(ffmpegPayload),
           });
-          if (!ffmpegRes.ok) throw new Error('Failed to create FFmpeg request');
+          if (!ffmpegRes.ok) {
+            const errBody = await ffmpegRes.text().catch(() => 'unknown');
+            console.error(`[FFmpeg] Create failed (${ffmpegRes.status}): ${errBody}`);
+            console.error(`[FFmpeg] Command was: ${ffmpegCommand.substring(0, 500)}...`);
+            throw new Error(errBody || 'Failed to create FFmpeg request');
+          }
           const ffmpegData = await ffmpegRes.json();
           const rid = ffmpegData?.request_id;
           if (!rid) throw new Error('No request ID from FFmpeg');
@@ -733,7 +741,9 @@ Respond ONLY with valid JSON array:
             videoUrl = statusData?.result?.result?.out_1 ?? '';
             break;
           } else if (status === 'FAILED') {
-            throw new Error(statusData?.result?.error ?? 'Video assembly failed');
+            const failErr = statusData?.result?.error ?? statusData?.error ?? 'Video assembly failed';
+            console.error(`[FFmpeg] Execution failed:`, failErr);
+            throw new Error(failErr);
           }
 
           const baseProgress = hasLumaClips ? 90 : 80;

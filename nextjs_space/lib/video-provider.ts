@@ -56,7 +56,7 @@ const lumaProvider: VideoProvider = {
         model: 'ray-flash-2',
         keyframes: { frame0: { type: 'image', url: opts.imageUrl } },
         aspect_ratio: opts.aspectRatio || '16:9',
-        duration: 9,           // max duration for ray-flash-2 (9s)
+        duration: '9s',        // max duration for ray-flash-2 (string format required)
         loop: false,
       }),
     });
