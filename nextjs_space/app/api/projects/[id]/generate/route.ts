@@ -1,6 +1,6 @@
 import { getServerSession } from 'next-auth';
 import { authOptions } from '@/lib/auth-options';
-import { prisma } from '@/lib/prisma';
+import { prisma, withPrismaRetry } from '@/lib/prisma';
 import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
 // Email notifications disabled
 import { edgeTtsToBuffer, EDGE_TTS_OUTPUT_FORMAT } from '@/lib/edge-tts';
@@ -52,6 +52,20 @@ function safeClose(controller: ReadableStreamDefaultController) {
   } catch {
     // Already closed – ignore
   }
+}
+
+/** Start a keepalive ping that fires every 15s to prevent reverse-proxy idle timeouts.
+ *  Returns a cleanup function to stop the pinger. */
+function startKeepalive(controller: ReadableStreamDefaultController) {
+  const id = setInterval(() => {
+    try {
+      const encoder = new TextEncoder();
+      controller.enqueue(encoder.encode(`: keepalive\n\n`));
+    } catch {
+      clearInterval(id); // controller closed, stop pinging
+    }
+  }, 15_000);
+  return () => clearInterval(id);
 }
 
 export async function POST(req: Request, { params }: { params: { id: string } }) {
@@ -159,12 +173,14 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
   const stream = new ReadableStream({
     async start(controller) {
+      // Start keepalive pings (every 15s) to prevent reverse-proxy idle timeouts
+      const stopKeepalive = startKeepalive(controller);
       try {
         // Update status with video quality
-        await prisma.project.update({ 
+        await withPrismaRetry(() => prisma.project.update({ 
           where: { id: params.id }, 
           data: { status: 'generating', errorMessage: null, videoQuality } 
-        });
+        }));
 
         // ========== STEP 1: ANALYZE SCENES ==========
         await sendEvent(controller, { 
@@ -487,7 +503,7 @@ Respond ONLY with valid JSON array:
                   console.error(`Failed to upload scene ${i} image to S3:`, uploadErr);
                 }
               }
-              await prisma.scene.update({ where: { id: scene.id }, data: { imageUrl } });
+              await withPrismaRetry(() => prisma.scene.update({ where: { id: scene.id }, data: { imageUrl } }));
               logUsage({ userId: safeUserId, projectId: params.id, operationType: 'image_generation', model: 'gpt-5.1', imageCount: 1, metadata: { sceneIndex: i, quality: 'hd', size: '1792x1024' } }).catch(() => {});
               return imageUrl;
             }
@@ -753,7 +769,7 @@ Respond ONLY with valid JSON array:
               }
 
               if (audioUrl) {
-                await prisma.scene.update({ where: { id: scene.id }, data: { audioUrl } });
+                await withPrismaRetry(() => prisma.scene.update({ where: { id: scene.id }, data: { audioUrl } }));
                 audioDurations.set(i, audioDurationSec);
                 logUsage({
                   userId: safeUserId, projectId: params.id, operationType: 'tts',
@@ -1227,7 +1243,7 @@ Respond ONLY with valid JSON array:
         }
         // Update project
         const thumbUrl = validScenes[0]?.imageUrl || '';
-        await prisma.project.update({
+        await withPrismaRetry(() => prisma.project.update({
           where: { id: params.id },
           data: {
             status: 'completed',
@@ -1235,7 +1251,7 @@ Respond ONLY with valid JSON array:
             thumbnailUrl: thumbUrl,
             previousVideoUrls: oldUrls.length > 0 ? JSON.stringify(oldUrls) : null,
           },
-        });
+        }));
 
         // Fire-and-forget video assembly usage log
         const lumaSuccessCount = motionClipUrls.filter(Boolean).length;
@@ -1272,15 +1288,16 @@ Respond ONLY with valid JSON array:
         if (retryCount < MAX_AUTO_RETRIES) {
           // Signal the client to auto-retry — the frontend will call generate again
           console.log(`[AutoRetry] Project ${params.id} failed (attempt ${retryCount + 1}/${MAX_AUTO_RETRIES + 1}): ${errorMsg}. Signaling auto-retry...`);
-          await prisma.project.update({ where: { id: params.id }, data: { status: 'draft', retryCount: retryCount + 1, errorMessage: `Auto-retry ${retryCount + 1}: ${errorMsg}` } });
+          await withPrismaRetry(() => prisma.project.update({ where: { id: params.id }, data: { status: 'draft', retryCount: retryCount + 1, errorMessage: `Auto-retry ${retryCount + 1}: ${errorMsg}` } }));
           await sendEvent(controller, { step: 'retry', message: `Generation failed, auto-retrying (attempt ${retryCount + 2})...`, status: 'retrying', retryCount: retryCount + 1 });
         } else {
           // Max retries exhausted — final failure
           console.log(`[AutoRetry] Project ${params.id} failed after ${retryCount + 1} attempts: ${errorMsg}`);
-          await prisma.project.update({ where: { id: params.id }, data: { status: 'failed', errorMessage: errorMsg } });
+          await withPrismaRetry(() => prisma.project.update({ where: { id: params.id }, data: { status: 'failed', errorMessage: errorMsg } }));
           await sendEvent(controller, { step: 'error', message: errorMsg, status: 'error', retriesExhausted: true });
         }
       } finally {
+        stopKeepalive();
         safeClose(controller);
       }
     },

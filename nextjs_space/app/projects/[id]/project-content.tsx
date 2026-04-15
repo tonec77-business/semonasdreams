@@ -302,8 +302,8 @@ export function ProjectContent() {
     };
   }, [project, loading, generating, autoGenerate, projectId]); // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Safety-net polling: while generating is true, poll every 8s to catch completion
-  // even if the SSE stream disconnects and the fallback polling gets cleaned up
+  // Safety-net polling: while generating is true, poll every 6s to catch completion
+  // AND update intermediate progress even if the SSE stream disconnects
   useEffect(() => {
     if (!generating || !projectId) return;
 
@@ -333,9 +333,33 @@ export function ProjectContent() {
           setGenerating(false);
           setProgressMessage(p.errorMessage || 'Generation failed');
           setCurrentStep('error');
+        } else if (p.status === 'generating') {
+          // Update intermediate progress from DB state so UI stays live
+          const scenesWithImages = p.scenes?.filter((s: SceneItem) => s.imageUrl)?.length || 0;
+          const scenesWithAudio = p.scenes?.filter((s: SceneItem) => s.audioUrl)?.length || 0;
+          const totalScenes = p.scenes?.length || 1;
+
+          if (p.videoUrl) {
+            setProgress(prev => Math.max(prev, 95));
+            setProgressMessage('Finalizing video...');
+            setCurrentStep('video');
+          } else if (scenesWithAudio > 0 || scenesWithImages > 0) {
+            // Show whichever is further along
+            const imgPct = 15 + Math.round((scenesWithImages / totalScenes) * 35);
+            const audPct = 50 + Math.round((scenesWithAudio / totalScenes) * 25);
+            const pct = Math.max(imgPct, audPct);
+            setProgress(prev => Math.max(prev, pct));
+            if (scenesWithAudio > 0) {
+              setProgressMessage(`Images ${scenesWithImages}/${totalScenes}, Audio ${scenesWithAudio}/${totalScenes}...`);
+              setCurrentStep('audio');
+            } else {
+              setProgressMessage(`Generating images ${scenesWithImages}/${totalScenes}...`);
+              setCurrentStep('images');
+            }
+          }
         }
       } catch { /* network error, keep polling */ }
-    }, 8000);
+    }, 6000);
 
     return () => clearInterval(safetyPollId);
   }, [generating, projectId]); // eslint-disable-line react-hooks/exhaustive-deps
