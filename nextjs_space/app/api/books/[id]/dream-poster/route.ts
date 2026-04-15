@@ -59,9 +59,10 @@ export async function POST(req: Request, { params }: { params: { id: string } })
       method: 'POST',
       headers: { 'Content-Type': 'application/json', 'Authorization': `Bearer ${process.env.ABACUSAI_API_KEY}` },
       body: JSON.stringify({
-        model: 'gpt-4.1-mini',
+        model: 'gpt-5.1',
         messages: [{ role: 'user', content: posterPrompt }],
         modalities: ['image'],
+        image_config: { aspect_ratio: '2:3', quality: 'high' },
       }),
     });
 
