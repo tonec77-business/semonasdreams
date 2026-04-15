@@ -418,23 +418,28 @@ Respond ONLY with valid JSON array:
 
         await sendEvent(controller, { step: 'analyze', message: `Created ${createdScenes.length} scenes`, progress: 15 });
 
-        // ========== STEP 2: GENERATE IMAGES IN PARALLEL (3 concurrent) ==========
+        // ========== STEP 2: GENERATE IMAGES WITH STYLE ANCHOR ==========
+        // Strategy: Generate Scene 1 first, analyze its visual style via vision API,
+        // then inject that "style DNA" into all subsequent scene prompts for consistency.
         const totalScenes = createdScenes.length;
         let imagesCompleted = 0;
 
-        const imageTasks = createdScenes.map((scene, i) => async () => {
-          // Build image prompt with character consistency and aesthetic style
-          let imagePrompt = `Cinematic, high-quality illustration: ${scene.description}.`;
+        /** Generate a single scene image and return the public URL (or null on failure) */
+        const safeUserId = userId!; // Already validated above; TypeScript can't narrow inside nested closures
+        async function generateSceneImage(scene: { id: string; description: string | null }, i: number, extraStylePrompt?: string): Promise<string | null> {
+          let imagePrompt = `Cinematic, high-quality illustration: ${scene.description || 'A dramatic cinematic moment'}.`;
           if (aestheticStylePrompt) {
             imagePrompt += ` VISUAL STYLE: ${aestheticStylePrompt}.`;
             if (aestheticNegativePrompt) imagePrompt += ` AVOID: ${aestheticNegativePrompt}.`;
           } else {
             imagePrompt += ` Style: dramatic lighting, rich colors, film-like composition.`;
           }
+          if (extraStylePrompt) {
+            imagePrompt += ` STYLE CONTINUITY — match this exact visual DNA: ${extraStylePrompt}`;
+          }
           if (updatedCharacterPromptSection) imagePrompt += updatedCharacterPromptSection;
 
           try {
-            // Image generation with retry on transient failures
             const imgRes = await withRetry(() => fetch(LLM_API_URL, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
@@ -451,37 +456,88 @@ Respond ONLY with valid JSON array:
             let imageUrl = imgData?.choices?.[0]?.message?.image_urls?.[0] ?? null;
             if (!imageUrl) imageUrl = imgData?.choices?.[0]?.message?.images?.[0]?.image_url?.url ?? null;
             if (imageUrl) {
-                if (imageUrl.startsWith('data:')) {
-                  try {
-                    const base64Data = imageUrl.split(',')[1] ?? '';
-                    const buffer = Buffer.from(base64Data, 'base64');
-                    const { uploadUrl, cloud_storage_path } = await generatePresignedUploadUrl(
-                      `scene_${params.id}_${i}.png`, 'image/png', true
-                    );
-                    await fetch(uploadUrl, {
-                      method: 'PUT',
-                      headers: { 'Content-Type': 'image/png', 'Content-Disposition': 'attachment' },
-                      body: buffer,
-                    });
-                    imageUrl = await getFileUrl(cloud_storage_path, true);
-                  } catch (uploadErr) {
-                    console.error(`Failed to upload scene ${i} image to S3:`, uploadErr);
-                  }
+              if (imageUrl.startsWith('data:')) {
+                try {
+                  const base64Data = imageUrl.split(',')[1] ?? '';
+                  const buffer = Buffer.from(base64Data, 'base64');
+                  const { uploadUrl, cloud_storage_path } = await generatePresignedUploadUrl(
+                    `scene_${params.id}_${i}.png`, 'image/png', true
+                  );
+                  await fetch(uploadUrl, {
+                    method: 'PUT',
+                    headers: { 'Content-Type': 'image/png', 'Content-Disposition': 'attachment' },
+                    body: buffer,
+                  });
+                  imageUrl = await getFileUrl(cloud_storage_path, true);
+                } catch (uploadErr) {
+                  console.error(`Failed to upload scene ${i} image to S3:`, uploadErr);
                 }
-                await prisma.scene.update({ where: { id: scene.id }, data: { imageUrl } });
-                // Fire-and-forget usage log
-                logUsage({ userId, projectId: params.id, operationType: 'image_generation', model: 'gpt-5.1', imageCount: 1, metadata: { sceneIndex: i, quality: 'hd', size: '1792x1024' } }).catch(() => {});
               }
+              await prisma.scene.update({ where: { id: scene.id }, data: { imageUrl } });
+              logUsage({ userId: safeUserId, projectId: params.id, operationType: 'image_generation', model: 'gpt-5.1', imageCount: 1, metadata: { sceneIndex: i, quality: 'hd', size: '1792x1024' } }).catch(() => {});
+              return imageUrl;
+            }
           } catch (err) {
             console.error(`Image generation error for scene ${i}:`, err);
           }
+          return null;
+        }
+
+        // ── STYLE ANCHOR: Generate Scene 1 first, then analyze its visual style ──
+        let styleAnchorPrompt = '';
+        sendEvent(controller, { step: 'images', message: 'Generating anchor image (Scene 1) for visual consistency...', progress: 16 });
+        const anchorUrl = await generateSceneImage(createdScenes[0], 0);
+        imagesCompleted = 1;
+        sendEvent(controller, { step: 'images', message: `Generated image 1/${totalScenes} (style anchor)`, progress: 18 });
+
+        if (anchorUrl) {
+          // Analyze the anchor image to extract its visual style DNA
+          try {
+            const visionRes = await fetch(LLM_API_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
+              body: JSON.stringify({
+                model: 'gpt-4.1-mini',
+                messages: [{
+                  role: 'user',
+                  content: [
+                    { type: 'image_url', image_url: { url: anchorUrl } },
+                    { type: 'text', text: 'Analyze this image and describe its visual style in ONE concise paragraph (40-60 words). Focus ONLY on: color palette (specific colors), lighting quality (warm/cool, direction, softness), rendering style (painterly/photorealistic/cel-shaded/etc), texture quality, atmosphere/mood. Do NOT describe the scene content or characters. Output ONLY the style description paragraph, nothing else.' },
+                  ],
+                }],
+                max_tokens: 200,
+                temperature: 0.2,
+              }),
+            });
+            if (visionRes.ok) {
+              const visionData = await visionRes.json();
+              styleAnchorPrompt = (visionData?.choices?.[0]?.message?.content ?? '').trim();
+              if (styleAnchorPrompt.length > 20) {
+                console.log(`[StyleAnchor] Extracted style DNA: "${styleAnchorPrompt.slice(0, 120)}..."`);
+                sendEvent(controller, { step: 'images', message: '🎨 Visual style anchor locked — applying to all scenes', progress: 20 });
+              } else {
+                styleAnchorPrompt = '';
+                console.log('[StyleAnchor] Vision response too short, skipping style propagation');
+              }
+            }
+            logUsage({ userId: safeUserId, projectId: params.id, operationType: 'image_generation', model: 'gpt-4.1-mini', metadata: { anchorSceneIndex: 0, styleAnchor: true } }).catch(() => {});
+          } catch (err) {
+            console.error('[StyleAnchor] Vision analysis failed, continuing without style anchor:', err);
+          }
+        }
+
+        // ── Generate remaining scenes in parallel, injecting the style anchor ──
+        const remainingScenes = createdScenes.slice(1);
+        const imageTasks = remainingScenes.map((scene, idx) => async () => {
+          const sceneIndex = idx + 1; // offset since we already did scene 0
+          await generateSceneImage(scene, sceneIndex, styleAnchorPrompt || undefined);
           imagesCompleted++;
-          sendEvent(controller, { step: 'images', message: `Generated image ${imagesCompleted}/${totalScenes}...`, progress: 15 + Math.round((imagesCompleted / totalScenes) * 35) });
+          sendEvent(controller, { step: 'images', message: `Generated image ${imagesCompleted}/${totalScenes}...`, progress: 20 + Math.round((imagesCompleted / totalScenes) * 30) });
         });
 
         const imageConcurrency = totalScenes >= 12 ? 5 : 3;
         await parallelLimit(imageTasks, imageConcurrency);
-        await sendEvent(controller, { step: 'images', message: 'All images generated', progress: 50 });
+        await sendEvent(controller, { step: 'images', message: `All ${totalScenes} images generated${styleAnchorPrompt ? ' (style-matched)' : ''}`, progress: 50 });
 
         // ========== STEP 3: GENERATE AUDIO (Edge TTS with Custom Voice) ==========
         // Priority: 1) Custom VoiceConfig, 2) voiceStyle mapping, 3) Default
