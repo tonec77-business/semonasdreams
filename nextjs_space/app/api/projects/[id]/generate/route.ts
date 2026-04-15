@@ -142,10 +142,13 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     return new Response(JSON.stringify({ error: 'Project not found' }), { status: 404 });
   }
 
-  // Get locked characters for consistent image generation
-  const lockedCharacters = project.book?.characters?.filter(c => c.isLocked && c.visualPrompt) || [];
-  const characterPromptSection = lockedCharacters.length > 0
-    ? `\n\nIMPORTANT CHARACTER CONSISTENCY: The following characters must appear exactly as described whenever they are in a scene:\n${lockedCharacters.map(c => `- ${c.visualPrompt}`).join('\n')}`
+  // Get characters for consistent image generation — prefer locked, but use ALL characters if available
+  const allCharacters = project.book?.characters?.filter(c => c.visualPrompt) || [];
+  const lockedCharacters = allCharacters.filter(c => c.isLocked);
+  // Use locked chars first; if none are locked, use all characters for consistency
+  const consistencyCharacters = lockedCharacters.length > 0 ? lockedCharacters : allCharacters;
+  const characterPromptSection = consistencyCharacters.length > 0
+    ? `\n\nIMPORTANT CHARACTER CONSISTENCY: The following characters must appear exactly as described whenever they are in a scene:\n${consistencyCharacters.map(c => `- ${c.visualPrompt}`).join('\n')}`
     : '';
 
   // Get aesthetic engine - project override takes precedence over book default
@@ -200,13 +203,98 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
         // Character voices mode: build structured dialogue prompt
         const useCharacterVoices = project.voiceMode === 'character_voices';
-        const bookCharacters = project.book?.characters || [];
+        let bookCharacters = project.book?.characters || [];
         let voiceCast: VoiceCast | null = null;
+
+        // ── AUTO-EXTRACT CHARACTERS if character_voices mode but no characters exist ──
+        if (useCharacterVoices && bookCharacters.length === 0 && project.chapterText) {
+          await sendEvent(controller, { step: 'analyze', message: '🎭 Extracting characters for voice casting...', progress: 7 });
+          console.log(`[AutoExtract] No characters found for book ${project.bookId}, extracting from chapter text...`);
+          try {
+            const textSample = project.chapterText.substring(0, 15000);
+            const extractRes = await fetch(LLM_API_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
+              body: JSON.stringify({
+                model: 'gpt-4.1-mini',
+                messages: [{
+                  role: 'system',
+                  content: `Extract the main characters from this text. Return ONLY a valid JSON array with objects having: name (string), faceDescription (string), hairDescription (string), bodyType (string), age (string), skinTone (string), defaultOutfit (string), styleNotes (string). Extract up to 6 main characters. Infer traits creatively from context if not explicitly stated.`,
+                }, {
+                  role: 'user',
+                  content: `Extract characters as JSON array:\n\n${textSample}`,
+                }],
+                max_tokens: 3000,
+                temperature: 0.3,
+              }),
+            });
+            if (extractRes.ok) {
+              const extractData = await extractRes.json();
+              const rawContent = extractData?.choices?.[0]?.message?.content ?? '';
+              const cleaned = rawContent.replace(/```json\s*/gi, '').replace(/```\s*/g, '').trim();
+              let chars: Array<{ name: string; faceDescription?: string; hairDescription?: string; bodyType?: string; age?: string; skinTone?: string; defaultOutfit?: string; styleNotes?: string }> = [];
+              try {
+                const parsed = JSON.parse(cleaned);
+                chars = Array.isArray(parsed) ? parsed : (parsed.characters || []);
+              } catch {
+                const match = rawContent.match(/\[[\s\S]*\]/);
+                if (match) try { chars = JSON.parse(match[0]); } catch { /* skip */ }
+              }
+              if (chars.length > 0 && project.bookId) {
+                for (const char of chars) {
+                  if (!char.name) continue;
+                  const promptParts: string[] = [];
+                  if (char.age) promptParts.push(char.age);
+                  if (char.skinTone) promptParts.push(`${char.skinTone} skin`);
+                  if (char.faceDescription) promptParts.push(char.faceDescription);
+                  if (char.hairDescription) promptParts.push(char.hairDescription);
+                  if (char.bodyType) promptParts.push(char.bodyType);
+                  if (char.defaultOutfit) promptParts.push(`wearing ${char.defaultOutfit}`);
+                  if (char.styleNotes) promptParts.push(char.styleNotes);
+                  const visualPrompt = promptParts.length > 0 ? `${char.name}: ${promptParts.join(', ')}` : char.name;
+                  try {
+                    await prisma.character.upsert({
+                      where: { bookId_name: { bookId: project.bookId, name: char.name } },
+                      update: { visualPrompt },
+                      create: {
+                        bookId: project.bookId,
+                        name: char.name,
+                        faceDescription: char.faceDescription || null,
+                        hairDescription: char.hairDescription || null,
+                        bodyType: char.bodyType || null,
+                        age: char.age || null,
+                        skinTone: char.skinTone || null,
+                        defaultOutfit: char.defaultOutfit || null,
+                        styleNotes: char.styleNotes || null,
+                        visualPrompt,
+                        isLocked: false,
+                      },
+                    });
+                  } catch (err) {
+                    console.error(`[AutoExtract] Failed to create char "${char.name}":`, err);
+                  }
+                }
+                // Reload characters from DB
+                bookCharacters = await prisma.character.findMany({ where: { bookId: project.bookId } });
+                console.log(`[AutoExtract] Created ${bookCharacters.length} characters: ${bookCharacters.map(c => c.name).join(', ')}`);
+                await sendEvent(controller, { step: 'analyze', message: `🎭 Found ${bookCharacters.length} characters: ${bookCharacters.map(c => c.name).join(', ')}`, progress: 9 });
+              }
+            }
+          } catch (err) {
+            console.error('[AutoExtract] Character extraction failed:', err);
+          }
+        }
 
         if (useCharacterVoices && bookCharacters.length > 0) {
           voiceCast = assignCharacterVoices(bookCharacters, project.voiceStyle);
           console.log(`[VoiceCast] Narrator: ${voiceCast.narratorVoice}, Characters: ${Object.entries(voiceCast.characterVoices).map(([k, v]) => `${k}→${v.voiceId}`).join(', ')}`);
         }
+
+        // Also update the characterPromptSection if we just extracted characters
+        const freshCharacters = bookCharacters.filter(c => c.visualPrompt);
+        const updatedCharacterPromptSection = freshCharacters.length > 0
+          ? `\n\nIMPORTANT CHARACTER CONSISTENCY: The following characters must appear exactly as described whenever they are in a scene:\n${freshCharacters.map(c => `- ${c.visualPrompt}`).join('\n')}`
+          : characterPromptSection;
 
         const characterNamesList = bookCharacters.map(c => c.name).join(', ');
         const dialogueInstructions = useCharacterVoices && bookCharacters.length > 0
@@ -224,12 +312,19 @@ Available characters: ${characterNamesList}
 - Keep character names EXACTLY as listed (ALL CAPS in the speaker label).`
           : '';
 
+        // Build character appearance guide for the scene analysis prompt
+        const characterAppearanceGuide = freshCharacters.length > 0
+          ? `\n\nCHARACTER VISUAL REFERENCE (use these EXACT descriptions in EVERY scene where a character appears):
+${freshCharacters.map(c => `- ${c.visualPrompt}`).join('\n')}
+IMPORTANT: When a character appears in a scene, include their specific visual details (face, hair, clothing, build) from above in the visual description. This ensures visual consistency across all scenes.`
+          : '';
+
         const analyzePrompt = `Analyze this book chapter and create exactly ${targetScenes} sequential scenes for a continuous cinematic video adaptation.
 For each scene, provide:
 1. A short title (3-5 words)
-2. A detailed visual description for image generation (50-80 words, cinematic, specific visual elements, camera angle, lighting, mood)
+2. A detailed visual description for image generation (50-80 words, cinematic, specific visual elements, camera angle, lighting, mood). When characters appear, describe their specific physical appearance consistently.
 3. Narration text to be spoken (${pacingInstruction} ${styleInstruction})${dialogueInstructions}
-${continuityInstructions}
+${continuityInstructions}${characterAppearanceGuide}
 
 Chapter Text:
 ${project.chapterText}
@@ -302,7 +397,7 @@ Respond ONLY with valid JSON array:
           } else {
             imagePrompt += ` Style: dramatic lighting, rich colors, film-like composition.`;
           }
-          if (characterPromptSection) imagePrompt += characterPromptSection;
+          if (updatedCharacterPromptSection) imagePrompt += updatedCharacterPromptSection;
 
           try {
             // Image generation with retry on transient failures
@@ -767,7 +862,7 @@ Respond ONLY with valid JSON array:
           const sceneFrames = dur * fps;
 
           if (lumaUrl) {
-            // AI MOTION: Use the generated video clip with smart time-stretching
+            // AI MOTION: Use the generated video clip — minimize dead time
             const vidKey = `in_${i + 1}`;
             inputFiles[vidKey] = lumaUrl;
             inputParts.push(`-i {{${vidKey}}}`);
@@ -782,28 +877,41 @@ Respond ONLY with valid JSON array:
                 `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},trim=0:${dur},setpts=PTS-STARTPTS[v${i}]`
               );
             } else {
-              // Scene is longer than the clip — apply cinematic slow-motion to stretch
-              // Calculate slowdown factor: e.g., 10s clip → 15s scene = 0.67x speed (gentle slow-mo)
-              // Cap at 0.5x (half speed) to avoid looking too unnatural
-              const slowFactor = Math.max(0.5, nativeClipDur / dur);
-              const stretchedDur = nativeClipDur / slowFactor; // how long the clip becomes after slow-mo
+              // Scene is longer than the clip — use tiered approach to fill time naturally
+              // Tier 1: Gentle slow-mo (0.7x min) if that's enough
+              // Tier 2: Aggressive slow-mo (0.5x min) if gentle isn't enough
+              // Tier 3: Forward-reverse loop of the slow-mo clip to fill remaining time (no frozen frames)
+              const gentleSlowFactor = Math.max(0.7, nativeClipDur / dur);
+              const gentleStretch = nativeClipDur / gentleSlowFactor;
 
-              if (stretchedDur >= dur) {
-                // Slow-motion alone fills the scene — trim to exact duration
+              if (gentleStretch >= dur) {
+                // Gentle slow-mo fills the scene
                 filterParts.push(
-                  `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},setpts=${(1 / slowFactor).toFixed(3)}*PTS,trim=0:${dur},setpts=PTS-STARTPTS[v${i}]`
+                  `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},setpts=${(1 / gentleSlowFactor).toFixed(3)}*PTS,trim=0:${dur},setpts=PTS-STARTPTS[v${i}]`
                 );
+                console.log(`[Motion] Scene ${i + 1}: ${nativeClipDur}s → ${dur}s (gentle ${gentleSlowFactor.toFixed(2)}x slow-mo)`);
               } else {
-                // Slow-motion + gentle Ken Burns on the last frame for remaining time
-                // This creates a smooth visual continuation instead of a jarring freeze
-                const remainingDur = Math.ceil(dur - stretchedDur + 1); // +1s overlap for smooth concat
-                const remainFrames = remainingDur * fps;
-                // Slow the clip, then pad the last frame with a subtle zoom
-                filterParts.push(
-                  `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},setpts=${(1 / slowFactor).toFixed(3)}*PTS,tpad=stop_mode=clone:stop_duration=${remainingDur},trim=0:${dur},setpts=PTS-STARTPTS[v${i}]`
-                );
+                const aggressiveSlowFactor = Math.max(0.5, nativeClipDur / dur);
+                const aggressiveStretch = nativeClipDur / aggressiveSlowFactor;
+
+                if (aggressiveStretch >= dur) {
+                  // Aggressive slow-mo fills the scene
+                  filterParts.push(
+                    `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},setpts=${(1 / aggressiveSlowFactor).toFixed(3)}*PTS,trim=0:${dur},setpts=PTS-STARTPTS[v${i}]`
+                  );
+                  console.log(`[Motion] Scene ${i + 1}: ${nativeClipDur}s → ${dur}s (aggressive ${aggressiveSlowFactor.toFixed(2)}x slow-mo)`);
+                } else {
+                  // Forward-reverse ping-pong loop: plays clip forward at 0.5x, then reversed, creating continuous natural motion
+                  filterParts.push(
+                    `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},setpts=2.0*PTS[vmot${i}a]; ` +
+                    `[vmot${i}a]split[vmot${i}f][vmot${i}r]; ` +
+                    `[vmot${i}r]reverse[vmot${i}rv]; ` +
+                    `[vmot${i}f][vmot${i}rv]concat=n=2:v=1:a=0[vmot${i}loop]; ` +
+                    `[vmot${i}loop]trim=0:${dur},setpts=PTS-STARTPTS[v${i}]`
+                  );
+                  console.log(`[Motion] Scene ${i + 1}: ${nativeClipDur}s → ${dur}s (ping-pong loop at 0.5x, provider=${providerName})`);
+                }
               }
-              console.log(`[Motion] Scene ${i + 1}: ${nativeClipDur}s clip → ${dur}s target (${slowFactor.toFixed(2)}x slow-mo, provider=${providerName})`);
             }
           } else if (videoQuality === 'cinematic') {
             // CINEMATIC KEN BURNS (paid users / studio fallback)
