@@ -11,6 +11,7 @@ import {
   Hash, Image, FileText, MessageSquare, Send, Eye, Pencil,
   CheckCircle2, Circle, ArrowLeft, Zap, Target, BarChart3,
   TrendingUp, Heart, Users, AlertCircle, LayoutGrid, Download,
+  Music, Video,
 } from 'lucide-react';
 // NextImage removed — using plain <img> for external URLs to avoid loading issues
 
@@ -68,6 +69,7 @@ const POST_TYPE_ICONS: Record<string, React.ReactNode> = {
   carousel: <LayoutGrid className="w-4 h-4" />,
   story: <Clock className="w-4 h-4" />,
   linkedin_post: <FileText className="w-4 h-4" />,
+  tiktok_video: <Video className="w-4 h-4" />,
 };
 
 const POST_TYPE_COLORS: Record<string, string> = {
@@ -76,6 +78,19 @@ const POST_TYPE_COLORS: Record<string, string> = {
   carousel: 'text-gold-400 bg-gold-500/15 border border-gold-500/30',
   story: 'text-amber-400 bg-amber-500/15',
   linkedin_post: 'text-blue-400 bg-blue-500/15 border border-blue-500/30',
+  tiktok_video: 'text-cyan-400 bg-cyan-500/15 border border-cyan-500/30',
+};
+
+const PLATFORM_ICON: Record<string, React.ReactNode> = {
+  instagram: <Instagram className="w-4 h-4 text-pink-400" />,
+  tiktok: <Music className="w-4 h-4 text-cyan-400" />,
+  linkedin: <FileText className="w-4 h-4 text-blue-400" />,
+};
+
+const PLATFORM_COLORS: Record<string, string> = {
+  instagram: 'text-pink-400 border-pink-500/30 bg-pink-500/10',
+  tiktok: 'text-cyan-400 border-cyan-500/30 bg-cyan-500/10',
+  linkedin: 'text-blue-400 border-blue-500/30 bg-blue-500/10',
 };
 
 const STATUS_COLORS: Record<string, string> = {
@@ -89,6 +104,7 @@ export default function AdminSocialPage() {
   const { data: session, status } = useSession() || {};
   const router = useRouter();
   const [tab, setTab] = useState<Tab>('tasks');
+  const [platformFilter, setPlatformFilter] = useState<'all' | 'instagram' | 'tiktok'>('all');
 
   // Tasks state
   const [tasks, setTasks] = useState<SocialTask[]>([]);
@@ -356,10 +372,11 @@ export default function AdminSocialPage() {
           </button>
           <div>
             <h1 className="text-2xl sm:text-3xl font-bold text-white font-formal flex items-center gap-3">
-              <Instagram className="w-7 h-7 text-pink-400" />
+              <Instagram className="w-6 h-6 text-pink-400" />
+              <Music className="w-6 h-6 text-cyan-400" />
               Social Media Hub
             </h1>
-            <p className="text-sm text-white/50 mt-0.5">Auto-generated posts & daily engagement tasks</p>
+            <p className="text-sm text-white/50 mt-0.5">Instagram + TikTok — auto-generated posts & daily tasks</p>
           </div>
           <button
             onClick={() => router.push('/admin/social/assets')}
@@ -507,9 +524,25 @@ export default function AdminSocialPage() {
         {/* ── POST QUEUE TAB ──────────────────────────── */}
         {tab === 'posts' && (
           <div>
-            {/* Generate buttons */}
+            {/* Platform filter + Generate buttons */}
             <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 mb-6">
-              <p className="text-sm text-white/50">AI-generated post drafts ready to copy & use</p>
+              <div className="flex items-center gap-2">
+                {(['all', 'instagram', 'tiktok'] as const).map(pf => (
+                  <button
+                    key={pf}
+                    onClick={() => setPlatformFilter(pf)}
+                    className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-medium transition-all border ${
+                      platformFilter === pf
+                        ? pf === 'tiktok' ? 'bg-cyan-500/20 text-cyan-400 border-cyan-500/30' : pf === 'instagram' ? 'bg-pink-500/20 text-pink-400 border-pink-500/30' : 'bg-white/10 text-white border-white/20'
+                        : 'bg-white/5 text-white/40 border-transparent hover:bg-white/10 hover:text-white/60'
+                    }`}
+                  >
+                    {pf === 'instagram' && <Instagram className="w-3.5 h-3.5" />}
+                    {pf === 'tiktok' && <Music className="w-3.5 h-3.5" />}
+                    {pf === 'all' ? 'All' : pf === 'instagram' ? 'Instagram' : 'TikTok'}
+                  </button>
+                ))}
+              </div>
               <div className="flex items-center gap-2">
                 <button
                   onClick={generateCarousel}
@@ -543,7 +576,7 @@ export default function AdminSocialPage() {
               </div>
             ) : (
               <div className="space-y-4">
-                {posts.map((post, idx) => (
+                {posts.filter(p => platformFilter === 'all' || p.platform === platformFilter).map((post, idx) => (
                   <motion.div
                     key={post.id}
                     initial={{ opacity: 0, y: 10 }}
@@ -555,16 +588,12 @@ export default function AdminSocialPage() {
                     <div className="flex items-center justify-between p-4 border-b border-white/5">
                       <div className="flex items-center gap-3">
                         <div className="flex items-center gap-1.5">
-                          {post.platform === 'linkedin' ? (
-                            <FileText className="w-4 h-4 text-blue-400" />
-                          ) : (
-                            <Instagram className="w-4 h-4 text-pink-400" />
-                          )}
-                          <span className="text-xs text-white/40">{post.platform}</span>
+                          {PLATFORM_ICON[post.platform] || <Instagram className="w-4 h-4 text-pink-400" />}
+                          <span className={`text-xs ${post.platform === 'tiktok' ? 'text-cyan-400' : post.platform === 'linkedin' ? 'text-blue-400' : 'text-pink-400/60'}`}>{post.platform}</span>
                         </div>
                         <span className={`flex items-center gap-1 text-xs px-2 py-0.5 rounded-full font-medium ${POST_TYPE_COLORS[post.postType] || 'text-white/50 bg-white/5'}`}>
                           {POST_TYPE_ICONS[post.postType] || <Image className="w-3 h-3" />}
-                          {post.postType === 'reel' ? '🎬 Reel' : post.postType}
+                          {post.postType === 'reel' ? '🎬 Reel' : post.postType === 'tiktok_video' ? '🎵 TikTok' : post.postType}
                         </span>
                         <span className={`text-xs px-2 py-0.5 rounded-full ${STATUS_COLORS[post.status] || STATUS_COLORS.draft}`}>
                           {post.status}

@@ -58,28 +58,31 @@ BANNED: "Introducing", "We're excited", "Discover", "Unlock", "Elevate", "Transf
 EMOJIS: 2-3 max, scattered naturally. Never start lines with emojis.
 CTA: Casual throwaway: "link in bio if you're curious" — never "Visit semonasdreams.com today!"
 
-Generate exactly 3 Instagram posts as a JSON array. At least 1 Reel. Each object:
-- "postType": "feed", "reel", or "carousel"
-- "caption": full human-written caption (max 2200 chars). Reels: scroll-stopping hook first.
-- "hashtags": 12-18 hashtags (mix popular + niche bookish)
-- "imagePrompt": HYPER-SPECIFIC visual description that reads like a cinematographer's shot list. Include:
+Generate exactly 4 social media posts as a JSON array — 2 for Instagram, 2 for TikTok. Each object MUST include:
+- "platform": "instagram" or "tiktok"
+- "postType": "feed", "reel", or "carousel" (for IG), or "tiktok_video" (for TikTok)
+- "caption": full human-written caption. IG max 2200 chars. TikTok max 300 chars. For video posts, hook in first line.
+- "hashtags": 12-18 hashtags for IG, 3-6 for TikTok (mix popular + niche bookish)
+- "imagePrompt": HYPER-SPECIFIC visual description like a cinematographer's shot list. Include:
   * The exact subject, scene, and composition (rule of thirds, centered, dutch angle, etc.)
   * Camera + lens: "Shot on Sony A7R V with Zeiss 85mm f/1.4" or "Arri Alexa Mini with anamorphic Cooke S4"
   * Lighting: "warm tungsten key light from upper-left, cool fill from right, rim light behind subject"
   * Color palette: specific hex codes or film references ("Blade Runner 2049 teal-orange grade")
   * Atmosphere: dust motes, rain, lens flare, volumetric fog, bokeh quality
-  * For REELS: exact 4-scene storyboard with scene descriptions, camera movements, text overlays timing, and mood
+  * For REELS/TIKTOK: exact 4-scene storyboard with scene descriptions, camera movements, text overlay timing, suggested audio
   * Always include: "dark luxury aesthetic, gold accents (#D4AF37), black backgrounds (#0a0a0a)"
   * Style reference: name a real cinematographer, film, or photographer for reference
-- "notes": posting strategy, optimal time (Pacific), and engagement hooks
+- "notes": posting strategy, optimal time (Pacific), engagement hooks, and for TikTok: suggested trending sound/audio
 
-Vary content: hot takes, behind-the-scenes, engagement posts, Reel concepts.
+TIKTOK RULES: Short captions, 3-6 hashtags (#BookTok #FYP #AIMovie), hook in first 2 seconds, raw/authentic > polished, end with question for comments.
+
+Vary content: hot takes, behind-the-scenes, engagement posts, Reel/TikTok concepts.
 Do NOT repeat topics from these recent posts:
 ${recentCaptions || '(none yet)'}`,
         },
         {
           role: 'user',
-          content: 'Generate 3 fresh Instagram posts for this week — make sure at least 1 is a Reel.',
+          content: 'Generate 4 fresh social media posts — 2 Instagram (1 feed + 1 Reel) and 2 TikTok videos.',
         },
       ],
     });
@@ -88,6 +91,7 @@ ${recentCaptions || '(none yet)'}`,
     // Extract JSON from possible markdown
     const jsonMatch = raw.match(/\[\s*\{[\s\S]*\}\s*\]/);
     const posts: Array<{
+      platform?: string;
       postType: string;
       caption: string;
       hashtags: string;
@@ -100,7 +104,7 @@ ${recentCaptions || '(none yet)'}`,
       posts.map((p) =>
         prisma.socialPost.create({
           data: {
-            platform: 'instagram',
+            platform: p.platform || 'instagram',
             postType: p.postType || 'feed',
             caption: p.caption,
             hashtags: Array.isArray(p.hashtags) ? p.hashtags.join(' ') : (p.hashtags || null),

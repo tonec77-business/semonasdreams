@@ -331,7 +331,7 @@ export async function notifyAdminBookUpload(authorName: string, authorEmail: str
 /**
  * Send daily social media tasks email to admin
  */
-export async function sendDailySocialEmail(tasks: Array<{ title: string; description: string; category: string; priority: string }>, posts: Array<{ caption: string; postType: string; hashtags?: string }>) {
+export async function sendDailySocialEmail(tasks: Array<{ title: string; description: string; category: string; priority: string }>, posts: Array<{ caption: string; postType: string; hashtags?: string; platform?: string }>) {
   const notifId = process.env.NOTIF_ID_DAILY_SOCIAL_MEDIA_TASKS;
   if (!notifId) return;
 
@@ -348,13 +348,20 @@ export async function sendDailySocialEmail(tasks: Array<{ title: string; descrip
     </tr>`
   ).join('');
 
-  const postCards = posts.slice(0, 3).map(p =>
-    `<div style="background:#1a1a1a;border:1px solid #333;border-radius:8px;padding:16px;margin-bottom:12px;">
-      <div style="color:#d4a574;font-size:11px;text-transform:uppercase;margin-bottom:6px;">📸 ${p.postType} post</div>
+  const platformEmoji: Record<string, string> = { instagram: '📸', tiktok: '🎵', linkedin: '💼' };
+  const platformLabel: Record<string, string> = { instagram: 'Instagram', tiktok: 'TikTok', linkedin: 'LinkedIn' };
+  const postCards = posts.slice(0, 5).map(p => {
+    const pf = p.platform || 'instagram';
+    const pfColor = pf === 'tiktok' ? '#00f2ea' : '#d4a574';
+    return `<div style="background:#1a1a1a;border:1px solid #333;border-radius:8px;padding:16px;margin-bottom:12px;">
+      <div style="font-size:11px;text-transform:uppercase;margin-bottom:6px;">
+        <span style="color:${pfColor};">${platformEmoji[pf] || '📸'} ${platformLabel[pf] || pf}</span>
+        <span style="color:#888;"> · ${p.postType}</span>
+      </div>
       <p style="color:#e0e0e0;font-size:13px;line-height:1.5;margin:0 0 8px;">${p.caption.slice(0, 300)}${p.caption.length > 300 ? '...' : ''}</p>
       ${p.hashtags ? `<p style="color:#6b8afd;font-size:11px;margin:0;">${p.hashtags.slice(0, 200)}</p>` : ''}
-    </div>`
-  ).join('');
+    </div>`;
+  }).join('');
 
   const htmlBody = `
     <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,sans-serif;background:#0a0a0a;color:#fff;padding:32px;max-width:600px;margin:0 auto;">
