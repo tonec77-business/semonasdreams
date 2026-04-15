@@ -1056,15 +1056,15 @@ Respond ONLY with valid JSON array:
                   );
                   console.log(`[Motion] Scene ${i + 1}: ${nativeClipDur}s → ${dur}s (aggressive ${aggressiveSlowFactor.toFixed(2)}x slow-mo)`);
                 } else {
-                  // Forward-reverse ping-pong loop: plays clip forward at 0.5x, then reversed, creating continuous natural motion
+                  // Stream-loop: repeat the input clip enough times at 0.5x to cover the scene duration
+                  // This avoids the memory-intensive reverse filter that causes FFmpeg API failures
+                  const loopsNeeded = Math.ceil(dur / (nativeClipDur * 2)) + 1;
+                  // Overwrite the input to add -stream_loop before -i
+                  inputParts[inputParts.length - 1] = `-stream_loop ${loopsNeeded} -i {{${vidKey}}}`;
                   filterParts.push(
-                    `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},setpts=2.0*PTS[vmot${i}a]; ` +
-                    `[vmot${i}a]split[vmot${i}f][vmot${i}r]; ` +
-                    `[vmot${i}r]reverse[vmot${i}rv]; ` +
-                    `[vmot${i}f][vmot${i}rv]concat=n=2:v=1:a=0[vmot${i}loop]; ` +
-                    `[vmot${i}loop]trim=0:${dur},setpts=PTS-STARTPTS[v${i}]`
+                    `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},setpts=2.0*PTS,trim=0:${dur},setpts=PTS-STARTPTS[v${i}]`
                   );
-                  console.log(`[Motion] Scene ${i + 1}: ${nativeClipDur}s → ${dur}s (ping-pong loop at 0.5x, provider=${providerName})`);
+                  console.log(`[Motion] Scene ${i + 1}: ${nativeClipDur}s → ${dur}s (stream-loop ${loopsNeeded}x at 0.5x, provider=${providerName})`);
                 }
               }
             }
