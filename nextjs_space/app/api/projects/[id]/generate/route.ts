@@ -1026,10 +1026,12 @@ Respond ONLY with valid JSON array:
             const providerName = motionClipProviders[i] || 'Luma';
             const nativeClipDur = PROVIDER_CLIP_DURATIONS[providerName] || 9;
 
+            // IMPORTANT: settb=1/${fps} ensures uniform timebase across all clips (motion + Ken Burns)
+            // Without this, xfade fails when mixing providers with different native framerates
             if (dur <= nativeClipDur) {
               // Scene fits within the clip — just trim to exact duration
               filterParts.push(
-                `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},trim=0:${dur},setpts=PTS-STARTPTS[v${i}]`
+                `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},trim=0:${dur},setpts=PTS-STARTPTS,settb=1/${fps}[v${i}]`
               );
             } else {
               // Scene is longer than the clip — use tiered approach to fill time naturally
@@ -1042,7 +1044,7 @@ Respond ONLY with valid JSON array:
               if (gentleStretch >= dur) {
                 // Gentle slow-mo fills the scene
                 filterParts.push(
-                  `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},setpts=${(1 / gentleSlowFactor).toFixed(3)}*PTS,trim=0:${dur},setpts=PTS-STARTPTS[v${i}]`
+                  `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},setpts=${(1 / gentleSlowFactor).toFixed(3)}*PTS,trim=0:${dur},setpts=PTS-STARTPTS,settb=1/${fps}[v${i}]`
                 );
                 console.log(`[Motion] Scene ${i + 1}: ${nativeClipDur}s → ${dur}s (gentle ${gentleSlowFactor.toFixed(2)}x slow-mo)`);
               } else {
@@ -1052,7 +1054,7 @@ Respond ONLY with valid JSON array:
                 if (aggressiveStretch >= dur) {
                   // Aggressive slow-mo fills the scene
                   filterParts.push(
-                    `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},setpts=${(1 / aggressiveSlowFactor).toFixed(3)}*PTS,trim=0:${dur},setpts=PTS-STARTPTS[v${i}]`
+                    `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},setpts=${(1 / aggressiveSlowFactor).toFixed(3)}*PTS,trim=0:${dur},setpts=PTS-STARTPTS,settb=1/${fps}[v${i}]`
                   );
                   console.log(`[Motion] Scene ${i + 1}: ${nativeClipDur}s → ${dur}s (aggressive ${aggressiveSlowFactor.toFixed(2)}x slow-mo)`);
                 } else {
@@ -1062,7 +1064,7 @@ Respond ONLY with valid JSON array:
                   // Overwrite the input to add -stream_loop before -i
                   inputParts[inputParts.length - 1] = `-stream_loop ${loopsNeeded} -i {{${vidKey}}}`;
                   filterParts.push(
-                    `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},setpts=2.0*PTS,trim=0:${dur},setpts=PTS-STARTPTS[v${i}]`
+                    `[${i}:v]scale=1280:720:force_original_aspect_ratio=increase,crop=1280:720,setsar=1,fps=${fps},setpts=2.0*PTS,trim=0:${dur},setpts=PTS-STARTPTS,settb=1/${fps}[v${i}]`
                   );
                   console.log(`[Motion] Scene ${i + 1}: ${nativeClipDur}s → ${dur}s (stream-loop ${loopsNeeded}x at 0.5x, provider=${providerName})`);
                 }
@@ -1091,7 +1093,7 @@ Respond ONLY with valid JSON array:
             const kbEffectIdx = shotTypeKbMap[shotType] ?? (i % 6);
             const kbEffect = buildKenBurns(kbEffectIdx, sceneFrames);
             filterParts.push(
-              `[${i}:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,${kbEffect}[v${i}]`
+              `[${i}:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,${kbEffect},settb=1/${fps}[v${i}]`
             );
           } else {
             // SLIDESHOW: Static images with subtle zoom
@@ -1099,7 +1101,7 @@ Respond ONLY with valid JSON array:
             inputFiles[imgKey] = validScenes[i].imageUrl!;
             inputParts.push(`-loop 1 -t ${dur} -i {{${imgKey}}}`);
             filterParts.push(
-              `[${i}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1[v${i}]`
+              `[${i}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=${fps},settb=1/${fps}[v${i}]`
             );
           }
         }
