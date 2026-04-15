@@ -117,6 +117,7 @@ export default function AdminSocialPage() {
 
   // Media generation per post
   const [generatingMedia, setGeneratingMedia] = useState<Record<string, boolean>>({});
+  const [mediaProgress, setMediaProgress] = useState<Record<string, string>>({});
   const [migratingPosts, setMigratingPosts] = useState<Record<string, boolean>>({});
   const [mediaResults, setMediaResults] = useState<Record<string, { url: string; type: 'image' | 'video' }>>({});
 
@@ -305,6 +306,8 @@ export default function AdminSocialPage() {
               if (data.status === 'done' && data.success) {
                 setMediaResults(prev => ({ ...prev, [postId]: { url: data.mediaUrl, type: data.mediaType } }));
                 await fetchPosts();
+              } else if (data.status === 'progress' && data.step) {
+                setMediaProgress(prev => ({ ...prev, [postId]: data.step }));
               } else if (data.status === 'error') {
                 console.error('Generate media error:', data.error);
               }
@@ -676,7 +679,7 @@ export default function AdminSocialPage() {
                           ) : (
                             <div className="flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white/5 text-white/50 text-xs">
                               <RefreshCw className="w-3.5 h-3.5 animate-spin" />
-                              {post.postType === 'reel' ? 'Creating reel... (may take 1-2 min)' : 'Generating image...'}
+                              {mediaProgress[post.id] || (post.postType === 'reel' ? 'Creating reel... (may take 1-2 min)' : 'Generating image...')}
                             </div>
                           )}
                           {mediaResults[post.id] && (

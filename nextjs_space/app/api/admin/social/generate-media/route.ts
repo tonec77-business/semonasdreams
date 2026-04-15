@@ -114,7 +114,8 @@ async function generateImage(prompt: string, aspectRatio: string = '1:1'): Promi
 }
 
 async function generateReel(
-  description: string
+  description: string,
+  onProgress?: (step: string) => void
 ): Promise<string | null> {
   try {
     const API_KEY = process.env.ABACUSAI_API_KEY;
@@ -141,12 +142,14 @@ async function generateReel(
     ];
 
     const imageUrls: string[] = [];
-    for (const scenePrompt of scenes) {
-      const url = await generateImage(scenePrompt, '9:16');
+    for (let si = 0; si < scenes.length; si++) {
+      onProgress?.(`Generating scene ${si + 1}/${scenes.length}...`);
+      const url = await generateImage(scenes[si], '9:16');
       if (url) imageUrls.push(url);
     }
 
     if (imageUrls.length < 3) return null;
+    onProgress?.(`Assembling ${imageUrls.length} scenes into reel video...`);
 
     const numScenes = imageUrls.length;
     // Scene durations: book (3.5s), transform (3s), cinematic (4s), brand (2.5s)
@@ -294,6 +297,11 @@ export async function POST(req: NextRequest) {
         try { controller.enqueue(encoder.encode(`data: ${JSON.stringify(data)}\n\n`)); } catch {}
       };
 
+      // Keepalive ping every 12s to prevent reverse-proxy idle timeouts
+      const keepalive = setInterval(() => {
+        try { controller.enqueue(encoder.encode(`: keepalive\n\n`)); } catch {}
+      }, 12000);
+
       try {
         const prompt = post.imagePrompt || post.caption;
         const isReel = mediaType === 'video' || post.postType === 'reel';
@@ -304,7 +312,7 @@ export async function POST(req: NextRequest) {
         if (isReel) {
           resultType = 'video';
           send({ status: 'progress', step: 'Generating reel (4 scenes + video assembly)...' });
-          resultUrl = await generateReel(prompt);
+          resultUrl = await generateReel(prompt, (step) => send({ status: 'progress', step }));
 
           if (!resultUrl) {
             send({ status: 'progress', step: 'Video failed, falling back to image...' });
@@ -352,6 +360,7 @@ export async function POST(req: NextRequest) {
         console.error('Generate media stream error:', err);
         send({ status: 'error', error: 'Failed to generate media' });
       } finally {
+        clearInterval(keepalive);
         try { controller.close(); } catch {}
       }
     },
