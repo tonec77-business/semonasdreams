@@ -319,18 +319,48 @@ ${freshCharacters.map(c => `- ${c.visualPrompt}`).join('\n')}
 IMPORTANT: When a character appears in a scene, include their specific visual details (face, hair, clothing, build) from above in the visual description. This ensures visual consistency across all scenes.`
           : '';
 
-        const analyzePrompt = `Analyze this book chapter and create exactly ${targetScenes} sequential scenes for a continuous cinematic video adaptation.
-For each scene, provide:
-1. A short title (3-5 words)
-2. A detailed visual description for image generation (50-80 words, cinematic, specific visual elements, camera angle, lighting, mood). When characters appear, describe their specific physical appearance consistently.
-3. Narration text to be spoken (${pacingInstruction} ${styleInstruction})${dialogueInstructions}
-${continuityInstructions}${characterAppearanceGuide}
+        // ── CINEMATIC SHOT TYPE SYSTEM ──
+        // Each scene gets a "shotType" that drives both the image composition AND the motion video camera movement.
+        const shotTypeGuide = `
+CINEMATIC SHOT TYPES — assign ONE to each scene based on its dramatic purpose:
+- "wide_establishing" — Wide/aerial shot revealing the full environment. Use for: opening scenes, location transitions, epic moments.
+- "medium" — Waist-up framing showing characters interacting. Use for: dialogue, group scenes, casual interactions.
+- "close_up" — Tight framing on a face or object. Use for: emotional beats, revelations, intimate moments.
+- "over_shoulder" — Camera behind one character looking at another. Use for: confrontations, conversations, tension.
+- "tracking" — Camera follows a character as they move. Use for: journeys, chases, characters walking/running.
+- "crane" — Camera rises or descends dramatically. Use for: reveals, transitions, moments of awe.
+- "handheld" — Slight shake/movement for urgency. Use for: action, panic, chaos, fear.
+- "dolly_zoom" — Push in while zooming out (or vice versa). Use for: shock, realization, dread.
+- "static" — Locked-off camera, no movement. Use for: quiet reflection, stillness, focused dialogue.
+- "rack_focus" — Shift focus between foreground and background. Use for: mystery, discovery, shifting attention.`;
+
+        const analyzePrompt = `You are a cinematic director adapting a book chapter into a ${targetScenes}-scene short film.
+
+VISUAL STYLE: ${aestheticStylePrompt || 'Cinematic, dramatic lighting, rich colors, film-like composition, high production value.'}
+${aestheticNegativePrompt ? `AVOID: ${aestheticNegativePrompt}` : ''}
+
+VOICE & TONE: ${styleInstruction}
+PACING: ${pacingInstruction}
+${shotTypeGuide}
+
+For each of the exactly ${targetScenes} scenes, provide:
+1. "title" — Short title (3-5 words)
+2. "shotType" — One of the shot types above, chosen to match the dramatic beat
+3. "description" — Visual description for image generation (50-80 words). Include: camera angle matching the shotType, lighting mood, specific visual elements, character positions. ${freshCharacters.length > 0 ? 'When characters appear, include their exact physical description from the reference below.' : 'Describe character appearances in specific, repeatable detail.'}
+4. "narration" — Narration/dialogue text to be spoken${dialogueInstructions ? ' (in screenplay format — see below)' : ''}
+
+STORY STRUCTURE — follow a cinematic arc:
+- Scenes 1-2: Establishing shots + hook (use wide_establishing or crane)
+- Middle scenes: Rising action with varied shots (medium, tracking, over_shoulder)
+- Climax scene: Peak tension (close_up, handheld, or dolly_zoom)
+- Final scene: Resolution or cliffhanger (wide_establishing, crane, or static)
+${continuityInstructions}${characterAppearanceGuide}${dialogueInstructions}
 
 Chapter Text:
 ${project.chapterText}
 
 Respond ONLY with valid JSON array:
-[{"title": "...", "description": "...", "narration": "..."}]`;
+[{"title": "...", "shotType": "...", "description": "...", "narration": "..."}]`;
 
         // Scene analysis with auto-retry on transient failures
         const scenesArray = await withRetry(async () => {
@@ -366,11 +396,15 @@ Respond ONLY with valid JSON array:
           metadata: { sceneCount: scenesArray.length },
         }).catch(() => {});
 
-        // Delete old scenes and create new ones
+        // Delete old scenes and create new ones (now includes shotType metadata)
         await prisma.scene.deleteMany({ where: { projectId: params.id } });
+        // Store shotTypes for motion video prompt mapping
+        const sceneShotTypes: string[] = [];
         const createdScenes = await Promise.all(
-          scenesArray.map((s: { title: string; description: string; narration: string }, i: number) =>
-            prisma.scene.create({
+          scenesArray.map((s: { title: string; description: string; narration: string; shotType?: string }, i: number) => {
+            const shotType = s.shotType || 'medium';
+            sceneShotTypes.push(shotType);
+            return prisma.scene.create({
               data: {
                 projectId: params.id,
                 orderIndex: i,
@@ -378,8 +412,8 @@ Respond ONLY with valid JSON array:
                 description: s.description || '',
                 narrationText: s.narration || '',
               },
-            })
-          )
+            });
+          })
         );
 
         await sendEvent(controller, { step: 'analyze', message: `Created ${createdScenes.length} scenes`, progress: 15 });
@@ -760,33 +794,83 @@ Respond ONLY with valid JSON array:
 
           await sendEvent(controller, { step: 'video', message: `Generating AI motion clips for ${n} scenes (${providerNames})...`, progress: 77 });
 
-          // Build cinematic motion prompts — diverse camera movements for continuous film feel
-          // More prompts = less repetition across many scenes
-          const motionPrompts = [
+          // ── SHOT-TYPE-AWARE MOTION PROMPTS ──
+          // Each shot type maps to specific camera movement styles that match its cinematic purpose.
+          // Multiple variants per type ensure no two consecutive scenes of the same type look identical.
+          const shotTypeMotionMap: Record<string, string[]> = {
+            wide_establishing: [
+              'Sweeping wide-angle establishing shot slowly panning across the full environment with atmospheric haze and volumetric lighting',
+              'Slow aerial descending shot revealing the entire scene from above with cinematic depth of field',
+              'Majestic wide crane shot gently rising to reveal the landscape with golden hour lighting',
+              'Slow lateral dolly across a wide vista with foreground elements creating depth layers',
+            ],
+            medium: [
+              'Smooth medium shot with gentle camera drift to the right, maintaining subject in frame with soft bokeh background',
+              'Steady medium framing with subtle push-in, natural breathing movement and warm lighting',
+              'Medium two-shot with gentle lateral tracking following character interaction',
+              'Smooth orbit around subjects at medium distance with dramatic rim lighting',
+            ],
+            close_up: [
+              'Intimate slow push-in close-up with shallow depth of field and soft bokeh, focusing on facial expression',
+              'Static close-up with subtle breathing movement and rack focus on eyes, dramatic side lighting',
+              'Gentle close-up drift with micro camera shake for emotional intensity and volumetric light',
+              'Slow close-up zoom revealing fine details with anamorphic lens flare',
+            ],
+            over_shoulder: [
+              'Over-the-shoulder perspective with subtle depth shift between foreground silhouette and background subject',
+              'Slow over-shoulder push-in creating tension between two subjects with shallow depth of field',
+              'Over-shoulder tracking with gentle parallax as characters face each other',
+            ],
+            tracking: [
+              'Smooth tracking shot following the subject with steady forward movement and cinematic depth of field',
+              'Dynamic lateral tracking maintaining pace with character movement through the environment',
+              'Slow steadicam follow shot with natural subtle movement and atmospheric particles',
+              'Forward dolly tracking through the scene with foreground elements passing by',
+            ],
+            crane: [
+              'Cinematic crane shot rising dramatically upward revealing the full scope of the scene',
+              'Slow crane descent from high angle down to eye level with sweeping perspective shift',
+              'Crane boom moving from ground level up and over, revealing what lies beyond',
+              'Gentle crane tilt from sky down to subject with dramatic scale contrast',
+            ],
+            handheld: [
+              'Urgent handheld-style movement with natural shake and quick reframing for visceral intensity',
+              'Intimate handheld drift with breathing-like micro movements creating raw immediacy',
+              'Dynamic handheld tracking with slight instability conveying chaos and urgency',
+            ],
+            dolly_zoom: [
+              'Dolly zoom creating dramatic perspective shift — camera pushes in while the world stretches around the subject',
+              'Reverse dolly zoom — slow pull-back with tightening focal length creating a sense of isolation and dread',
+              'Subtle vertigo effect with slow push-in and widening perspective for surreal tension',
+            ],
+            static: [
+              'Locked-off static camera with the scene breathing around a fixed frame, subtle ambient movement only',
+              'Perfectly still camera capturing the quiet intensity of the moment with only natural environmental movement',
+              'Static wide frame holding space for the scene to unfold naturally, no camera movement',
+            ],
+            rack_focus: [
+              'Rack focus shifting from blurred foreground to sharp background subject revealing hidden details',
+              'Slow rack focus from background to foreground with creamy bokeh transition',
+              'Split-diopter style focus shift between two planes of action',
+            ],
+          };
+
+          // Fallback for unknown shotTypes
+          const defaultMotion = [
             'Slow cinematic camera push forward with subtle parallax depth',
-            'Gentle camera drift to the right with atmospheric particle movement',
-            'Slow dramatic zoom revealing scene details with soft lighting shift',
-            'Smooth camera pan across the scene with cinematic depth of field',
-            'Ethereal slow motion with gentle wind and ambient movement',
-            'Slow dolly shot with soft focus transition and volumetric lighting',
-            'Cinematic crane shot rising upward revealing the full scene',
-            'Tracking shot following the subject with smooth steady movement',
-            'Slow push-in close-up with shallow depth of field and bokeh',
-            'Sweeping wide angle establishing shot with atmospheric haze',
-            'Intimate handheld-style drift with natural subtle movement',
-            'Smooth orbit around the subject with dramatic rim lighting',
-            'Slow tilt up revealing the environment with golden hour lighting',
-            'Dolly zoom creating dramatic perspective shift and tension',
-            'Floating aerial perspective gently descending into the scene',
-            'Slow lateral tracking with foreground elements creating depth layers',
+            'Gentle camera drift with atmospheric particle movement and soft lighting shift',
           ];
 
           let motionCompleted = 0;
           const motionTasks = validScenes.map((scene, i) => async () => {
             try {
               const sceneDesc = (scene.description || '').slice(0, 120);
-              const motionStyle = motionPrompts[i % motionPrompts.length];
+              // Get the LLM-assigned shot type for this scene, or default to 'medium'
+              const shotType = sceneShotTypes[i] || 'medium';
+              const motionVariants = shotTypeMotionMap[shotType] || defaultMotion;
+              const motionStyle = motionVariants[i % motionVariants.length];
               const prompt = `${motionStyle}. Scene: ${sceneDesc}`;
+              console.log(`[Motion] Scene ${i + 1} shotType=${shotType}: "${motionStyle.slice(0, 60)}..."`);
 
               console.log(`[Motion] Starting scene ${i + 1}/${n}: "${prompt.slice(0, 80)}..."`);
 
@@ -915,10 +999,26 @@ Respond ONLY with valid JSON array:
             }
           } else if (videoQuality === 'cinematic') {
             // CINEMATIC KEN BURNS (paid users / studio fallback)
+            // Use shot type to pick a Ken Burns effect that matches the scene's intent
             const imgKey = `in_${i + 1}`;
             inputFiles[imgKey] = validScenes[i].imageUrl!;
             inputParts.push(`-i {{${imgKey}}}`);
-            const kbEffect = buildKenBurns(i, sceneFrames);
+            const shotType = sceneShotTypes[i] || 'medium';
+            // Map shot types to Ken Burns effects: 0=zoom-in, 1=zoom-out, 2=pan-L→R, 3=pan-R→L, 4=drift-up, 5=diagonal
+            const shotTypeKbMap: Record<string, number> = {
+              wide_establishing: 1, // zoom-out: reveals the scope
+              medium: 2,            // pan-L→R: follows interaction
+              close_up: 0,          // zoom-in: intimacy
+              over_shoulder: 3,     // pan-R→L: reverse perspective
+              tracking: 2,          // pan-L→R: following movement
+              crane: 4,             // drift-up: rising reveal
+              handheld: 5,          // diagonal: restless energy
+              dolly_zoom: 0,        // zoom-in: tension
+              static: 1,            // zoom-out: subtle
+              rack_focus: 5,        // diagonal: depth shift
+            };
+            const kbEffectIdx = shotTypeKbMap[shotType] ?? (i % 6);
+            const kbEffect = buildKenBurns(kbEffectIdx, sceneFrames);
             filterParts.push(
               `[${i}:v]scale=1920:1080:force_original_aspect_ratio=increase,crop=1920:1080,${kbEffect}[v${i}]`
             );
