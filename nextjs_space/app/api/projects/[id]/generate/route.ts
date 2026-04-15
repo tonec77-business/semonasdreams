@@ -347,7 +347,8 @@ For each of the exactly ${targetScenes} scenes, provide:
 1. "title" — Short title (3-5 words)
 2. "shotType" — One of the shot types above, chosen to match the dramatic beat
 3. "description" — Visual description for image generation (50-80 words). Include: camera angle matching the shotType, lighting mood, specific visual elements, character positions. ${freshCharacters.length > 0 ? 'When characters appear, include their exact physical description from the reference below.' : 'Describe character appearances in specific, repeatable detail.'}
-4. "narration" — Narration/dialogue text to be spoken${dialogueInstructions ? ' (in screenplay format — see below)' : ''}
+4. "transitionHint" — ONE sentence (15-25 words) describing how this scene ENDS visually: the final framing, where characters are positioned, lighting state, and any motion direction. This creates seamless visual flow into the next scene.
+5. "narration" — Narration/dialogue text to be spoken${dialogueInstructions ? ' (in screenplay format — see below)' : ''}
 
 STORY STRUCTURE — follow a cinematic arc:
 - Scenes 1-2: Establishing shots + hook (use wide_establishing or crane)
@@ -360,7 +361,7 @@ Chapter Text:
 ${project.chapterText}
 
 Respond ONLY with valid JSON array:
-[{"title": "...", "shotType": "...", "description": "...", "narration": "..."}]`;
+[{"title": "...", "shotType": "...", "description": "...", "transitionHint": "...", "narration": "..."}]`;
 
         // Scene analysis with auto-retry on transient failures
         const scenesArray = await withRetry(async () => {
@@ -400,10 +401,13 @@ Respond ONLY with valid JSON array:
         await prisma.scene.deleteMany({ where: { projectId: params.id } });
         // Store shotTypes for motion video prompt mapping
         const sceneShotTypes: string[] = [];
+        // Store transition hints for end-frame continuity between scenes
+        const sceneTransitionHints: string[] = [];
         const createdScenes = await Promise.all(
-          scenesArray.map((s: { title: string; description: string; narration: string; shotType?: string }, i: number) => {
+          scenesArray.map((s: { title: string; description: string; narration: string; shotType?: string; transitionHint?: string }, i: number) => {
             const shotType = s.shotType || 'medium';
             sceneShotTypes.push(shotType);
+            sceneTransitionHints.push(s.transitionHint || '');
             return prisma.scene.create({
               data: {
                 projectId: params.id,
@@ -415,6 +419,7 @@ Respond ONLY with valid JSON array:
             });
           })
         );
+        console.log(`[Continuity] Transition hints: ${sceneTransitionHints.filter(Boolean).length}/${sceneTransitionHints.length} scenes have hints`);
 
         await sendEvent(controller, { step: 'analyze', message: `Created ${createdScenes.length} scenes`, progress: 15 });
 
@@ -426,7 +431,12 @@ Respond ONLY with valid JSON array:
 
         /** Generate a single scene image and return the public URL (or null on failure) */
         const safeUserId = userId!; // Already validated above; TypeScript can't narrow inside nested closures
-        async function generateSceneImage(scene: { id: string; description: string | null }, i: number, extraStylePrompt?: string): Promise<string | null> {
+        async function generateSceneImage(
+          scene: { id: string; description: string | null },
+          i: number,
+          extraStylePrompt?: string,
+          prevTransitionHint?: string
+        ): Promise<string | null> {
           let imagePrompt = `Cinematic, high-quality illustration: ${scene.description || 'A dramatic cinematic moment'}.`;
           if (aestheticStylePrompt) {
             imagePrompt += ` VISUAL STYLE: ${aestheticStylePrompt}.`;
@@ -436,6 +446,10 @@ Respond ONLY with valid JSON array:
           }
           if (extraStylePrompt) {
             imagePrompt += ` STYLE CONTINUITY — match this exact visual DNA: ${extraStylePrompt}`;
+          }
+          // End-frame continuity: describe how the PREVIOUS scene ended so this scene picks up seamlessly
+          if (prevTransitionHint) {
+            imagePrompt += ` SCENE CONTINUITY — the previous scene ended with: ${prevTransitionHint}. This scene should feel like a natural visual continuation.`;
           }
           if (updatedCharacterPromptSection) imagePrompt += updatedCharacterPromptSection;
 
@@ -693,11 +707,14 @@ Respond ONLY with valid JSON array:
         console.log(`[Pipeline] Starting parallel image+audio generation for ${totalScenes} scenes`);
 
         // ── IMAGE PIPELINE (remaining scenes after style anchor) ──
+        // Each scene gets the transition hint from the PREVIOUS scene for visual continuity
         const remainingScenes = createdScenes.slice(1);
         const imagePromise = (async () => {
           const imageTasks = remainingScenes.map((scene, idx) => async () => {
             const sceneIndex = idx + 1;
-            await generateSceneImage(scene, sceneIndex, styleAnchorPrompt || undefined);
+            // Pass the previous scene's transition hint for end-frame continuity
+            const prevHint = sceneTransitionHints[sceneIndex - 1] || undefined;
+            await generateSceneImage(scene, sceneIndex, styleAnchorPrompt || undefined, prevHint);
             imagesCompleted++;
             sendEvent(controller, { step: 'images', message: `Generated image ${imagesCompleted}/${totalScenes}...`, progress: 21 + Math.round((imagesCompleted / totalScenes) * 22) });
           });
