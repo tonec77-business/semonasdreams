@@ -219,3 +219,73 @@ export const VIDEO_QUALITY_TIERS = [
 ] as const;
 
 export type VideoQualityTier = typeof VIDEO_QUALITY_TIERS[number]['id'];
+
+/**
+ * Run an FFmpeg command via the Abacus AI FFmpeg API with polling.
+ * Returns the result object with output file URLs.
+ */
+export async function runFfmpegRequest(
+  inputFiles: Record<string, string>,
+  outputFiles: Record<string, string>,
+  ffmpegCommand: string,
+  maxSeconds: number = 600,
+  onProgress?: (message: string) => void
+): Promise<Record<string, string>> {
+  const apiKey = process.env.ABACUSAI_API_KEY;
+  if (!apiKey) throw new Error('ABACUSAI_API_KEY not set');
+
+  const createRes = await fetch('https://apps.abacus.ai/api/createRunFfmpegCommandRequest', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      deployment_token: apiKey,
+      input_files: inputFiles,
+      output_files: outputFiles,
+      ffmpeg_command: ffmpegCommand,
+      max_command_run_seconds: maxSeconds,
+    }),
+  });
+
+  if (!createRes.ok) {
+    const errText = await createRes.text().catch(() => '');
+    throw new Error(`FFmpeg create failed (${createRes.status}): ${errText}`);
+  }
+
+  const { request_id } = await createRes.json();
+  if (!request_id) throw new Error('No FFmpeg request_id returned');
+
+  // Poll for completion
+  let attempts = 0;
+  const maxAttempts = Math.ceil(maxSeconds / 2) + 30;
+  while (attempts < maxAttempts) {
+    await new Promise(r => setTimeout(r, 2000));
+    attempts++;
+
+    if (onProgress) {
+      onProgress(`Processing... (${Math.min(Math.round((attempts / 60) * 100), 95)}%)`);
+    }
+
+    const statusRes = await fetch('https://apps.abacus.ai/api/getRunFfmpegCommandStatus', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ request_id, deployment_token: apiKey }),
+    });
+    const statusResult = await statusRes.json();
+    const status = statusResult?.status ?? 'FAILED';
+
+    if (status === 'SUCCESS') {
+      return statusResult?.result?.result ?? {};
+    } else if (status === 'FAILED') {
+      const errMsg = statusResult?.result?.error ?? 'FFmpeg processing failed';
+      throw new Error(errMsg);
+    }
+  }
+
+  throw new Error('FFmpeg request timed out');
+}
+
+/**
+ * Maximum number of scenes to process in a single FFmpeg batch.
+ * 5 scenes (with Ken Burns + xfade) produces ~2000 char commands, well under the ~3500 char API limit.
+ */
+export const FFMPEG_BATCH_SIZE = 5;

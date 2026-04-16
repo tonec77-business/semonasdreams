@@ -10,7 +10,7 @@ import { logUsage, deductCredits } from '@/lib/usage-tracking';
 import { checkVideoGenerationLimit, checkMotionVideoLimit, CREDIT_COSTS } from '@/lib/usage-limits';
 import { generateMotionVideoWithFallback, getAvailableProviders, PROVIDER_CLIP_DURATIONS } from '@/lib/video-provider';
 import { withRetry } from '@/lib/retry';
-import { buildXfadeChain, buildCinematicPostFilter } from '@/lib/video-transitions';
+import { buildXfadeChain, buildCinematicPostFilter, runFfmpegRequest, FFMPEG_BATCH_SIZE, CINEMATIC_TRANSITIONS } from '@/lib/video-transitions';
 import { assignCharacterVoices, parseDialogueScript, type VoiceCast } from '@/lib/character-voices';
 
 export const dynamic = 'force-dynamic';
@@ -1011,6 +1011,16 @@ Respond ONLY with valid JSON array:
         // Transition duration between scenes (seconds) — longer = smoother, more cinematic
         const transitionDur = isPaidUser ? 1.5 : 1.0;
 
+        // Per-scene records for multi-pass batching support
+        interface SceneRecord {
+          inputUrl: string;
+          inputFlag: string; // e.g. '-i {{KEY}}' or '-stream_loop N -i {{KEY}}'
+          filterBody: string; // filter WITHOUT [idx:v] prefix and [vN] suffix — just the processing chain
+          duration: number;
+          audioUrl: string | null;
+        }
+        const sceneRecords: SceneRecord[] = [];
+
         for (let i = 0; i < n; i++) {
           const lumaUrl = motionClipUrls[i];
           const dur = sceneDurations[i];
@@ -1104,6 +1114,21 @@ Respond ONLY with valid JSON array:
               `[${i}:v]scale=1280:720:force_original_aspect_ratio=decrease,pad=1280:720:(ow-iw)/2:(oh-ih)/2,setsar=1,fps=${fps},settb=1/${fps}[v${i}]`
             );
           }
+
+          // Capture per-scene record for multi-pass batching
+          const sceneInputKey = `in_${i + 1}`;
+          const lastFilterPart = filterParts[filterParts.length - 1];
+          // Extract filter body: strip [idx:v] prefix and [vN] suffix
+          const filterBodyStr = lastFilterPart.replace(/^\[\d+:v\]/, '').replace(/\[v\d+\]$/, '');
+          const sceneAudioUrl = (validScenes[i] as any)?.audioUrl;
+          const hasValidAudio = sceneAudioUrl && !sceneAudioUrl.startsWith('data:');
+          sceneRecords.push({
+            inputUrl: inputFiles[sceneInputKey] || '',
+            inputFlag: inputParts[inputParts.length - 1],
+            filterBody: filterBodyStr,
+            duration: dur,
+            audioUrl: hasValidAudio ? sceneAudioUrl : null,
+          });
         }
 
         // Audio inputs appended after video/image inputs
@@ -1122,116 +1147,210 @@ Respond ONLY with valid JSON array:
           }
         }
 
-        // Build cinematic xfade transition chain between scenes
-        const xfadeResult = buildXfadeChain(sceneDurations, transitionDur);
-
-        // Cinematic color grading: warm tones, vignette, gentle contrast
-        const postFilter = n > 1
-          ? buildCinematicPostFilter('[outv]', '[outv_graded]')
-          : '';
-        const finalVideoLabel = n > 1 ? '[outv_graded]' : '[outv]';
-
-        let filterComplex: string;
-        let mapArgs: string;
-        if (hasAnyAudio) {
-          // Build smooth audio crossfade chain (matches video xfade overlap)
-          const fadeInDur = Math.min(0.8, transitionDur);
-          const fadeOutDur = Math.min(1.0, transitionDur * 1.2);
-          const audioFilters = Array.from({ length: n }, (_, i) => {
-            const dur = sceneDurations[i];
-            const fadeOutStart = Math.max(dur - fadeOutDur, 0.5);
-            return `[${n + i}:a]apad=whole_dur=${dur},atrim=0:${dur},afade=t=in:st=0:d=${fadeInDur.toFixed(2)},afade=t=out:st=${fadeOutStart.toFixed(2)}:d=${fadeOutDur.toFixed(2)}[a${i}]`;
-          }).join('; ');
-
-          // Use acrossfade between consecutive audio segments for seamless blending
-          let audioChain: string;
-          if (n === 1) {
-            audioChain = audioFilters + '; [a0]anull[outa]';
-          } else {
-            const safeTd = Math.min(transitionDur, Math.min(...sceneDurations) * 0.4);
-            const crossfadeParts: string[] = [];
-            let prevLabel = '[a0]';
-            for (let k = 0; k < n - 1; k++) {
-              const outLabel = k < n - 2 ? `[axf${k}]` : '[outa]';
-              crossfadeParts.push(`${prevLabel}[a${k + 1}]acrossfade=d=${safeTd.toFixed(2)}:c1=tri:c2=tri${outLabel}`);
-              prevLabel = outLabel;
-            }
-            audioChain = audioFilters + '; ' + crossfadeParts.join('; ');
-          }
-
-          filterComplex = filterParts.join('; ') + '; ' +
-            xfadeResult.filterChain +
-            (postFilter ? '; ' + postFilter : '') +
-            '; ' + audioChain;
-          mapArgs = `-map "${finalVideoLabel}" -map "[outa]" -c:v libx264 -c:a aac -b:a 192k -shortest`;
-        } else {
-          filterComplex = filterParts.join('; ') + '; ' + xfadeResult.filterChain + (postFilter ? '; ' + postFilter : '');
-          mapArgs = `-map "${finalVideoLabel}" -c:v libx264`;
-        }
-
-        const ffmpegCommand = `${inputParts.join(' ')} -filter_complex "${filterComplex}" ${mapArgs} -pix_fmt yuv420p -r 24 -preset medium -crf 20 -movflags +faststart {{out_1}}`;
+        // ---- ASSEMBLE FINAL VIDEO ----
+        // Use single-pass for ≤FFMPEG_BATCH_SIZE scenes, multi-pass for larger projects
+        // The FFmpeg API has a ~3500 char command length limit
 
         await sendEvent(controller, { step: 'video', message: 'Final video assembly in progress...', progress: hasLumaClips ? 90 : 80 });
 
-        // FFmpeg assembly with retry on transient failures
-        console.log(`[FFmpeg] Command length: ${ffmpegCommand.length} chars, inputs: ${Object.keys(inputFiles).length}, scenes: ${n}`);
-        console.log(`[FFmpeg] Input files:`, JSON.stringify(Object.keys(inputFiles)));
-        const requestId = await withRetry(async () => {
-          const ffmpegPayload = {
-            deployment_token: process.env.ABACUSAI_API_KEY,
-            input_files: inputFiles,
-            output_files: { out_1: 'video.mp4' },
-            ffmpeg_command: ffmpegCommand,
-            max_command_run_seconds: n >= 15 ? 1200 : n >= 10 ? 900 : 600,
-          };
-          const ffmpegRes = await fetch(FFMPEG_CREATE_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(ffmpegPayload),
-          });
-          if (!ffmpegRes.ok) {
-            const errBody = await ffmpegRes.text().catch(() => 'unknown');
-            console.error(`[FFmpeg] Create failed (${ffmpegRes.status}): ${errBody}`);
-            console.error(`[FFmpeg] Command was: ${ffmpegCommand.substring(0, 500)}...`);
-            throw new Error(errBody || 'Failed to create FFmpeg request');
-          }
-          const ffmpegData = await ffmpegRes.json();
-          const rid = ffmpegData?.request_id;
-          if (!rid) throw new Error('No request ID from FFmpeg');
-          return rid as string;
-        }, {
-          maxRetries: 2,
-          baseDelay: 3000,
-          onRetry: (attempt, err) => {
-            console.log(`[Retry] FFmpeg assembly attempt ${attempt + 1}: ${err.message}`);
-            sendEvent(controller, { step: 'video', message: `Retrying video assembly (attempt ${attempt + 1})...`, progress: hasLumaClips ? 90 : 80 });
-          },
-        });
+        const sendAssemblyProgress = (msg: string) => {
+          sendEvent(controller, { step: 'video', message: msg, progress: hasLumaClips ? 92 : 82 });
+        };
 
-        // Poll for completion
         let videoUrl = '';
-        for (let attempt = 0; attempt < 300; attempt++) {
-          await new Promise((r) => setTimeout(r, 2000));
 
-          const statusRes = await fetch(FFMPEG_STATUS_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ request_id: requestId, deployment_token: process.env.ABACUSAI_API_KEY }),
-          });
-          const statusData = await statusRes.json();
-          const status = statusData?.status ?? 'FAILED';
+        if (n <= FFMPEG_BATCH_SIZE) {
+          // ── SINGLE-PASS: fits in one FFmpeg command ──
+          console.log(`[FFmpeg] Single-pass assembly for ${n} scenes`);
 
-          if (status === 'SUCCESS') {
-            videoUrl = statusData?.result?.result?.out_1 ?? '';
-            break;
-          } else if (status === 'FAILED') {
-            const failErr = statusData?.result?.error ?? statusData?.error ?? 'Video assembly failed';
-            console.error(`[FFmpeg] Execution failed:`, failErr);
-            throw new Error(failErr);
+          const xfadeResult = buildXfadeChain(sceneDurations, transitionDur);
+          const postFilter = n > 1 ? buildCinematicPostFilter('[outv]', '[outv_graded]') : '';
+          const finalVideoLabel = n > 1 ? '[outv_graded]' : '[v0]';
+
+          let filterComplex = filterParts.join('; ');
+          if (xfadeResult.filterChain) filterComplex += '; ' + xfadeResult.filterChain;
+          if (postFilter) filterComplex += '; ' + postFilter;
+
+          let mapArgs = `-map "${finalVideoLabel}" -c:v libx264`;
+          if (hasAnyAudio) {
+            const fadeInDur = Math.min(0.8, transitionDur);
+            const fadeOutDur = Math.min(1.0, transitionDur * 1.2);
+            const audioFilters = Array.from({ length: n }, (_, i) => {
+              const dur = sceneDurations[i];
+              const fadeOutStart = Math.max(dur - fadeOutDur, 0.5);
+              return `[${n + i}:a]apad=whole_dur=${dur},atrim=0:${dur},afade=t=in:st=0:d=${fadeInDur.toFixed(2)},afade=t=out:st=${fadeOutStart.toFixed(2)}:d=${fadeOutDur.toFixed(2)}[a${i}]`;
+            }).join('; ');
+
+            let audioChain: string;
+            if (n === 1) {
+              audioChain = audioFilters + '; [a0]anull[outa]';
+            } else {
+              const safeTd = Math.min(transitionDur, Math.min(...sceneDurations) * 0.4);
+              const crossfadeParts: string[] = [];
+              let prevLabel = '[a0]';
+              for (let k = 0; k < n - 1; k++) {
+                const outLabel = k < n - 2 ? `[axf${k}]` : '[outa]';
+                crossfadeParts.push(`${prevLabel}[a${k + 1}]acrossfade=d=${safeTd.toFixed(2)}:c1=tri:c2=tri${outLabel}`);
+                prevLabel = outLabel;
+              }
+              audioChain = audioFilters + '; ' + crossfadeParts.join('; ');
+            }
+            filterComplex += '; ' + audioChain;
+            mapArgs = `-map "${finalVideoLabel}" -map "[outa]" -c:v libx264 -c:a aac -b:a 192k -shortest`;
           }
 
-          const baseProgress = hasLumaClips ? 90 : 80;
-          await sendEvent(controller, { step: 'video', message: `Assembling video... (${Math.min(baseProgress + Math.round((attempt / 60) * (95 - baseProgress)), 95)}%)`, progress: Math.min(baseProgress + Math.round((attempt / 60) * (95 - baseProgress)), 95) });
+          const ffmpegCommand = `${inputParts.join(' ')} -filter_complex "${filterComplex}" ${mapArgs} -pix_fmt yuv420p -r 24 -preset medium -crf 20 -movflags +faststart {{out_1}}`;
+          console.log(`[FFmpeg] Command length: ${ffmpegCommand.length} chars, inputs: ${Object.keys(inputFiles).length}`);
+
+          const result = await withRetry(async () => {
+            return runFfmpegRequest(inputFiles, { out_1: 'video.mp4' }, ffmpegCommand, n >= 10 ? 900 : 600, sendAssemblyProgress);
+          }, { maxRetries: 2, baseDelay: 3000, onRetry: (attempt, err) => {
+            console.log(`[Retry] FFmpeg assembly attempt ${attempt + 1}: ${err.message}`);
+            sendAssemblyProgress(`Retrying video assembly (attempt ${attempt + 1})...`);
+          }});
+          videoUrl = result.out_1 || '';
+        } else {
+          // ── MULTI-PASS BATCHED ASSEMBLY (>FFMPEG_BATCH_SIZE scenes) ──
+          // Pass 1: Video batches (Ken Burns/motion + xfade per batch)
+          // Pass 2: Concatenate batches with crossfade + color grading
+          // Pass 3: Merge all audio clips sequentially
+          // Pass 4: Mux video + audio → final MP4
+          console.log(`[FFmpeg] Multi-pass batched assembly for ${n} scenes (batch size ${FFMPEG_BATCH_SIZE})`);
+
+          // ── PASS 1: Build video-only batches ──
+          const totalBatches = Math.ceil(n / FFMPEG_BATCH_SIZE);
+          sendAssemblyProgress(`Building cinematic video in ${totalBatches} batches...`);
+          const batchVideoUrls: string[] = [];
+          const batchDurations: number[] = [];
+
+          for (let bStart = 0; bStart < n; bStart += FFMPEG_BATCH_SIZE) {
+            const bEnd = Math.min(bStart + FFMPEG_BATCH_SIZE, n);
+            const bN = bEnd - bStart;
+            const batchIdx = Math.floor(bStart / FFMPEG_BATCH_SIZE) + 1;
+
+            sendAssemblyProgress(`Rendering video batch ${batchIdx}/${totalBatches}...`);
+
+            const bInputFiles: Record<string, string> = {};
+            const bInputParts: string[] = [];
+            const bFilterParts: string[] = [];
+            const bDurs: number[] = [];
+
+            for (let i = 0; i < bN; i++) {
+              const rec = sceneRecords[bStart + i];
+              const key = `in_${i}`;
+              bInputFiles[key] = rec.inputUrl;
+              // Rebuild input flag with batch-local key
+              const origFlag = rec.inputFlag;
+              const origKeyMatch = origFlag.match(/\{\{(in_\d+)\}\}/);
+              const bFlag = origKeyMatch ? origFlag.replace(`{{${origKeyMatch[1]}}}`, `{{${key}}}`) : `-i {{${key}}}`;
+              bInputParts.push(bFlag);
+              bFilterParts.push(`[${i}:v]${rec.filterBody}[v${i}]`);
+              bDurs.push(rec.duration);
+            }
+
+            // Build xfade for this batch
+            let bVideoFilter: string;
+            let bFinalLabel: string;
+            if (bN > 1) {
+              const safeTd = Math.min(transitionDur, Math.min(...bDurs) * 0.4);
+              const xParts: string[] = [];
+              let prev = '[v0]';
+              for (let k = 0; k < bN - 1; k++) {
+                let offset = 0;
+                for (let j = 0; j <= k; j++) offset += bDurs[j];
+                offset -= (k + 1) * safeTd;
+                offset = Math.max(0.5, offset);
+                const tr = CINEMATIC_TRANSITIONS[(bStart + k) % CINEMATIC_TRANSITIONS.length];
+                const next = k < bN - 2 ? `[xf${k}]` : '[outv]';
+                xParts.push(`${prev}[v${k + 1}]xfade=transition=${tr.ffmpegName}:duration=${safeTd.toFixed(2)}:offset=${offset.toFixed(2)}${next}`);
+                prev = next;
+              }
+              bVideoFilter = bFilterParts.join('; ') + '; ' + xParts.join('; ');
+              bFinalLabel = '[outv]';
+            } else {
+              bVideoFilter = bFilterParts[0];
+              bFinalLabel = '[v0]';
+            }
+
+            const bCmd = `${bInputParts.join(' ')} -filter_complex "${bVideoFilter}" -map "${bFinalLabel}" -c:v libx264 -pix_fmt yuv420p -r ${fps} -preset medium -crf 20 -movflags +faststart {{out_1}}`;
+            console.log(`[FFmpeg] Batch ${batchIdx}: ${bCmd.length} chars, ${bN} scenes`);
+
+            const bResult = await runFfmpegRequest(bInputFiles, { out_1: `batch_${batchIdx}.mp4` }, bCmd, 600);
+            const bUrl = bResult.out_1;
+            if (!bUrl) throw new Error(`Video batch ${batchIdx} failed`);
+            batchVideoUrls.push(bUrl);
+
+            const safeTd2 = bN > 1 ? Math.min(transitionDur, Math.min(...bDurs) * 0.4) : 0;
+            batchDurations.push(bDurs.reduce((a, b) => a + b, 0) - (bN - 1) * safeTd2);
+          }
+
+          // ── PASS 2: Concatenate batches ──
+          let videoOnlyUrl: string;
+          if (batchVideoUrls.length === 1) {
+            videoOnlyUrl = batchVideoUrls[0];
+          } else {
+            sendAssemblyProgress('Joining video segments with transitions...');
+            const cInputFiles: Record<string, string> = {};
+            const cInputParts: string[] = [];
+            for (let i = 0; i < batchVideoUrls.length; i++) {
+              cInputFiles[`in_${i}`] = batchVideoUrls[i];
+              cInputParts.push(`-i {{in_${i}}}`);
+            }
+            const bN2 = batchVideoUrls.length;
+            const cFilterArr: string[] = [];
+            for (let i = 0; i < bN2; i++) cFilterArr.push(`[${i}:v]settb=1/${fps}[v${i}]`);
+            let prev2 = '[v0]';
+            for (let k = 0; k < bN2 - 1; k++) {
+              let offset = 0;
+              for (let j = 0; j <= k; j++) offset += batchDurations[j];
+              offset -= (k + 1) * 1.0;
+              offset = Math.max(0.5, offset);
+              const next = k < bN2 - 2 ? `[xf${k}]` : '[outv]';
+              cFilterArr.push(`${prev2}[v${k + 1}]xfade=transition=fadeblack:duration=1.00:offset=${offset.toFixed(2)}${next}`);
+              prev2 = next;
+            }
+            const postParts = buildCinematicPostFilter('[outv]', '[final]');
+            const cFilter = cFilterArr.join('; ') + '; ' + postParts;
+            const cCmd = `${cInputParts.join(' ')} -filter_complex "${cFilter}" -map "[final]" -c:v libx264 -pix_fmt yuv420p -r ${fps} -preset medium -crf 20 -movflags +faststart {{out_1}}`;
+            console.log(`[FFmpeg] Concat batches: ${cCmd.length} chars`);
+            const cResult = await runFfmpegRequest(cInputFiles, { out_1: 'video_only.mp4' }, cCmd, 300, sendAssemblyProgress);
+            videoOnlyUrl = cResult.out_1;
+            if (!videoOnlyUrl) throw new Error('Video batch concatenation failed');
+          }
+
+          // ── PASS 3: Merge all audio clips ──
+          const validAudioUrls = sceneRecords.map(r => r.audioUrl).filter((u): u is string => !!u);
+          let narrationUrl: string | null = null;
+          if (validAudioUrls.length > 0) {
+            sendAssemblyProgress('Merging narration audio...');
+            const aInputFiles: Record<string, string> = {};
+            const aInputParts: string[] = [];
+            for (let i = 0; i < validAudioUrls.length; i++) {
+              const key = `in_${i}`;
+              aInputFiles[key] = validAudioUrls[i];
+              aInputParts.push(`-i {{${key}}}`);
+            }
+            const aN = validAudioUrls.length;
+            const concatLabels = aInputParts.map((_, i) => `[${i}:a]`).join('');
+            const aCmd = `${aInputParts.join(' ')} -filter_complex "${concatLabels}concat=n=${aN}:v=0:a=1[outa]" -map "[outa]" -c:a aac -b:a 192k -ar 24000 {{out_1}}`;
+            console.log(`[FFmpeg] Audio merge: ${aCmd.length} chars, ${aN} clips`);
+            const aResult = await runFfmpegRequest(aInputFiles, { out_1: 'narration.m4a' }, aCmd, 120);
+            narrationUrl = aResult.out_1 || null;
+          }
+
+          // ── PASS 4: Mux video + audio ──
+          if (narrationUrl) {
+            sendAssemblyProgress('Combining video and audio...');
+            const fResult = await runFfmpegRequest(
+              { in_video: videoOnlyUrl, in_audio: narrationUrl },
+              { out_1: 'final.mp4' },
+              `-i {{in_video}} -i {{in_audio}} -c:v copy -c:a aac -b:a 192k -shortest -movflags +faststart {{out_1}}`,
+              120
+            );
+            videoUrl = fResult.out_1 || '';
+          } else {
+            videoUrl = videoOnlyUrl;
+          }
         }
 
         if (!videoUrl) throw new Error('Video assembly timed out');
