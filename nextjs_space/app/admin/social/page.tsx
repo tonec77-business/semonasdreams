@@ -785,14 +785,41 @@ export default function AdminSocialPage() {
                             {post.imagePrompt && (
                               <div className="mt-3 pt-3 border-t border-white/5">
                                 <div className="flex items-center gap-2 mb-2">
-                                  <Image className="w-4 h-4 text-purple-400" />
-                                  <span className="text-xs text-white/40 font-medium">Image Idea</span>
+                                  {post.platform === 'tiktok' ? <Video className="w-4 h-4 text-cyan-400" /> : <Image className="w-4 h-4 text-purple-400" />}
+                                  <span className="text-xs text-white/40 font-medium">{post.platform === 'tiktok' ? 'Scroll-Stopper Frame' : 'Image Idea'}</span>
                                 </div>
-                                <p className="text-xs text-purple-400/70 leading-relaxed">{post.imagePrompt}</p>
+                                <p className={`text-xs leading-relaxed ${post.platform === 'tiktok' ? 'text-cyan-400/70' : 'text-purple-400/70'}`}>{post.imagePrompt}</p>
                               </div>
                             )}
 
-                            {post.notes && (
+                            {post.notes && post.notes.includes('🎬 VIDEO SCRIPT:') ? (
+                              <>
+                                <div className="mt-3 pt-3 border-t border-white/5">
+                                  <div className="flex items-center gap-2 mb-2">
+                                    <Video className="w-4 h-4 text-cyan-400" />
+                                    <span className="text-xs text-white/40 font-medium">Video Script</span>
+                                    <button
+                                      onClick={() => copyToClipboard(post.notes!.split('📋 STRATEGY:')[0].replace('🎬 VIDEO SCRIPT:\n', '').trim())}
+                                      className="text-[10px] text-cyan-400 hover:text-cyan-300 ml-auto"
+                                    >
+                                      Copy Script
+                                    </button>
+                                  </div>
+                                  <pre className="text-xs text-cyan-400/70 leading-relaxed whitespace-pre-wrap font-sans bg-cyan-500/5 rounded-lg p-3 border border-cyan-500/10">
+                                    {post.notes.split('📋 STRATEGY:')[0].replace('🎬 VIDEO SCRIPT:\n', '').trim()}
+                                  </pre>
+                                </div>
+                                {post.notes.includes('📋 STRATEGY:') && (
+                                  <div className="mt-3 pt-3 border-t border-white/5">
+                                    <div className="flex items-center gap-2 mb-2">
+                                      <AlertCircle className="w-4 h-4 text-amber-400" />
+                                      <span className="text-xs text-white/40 font-medium">Strategy Notes</span>
+                                    </div>
+                                    <p className="text-xs text-amber-400/70 leading-relaxed">{post.notes.split('📋 STRATEGY:\n')[1]?.trim()}</p>
+                                  </div>
+                                )}
+                              </>
+                            ) : post.notes ? (
                               <div className="mt-3 pt-3 border-t border-white/5">
                                 <div className="flex items-center gap-2 mb-2">
                                   <AlertCircle className="w-4 h-4 text-amber-400" />
@@ -800,7 +827,7 @@ export default function AdminSocialPage() {
                                 </div>
                                 <p className="text-xs text-amber-400/70 leading-relaxed">{post.notes}</p>
                               </div>
-                            )}
+                            ) : null}
                           </motion.div>
                         )}
                       </AnimatePresence>

@@ -54,7 +54,7 @@ Today is ${dayOfWeek}. Generate exactly 9 actionable daily social media tasks as
 Include a mix covering BOTH Instagram AND TikTok:
 1. (HIGH) One Instagram feed/carousel posting task — what to post and when (9-11 AM or 7-9 PM Pacific)
 2. (HIGH) One Instagram Reels task — a SPECIFIC Reel concept with exact filming steps, duration (15-30 sec), text overlays, and audio suggestions
-3. (HIGH) One TikTok posting task — a SPECIFIC TikTok video concept (15-60 sec). TikTok favors raw, authentic, fast-paced edits. Include: trending sound suggestion, text overlay timing, hook in first 2 seconds, and a specific BookTok angle
+3. (HIGH) One TikTok posting task — a SPECIFIC TikTok VIDEO concept (15-60 sec). NOT an image — always a video. TikTok is video-first. Include: specific trending sound/song name, exact text overlay copy + timing, hook in first 1-2 seconds (pattern interrupt), shot-by-shot breakdown, and a BookTok angle that feels current and unhinged, not corporate
 4. (HIGH) One engagement task — name specific bookish accounts on BOTH platforms (e.g., IG: @bookofthemonth, @reaborbooks; TikTok: @aymansbooks, @jack.edwards) and what kind of comment to leave
 5. (MEDIUM) One TikTok growth task — specific BookTok strategy (duets, stitches, trending sounds, comment engagement)
 6. (MEDIUM) One IG growth task — specific follow/engage strategy for today
@@ -172,51 +172,63 @@ INSTAGRAM:
 - Include community tags: #BookTok #Bookstagram #BookishCommunity
 - DON'T include made-up branded hashtags unless it's #SemonasDreams
 
-TIKTOK:
-- Keep captions SHORT (under 300 chars ideally) — TikTok captions are secondary to the video
-- Hashtags: 3-6 max, focus on discoverability: #BookTok #AIMovie #BookToMovie #FYP #SemonasDreams
-- Always suggest a trending or popular sound/audio
-- Hook in the FIRST 2 SECONDS — "POV:", "Wait for it", "Nobody asked but", a dramatic reveal
-- TikTok favors raw, authentic, chaotic energy over polished production
-- Include text overlay suggestions (what text appears on screen and when)
-- End with a question or call for comments to boost engagement
+TIKTOK (THIS IS THE PRIORITY PLATFORM — MAKE THESE FIRE):
+- TikTok is ALL about VIDEO. Every TikTok post must be a detailed video concept — never a static image.
+- Keep captions SHORT (under 300 chars) — the video does the talking
+- Hashtags: 3-6 max: #BookTok #AIMovie #BookToMovie #FYP #SemonasDreams
+- Always suggest a SPECIFIC trending or viral sound/audio (name the actual song, artist, or TikTok sound name)
+- Hook in the FIRST 1-2 SECONDS — this is life or death on TikTok. Use pattern interrupts:
+  * Start mid-action, mid-sentence, or with something visually jarring
+  * "POV:", "Wait for it", "Nobody asked but", "No because WHY does this go so hard"
+  * Show the result FIRST, then the process (reverse reveal)
+- TikTok favors RAW, UNHINGED, CHAOTIC energy over polished production
+- Fast cuts, screen recordings, face-to-camera reactions, green screen effects
+- Include EXACT text overlay copy + timing (e.g., "0-2s: 'I turned Dracula into a movie with AI' 3-5s: [show cinematic scene] 6-8s: 'and it actually goes hard??'")
+- End with engagement bait: "comment your book and I'll make it next" / "part 2?" / "which one hits different?"
+- Think like a 22-year-old BookTok creator, not a brand. Messy > perfect. Personality > production value.
+- Reference CURRENT TikTok trends, memes, formats. Think: green screen reactions, "put a finger down", storytime format, "things that just make sense", transition trends
 
 === POST FORMAT ===
 
 Generate exactly 4 posts as a JSON array:
 1. One Instagram "feed" or "carousel" post (platform: "instagram")
 2. One Instagram "reel" post (platform: "instagram")
-3. One TikTok video post (platform: "tiktok", postType: "tiktok_video")
-4. One TikTok duet/stitch concept (platform: "tiktok", postType: "tiktok_video")
+3. One TikTok video post (platform: "tiktok", postType: "tiktok_video") — a FULL video concept with shot-by-shot breakdown
+4. One TikTok engagement/trend video (platform: "tiktok", postType: "tiktok_video") — built around a current trend, duet, stitch, or interactive format
 
 Each object MUST include:
 - "platform": "instagram" or "tiktok"
 - "postType": "feed", "carousel", "reel" (for IG), or "tiktok_video" (for TikTok)
 - "caption": full caption. IG max 2200 chars. TikTok max 300 chars. Must pass as human-written. For video posts, hook in first line.
 - "hashtags": hashtags as a string (12-18 for IG, 3-6 for TikTok)
-- "imagePrompt": HYPER-SPECIFIC visual description like a cinematographer's shot list. Include:
-  * Exact subject, scene composition (rule of thirds, centered hero, dutch angle, overhead)
-  * Camera + lens: "Sony A7R V with Zeiss 85mm f/1.4" or "Arri Alexa with anamorphic Cooke"
-  * Lighting setup: "warm tungsten key light from upper-left, cool blue fill, rim light"
-  * Color palette: hex codes or film references ("Blade Runner 2049 teal-orange grade")
-  * Atmosphere: dust motes, rain, lens flare, volumetric fog, bokeh quality
-  * For REELS/TIKTOK: exact 4-scene storyboard with scene descriptions and text overlay timing
+- "videoScript": (REQUIRED for TikTok, optional for IG Reels) A detailed shot-by-shot video script. Format:
+  * Total duration (15-60 seconds)
+  * Shot-by-shot breakdown with EXACT timing: "0-2s: [Camera facing you] 'Okay so I built an AI that—' [cut]"
+  * Text overlay copy + when it appears on screen
+  * Suggested transitions (jump cut, swipe, zoom, morph)
+  * Audio/sound suggestion (specific song name, trending sound, or voiceover notes)
+  * On-screen actions: what you're doing, showing, or reacting to
+  * End screen: CTA text overlay + what you say
+- "imagePrompt": For IG posts: HYPER-SPECIFIC cinematographer's shot list. For TikTok: describe the KEY VISUAL MOMENT (the thumbnail/hook frame) — what the viewer sees in the first frame that makes them stop scrolling. Include:
+  * For IG: exact subject, composition, camera + lens, lighting, color palette, atmosphere
+  * For TikTok: the "scroll-stopper" frame — the most dramatic/intriguing visual moment
   * Always: "dark luxury aesthetic, gold accents (#D4AF37), black (#0a0a0a)"
-  * Style reference: a real cinematographer, film, or photographer
-- "notes": posting strategy, optimal time (Pacific), engagement hooks, and for TikTok: suggested sound/audio
+- "notes": posting strategy, optimal time (Pacific), engagement hooks, and for TikTok: the SPECIFIC trending sound/song name + why this format works right now
 
-REEL/TIKTOK IDEAS (pick or invent similar):
-- Screen recording of a book being transformed on the platform
-- "POV: your favorite book just became a movie" dramatic reveal
-- Side-by-side: book passage vs AI cinematic scene
-- "Books I'd turn into movies" tier list
-- "What [classic] would look like as a 2026 movie"
-- "Tell me a book and I'll show you it as a movie scene" (great for TikTok engagement)
-- Trending audio + book-to-cinema transition montage
-- "Reply to @username" TikTok format — respond to a fake/real BookTok comment
-- "I built an AI that turns books into movies. Here's Dracula." — founder story angle
-- Duet a BookTok creator's "books I wish were movies" video with your AI version
-- "Day in my life building an AI movie startup in Portland" — authentic founder content
+TIKTOK VIDEO CONCEPTS (pick or remix — make them feel CURRENT and UNHINGED):
+- "I built an AI that turns books into movies and honestly it's getting scary good" — screen recording with face cam reaction
+- "POV: you just watched your comfort book become a cinematic masterpiece" — emotional reaction + scene reveal
+- Green screen over a Reddit post: "What book deserves a movie?" → show your AI version
+- "Ranking books by how CINEMATIC my AI made them" tier list — fast cuts between scenes
+- "Comment a book. I'll turn it into a movie scene in 24 hours" — engagement machine
+- "This is what [Dracula/Frankenstein/Pride & Prejudice] looks like as a 2026 movie" — dramatic reveal with trending audio
+- Stitch a BookToker saying "I wish this was a movie" → "say less" [show AI movie]
+- "Things that just make sense: turning your favorite book into an actual movie" — trending format
+- Face-to-camera storytime: "So I quit my job to build an AI that makes movies from books and—" founder story
+- "Book vs Movie vs MY AI version" three-way comparison — fast cuts, dramatic music
+- Screen recording speedrun: upload book → customize → generate → final movie in 30 seconds
+- "Nobody: ... Me at 3am turning every book I own into a movie:" — relatable BookTok energy
+- Duet/stitch reaction to bad book-to-movie adaptations: "what if I told you AI could do better"
 
 Do NOT repeat these recent topics:
 ${recentCaptions || '(none)'}`,
@@ -229,21 +241,27 @@ ${recentCaptions || '(none)'}`,
     const postMatch = postRaw.match(/\[\s*\{[\s\S]*\}\s*\]/);
     posts = postMatch ? JSON.parse(postMatch[0]) : JSON.parse(postRaw);
 
-    // Save post to DB
+    // Save post to DB — for TikTok, combine videoScript + notes into notes field
     const savedPosts = await Promise.all(
-      posts.map(p =>
-        prisma.socialPost.create({
+      posts.map(p => {
+        const videoScript = (p as Record<string, unknown>).videoScript as string | undefined;
+        const combinedNotes = [
+          videoScript ? `🎬 VIDEO SCRIPT:\n${videoScript}` : '',
+          p.notes ? `📋 STRATEGY:\n${p.notes}` : '',
+        ].filter(Boolean).join('\n\n') || null;
+
+        return prisma.socialPost.create({
           data: {
             platform: p.platform || 'instagram',
             postType: p.postType || 'feed',
             caption: p.caption,
             hashtags: Array.isArray(p.hashtags) ? p.hashtags.join(' ') : (p.hashtags || null),
             imagePrompt: p.imagePrompt || null,
-            notes: p.notes || null,
+            notes: combinedNotes,
             status: 'draft',
           },
-        })
-      )
+        });
+      })
     );
 
     // Send daily email

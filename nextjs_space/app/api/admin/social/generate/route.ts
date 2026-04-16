@@ -63,20 +63,26 @@ Generate exactly 4 social media posts as a JSON array — 2 for Instagram, 2 for
 - "postType": "feed", "reel", or "carousel" (for IG), or "tiktok_video" (for TikTok)
 - "caption": full human-written caption. IG max 2200 chars. TikTok max 300 chars. For video posts, hook in first line.
 - "hashtags": 12-18 hashtags for IG, 3-6 for TikTok (mix popular + niche bookish)
-- "imagePrompt": HYPER-SPECIFIC visual description like a cinematographer's shot list. Include:
-  * The exact subject, scene, and composition (rule of thirds, centered, dutch angle, etc.)
-  * Camera + lens: "Shot on Sony A7R V with Zeiss 85mm f/1.4" or "Arri Alexa Mini with anamorphic Cooke S4"
-  * Lighting: "warm tungsten key light from upper-left, cool fill from right, rim light behind subject"
-  * Color palette: specific hex codes or film references ("Blade Runner 2049 teal-orange grade")
-  * Atmosphere: dust motes, rain, lens flare, volumetric fog, bokeh quality
-  * For REELS/TIKTOK: exact 4-scene storyboard with scene descriptions, camera movements, text overlay timing, suggested audio
-  * Always include: "dark luxury aesthetic, gold accents (#D4AF37), black backgrounds (#0a0a0a)"
-  * Style reference: name a real cinematographer, film, or photographer for reference
-- "notes": posting strategy, optimal time (Pacific), engagement hooks, and for TikTok: suggested trending sound/audio
+- "videoScript": (REQUIRED for TikTok, optional for IG Reels) Shot-by-shot video script with:
+  * Total duration (15-60s)
+  * Exact timing per shot: "0-2s: [face to camera] 'Okay so—' [jump cut]"
+  * Text overlay copy + when it appears
+  * Transitions (jump cut, swipe, zoom)
+  * Specific sound/song suggestion
+  * End screen CTA
+- "imagePrompt": For IG: cinematographer's shot list with camera, lens, lighting, color. For TikTok: the KEY "scroll-stopper" frame — the most dramatic visual moment that makes someone stop mid-scroll. Always: "dark luxury aesthetic, gold accents (#D4AF37), black (#0a0a0a)"
+- "notes": posting strategy, optimal time (Pacific), engagement hooks, for TikTok: specific trending sound name + why the format works
 
-TIKTOK RULES: Short captions, 3-6 hashtags (#BookTok #FYP #AIMovie), hook in first 2 seconds, raw/authentic > polished, end with question for comments.
+TIKTOK RULES (MAKE THESE HIT):
+- Every TikTok = a VIDEO concept. Never a static image. Screen recordings, face-to-camera, green screen, fast cuts.
+- Short captions (<300 chars), 3-6 hashtags (#BookTok #FYP #AIMovie)
+- Hook in FIRST 1-2 SECONDS — pattern interrupt, start mid-action, show result first
+- Raw/unhinged > polished. Think 22-year-old BookTok creator energy, not brand voice.
+- Name SPECIFIC trending sounds/songs
+- End with engagement bait: "comment your book", "which hits different?", "part 2?"
+- Formats: green screen reactions, tier lists, storytime, "POV:", screen recording speedruns, duet reactions, "things that just make sense"
 
-Vary content: hot takes, behind-the-scenes, engagement posts, Reel/TikTok concepts.
+Vary content: hot takes, behind-the-scenes, engagement posts, trend-jacking, founder stories.
 Do NOT repeat topics from these recent posts:
 ${recentCaptions || '(none yet)'}`,
         },
@@ -99,21 +105,27 @@ ${recentCaptions || '(none yet)'}`,
       notes: string;
     }> = jsonMatch ? JSON.parse(jsonMatch[0]) : JSON.parse(raw);
 
-    // Save to database — normalize hashtags (LLM may return string or array)
+    // Save to database — normalize hashtags, combine videoScript + notes for TikTok
     const created = await Promise.all(
-      posts.map((p) =>
-        prisma.socialPost.create({
+      posts.map((p) => {
+        const videoScript = (p as Record<string, unknown>).videoScript as string | undefined;
+        const combinedNotes = [
+          videoScript ? `🎬 VIDEO SCRIPT:\n${videoScript}` : '',
+          p.notes ? `📋 STRATEGY:\n${p.notes}` : '',
+        ].filter(Boolean).join('\n\n') || null;
+
+        return prisma.socialPost.create({
           data: {
             platform: p.platform || 'instagram',
             postType: p.postType || 'feed',
             caption: p.caption,
             hashtags: Array.isArray(p.hashtags) ? p.hashtags.join(' ') : (p.hashtags || null),
             imagePrompt: p.imagePrompt || null,
-            notes: p.notes || null,
+            notes: combinedNotes,
             status: 'draft',
           },
-        })
-      )
+        });
+      })
     );
 
     return NextResponse.json({ posts: created, count: created.length });
