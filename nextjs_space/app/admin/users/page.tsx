@@ -11,7 +11,7 @@ import {
   Send, Filter, Eye, CreditCard, Star, Sparkles, Zap,
   UserPlus, Clock, AlertTriangle, RefreshCw, FileText,
   Download, ExternalLink, BarChart3, Map, BookOpen, Palette, Film, Layers,
-  Smartphone, MessageSquare, Copy, Phone,
+  Smartphone, MessageSquare, Copy, Phone, Lightbulb, TrendingUp, ListTodo,
 } from 'lucide-react';
 
 // ── Types ────────────────────────────────────────────────
@@ -511,101 +511,80 @@ export default function AdminUsersPage() {
           <p className="text-white/60 mt-1">Manage accounts, invites, and site documents</p>
         </div>
 
-        {/* Tab Switcher */}
-        <div className="flex gap-2 mb-6">
-          <button
-            onClick={() => setTab('users')}
-            className={`px-5 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-all ${
-              tab === 'users'
-                ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-black'
-                : 'bg-white/5 text-white/60 border border-white/10 hover:border-amber-500/30'
-            }`}
-          >
-            <Users className="w-4 h-4" />
-            All Accounts ({pagination.total})
-          </button>
-          <button
-            onClick={() => setTab('invites')}
-            className={`px-5 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-all ${
-              tab === 'invites'
-                ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-black'
-                : 'bg-white/5 text-white/60 border border-white/10 hover:border-amber-500/30'
-            }`}
-          >
-            <Gift className="w-4 h-4" />
-            Friends & Family Invites
-          </button>
-          <button
-            onClick={() => setTab('files')}
-            className={`px-5 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-all ${
-              tab === 'files'
-                ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-black'
-                : 'bg-white/5 text-white/60 border border-white/10 hover:border-amber-500/30'
-            }`}
-          >
-            <FileText className="w-4 h-4" />
-            Site Files
-          </button>
-          <button
-            onClick={() => setTab('issues')}
-            className={`px-5 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-all ${
-              tab === 'issues'
-                ? 'bg-gradient-to-r from-amber-500 to-amber-600 text-black'
-                : 'bg-white/5 text-white/60 border border-white/10 hover:border-amber-500/30'
-            }`}
-          >
-            <AlertTriangle className="w-4 h-4" />
-            Issue Reports
-            {issues.filter(i => i.status === 'open').length > 0 && (
-              <span className="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-red-500 text-white font-bold">
-                {issues.filter(i => i.status === 'open').length}
-              </span>
-            )}
-          </button>
-          <button
-            onClick={() => setTab('errors')}
-            className={`px-5 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-all ${
-              tab === 'errors'
-                ? 'bg-gradient-to-r from-red-500 to-red-600 text-white'
-                : 'bg-white/5 text-white/60 border border-white/10 hover:border-red-500/30'
-            }`}
-          >
-            <BarChart3 className="w-4 h-4" />
-            Error Dashboard
-            {errorData && parseInt(errorData.stats.failureRate) > 10 && (
-              <span className="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-red-500 text-white font-bold">
-                !
-              </span>
-            )}
-          </button>
-          <a
-            href="/admin/social"
-            className="px-5 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-all bg-white/5 text-pink-400 border border-white/10 hover:border-pink-500/30 hover:bg-pink-500/10"
-          >
-            <Layers className="w-4 h-4" />
-            Social Hub
-          </a>
-          <a
-            href="/admin/todos"
-            className="px-5 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-all bg-white/5 text-[#D4AF37] border border-white/10 hover:border-[#D4AF37]/30 hover:bg-[#D4AF37]/10"
-          >
-            <FileText className="w-4 h-4" />
-            TODO List
-          </a>
-          <a
-            href="/admin/ideas"
-            className="px-5 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-all bg-white/5 text-purple-400 border border-white/10 hover:border-purple-500/30 hover:bg-purple-500/10"
-          >
-            💡
-            Ideas
-          </a>
-          <a
-            href="/admin/financials"
-            className="px-5 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-all bg-white/5 text-emerald-400 border border-white/10 hover:border-emerald-500/30 hover:bg-emerald-500/10"
-          >
-            📊
-            P&L
-          </a>
+        {/* ═══════════ Section Tabs (page-internal views) ═══════════ */}
+        <div className="mb-3">
+          <div className="text-[10px] uppercase tracking-[0.18em] text-white/40 font-semibold mb-2 px-1">
+            Command Center
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {[
+              { key: 'users', label: `Accounts`, count: pagination.total, icon: Users, activeClass: 'from-amber-500 to-amber-600 text-black', hoverClass: 'hover:border-amber-500/30 hover:text-amber-300' },
+              { key: 'invites', label: 'Invites', icon: Gift, activeClass: 'from-amber-500 to-amber-600 text-black', hoverClass: 'hover:border-amber-500/30 hover:text-amber-300' },
+              { key: 'files', label: 'Site Files', icon: FileText, activeClass: 'from-amber-500 to-amber-600 text-black', hoverClass: 'hover:border-amber-500/30 hover:text-amber-300' },
+              { key: 'issues', label: 'Issues', icon: AlertTriangle, badge: issues.filter(i => i.status === 'open').length, badgeClass: 'bg-red-500 text-white', activeClass: 'from-amber-500 to-amber-600 text-black', hoverClass: 'hover:border-amber-500/30 hover:text-amber-300' },
+              { key: 'errors', label: 'Errors', icon: BarChart3, badge: errorData && parseInt(errorData.stats.failureRate) > 10 ? '!' : 0, badgeClass: 'bg-red-500 text-white', activeClass: 'from-red-500 to-red-600 text-white', hoverClass: 'hover:border-red-500/30 hover:text-red-300' },
+            ].map((t) => {
+              const Icon = t.icon;
+              const active = tab === t.key;
+              return (
+                <button
+                  key={t.key}
+                  onClick={() => setTab(t.key as any)}
+                  className={`h-10 px-4 rounded-lg flex items-center gap-2 text-sm font-medium transition-all whitespace-nowrap ${
+                    active
+                      ? `bg-gradient-to-r ${t.activeClass} shadow-md shadow-black/30`
+                      : `bg-white/[0.04] text-white/70 border border-white/10 ${t.hoverClass}`
+                  }`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{t.label}</span>
+                  {typeof t.count === 'number' && (
+                    <span className={`ml-0.5 px-1.5 py-0.5 text-[10px] rounded-md font-semibold ${active ? 'bg-black/20 text-black/80' : 'bg-white/10 text-white/70'}`}>
+                      {t.count}
+                    </span>
+                  )}
+                  {!!t.badge && (
+                    <span className={`ml-0.5 min-w-[18px] h-[18px] px-1 flex items-center justify-center text-[10px] rounded-full font-bold ${t.badgeClass}`}>
+                      {t.badge}
+                    </span>
+                  )}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* ═══════════ External Tools (link to other admin pages) ═══════════ */}
+        <div className="mb-6">
+          <div className="text-[10px] uppercase tracking-[0.18em] text-white/40 font-semibold mb-2 px-1">
+            Tools
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {[
+              { href: '/admin/social', label: 'Social Hub', icon: Layers, color: 'pink' },
+              { href: '/admin/todos', label: 'TODO List', icon: ListTodo, color: 'gold' },
+              { href: '/admin/ideas', label: 'Ideas', icon: Lightbulb, color: 'purple' },
+              { href: '/admin/financials', label: 'P&L', icon: TrendingUp, color: 'emerald' },
+            ].map((link) => {
+              const Icon = link.icon;
+              const colorMap: Record<string, string> = {
+                pink: 'text-pink-400 hover:border-pink-500/40 hover:bg-pink-500/10 hover:text-pink-300',
+                gold: 'text-[#D4AF37] hover:border-[#D4AF37]/40 hover:bg-[#D4AF37]/10 hover:text-[#F0C75E]',
+                purple: 'text-purple-400 hover:border-purple-500/40 hover:bg-purple-500/10 hover:text-purple-300',
+                emerald: 'text-emerald-400 hover:border-emerald-500/40 hover:bg-emerald-500/10 hover:text-emerald-300',
+              };
+              return (
+                <a
+                  key={link.href}
+                  href={link.href}
+                  className={`h-10 px-4 rounded-lg flex items-center gap-2 text-sm font-medium bg-white/[0.04] border border-white/10 transition-all whitespace-nowrap ${colorMap[link.color]}`}
+                >
+                  <Icon className="w-4 h-4 shrink-0" />
+                  <span>{link.label}</span>
+                </a>
+              );
+            })}
+          </div>
         </div>
 
         {/* ═══════════ USERS TAB ═══════════ */}
