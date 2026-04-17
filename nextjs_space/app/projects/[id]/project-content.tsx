@@ -1037,7 +1037,7 @@ export function ProjectContent() {
                               <label className="flex items-center gap-2 text-sm font-medium text-platinum-300 mb-3">
                                 <Film className="w-4 h-4 text-gold-400" /> Video Quality
                               </label>
-                              <div className="grid grid-cols-3 gap-3">
+                              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                                 {VIDEO_QUALITY_TIERS.map(tier => {
                                   const planOrder = ['dreamer', 'storyteller', 'visionary', 'studio'];
                                   const userPlanIndex = planOrder.indexOf(userPlan.toLowerCase());

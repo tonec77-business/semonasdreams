@@ -54,6 +54,7 @@ export const AI_BOOK_LIMITS: Record<string, number> = {
  */
 export const CREDIT_COSTS = {
   video_generation: 125,    // 125 credits per chapter video ($1.25) — accounts for Higgsfield as primary provider
+  manus_premium: 500,       // 500 credits per Manus Premium video ($5.00) — highest cinematic quality
   image_reroll: 15,         // 15 credits per image re-roll ($0.15)
   scene_remix: 15,          // 15 credits per scene remix ($0.15)
   dream_poster: 20,         // 20 credits per dream poster ($0.20)

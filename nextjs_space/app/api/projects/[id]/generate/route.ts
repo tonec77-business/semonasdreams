@@ -12,6 +12,7 @@ import { generateMotionVideoWithFallback, getAvailableProviders, PROVIDER_CLIP_D
 import { withRetry } from '@/lib/retry';
 import { buildXfadeChain, buildCinematicPostFilter, runFfmpegRequest, FFMPEG_BATCH_SIZE, CINEMATIC_TRANSITIONS } from '@/lib/video-transitions';
 import { assignCharacterVoices, parseDialogueScript, type VoiceCast } from '@/lib/character-voices';
+import { isFluxProAvailable, generateFluxProImage } from '@/lib/flux-pro';
 
 export const dynamic = 'force-dynamic';
 const MAX_AUTO_RETRIES = 1; // Auto-retry the entire pipeline once on failure
@@ -94,9 +95,11 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     );
   }
 
-  // Deduct credits (if user has credits balance)
+  // Deduct credits (if user has credits balance) — Manus Premium costs 4x standard
+  const projectQualityPref = (await prisma.project.findFirst({ where: { id: params.id }, select: { videoQuality: true } }))?.videoQuality;
+  const creditCost = projectQualityPref === 'manus_premium' ? CREDIT_COSTS.manus_premium : CREDIT_COSTS.video_generation;
   try {
-    await deductCredits(userId, CREDIT_COSTS.video_generation, 'video_generation', params.id, 'Chapter video generation');
+    await deductCredits(userId, creditCost, 'video_generation', params.id, projectQualityPref === 'manus_premium' ? 'Manus Premium video generation' : 'Chapter video generation');
   } catch {
     // Credits deduction is best-effort for subscription users
     // Only block if they're on a credit-only model (future)
@@ -129,7 +132,7 @@ export async function POST(req: Request, { params }: { params: { id: string } })
   const providerList = getAvailableProviders().map(p => p.name).join(', ') || 'none';
   console.log(`[VideoQuality] userId=${userId} isVIP=${isVIP} isPaid=${isPaidUser} hasMotion=${hasMotionAccess} isStudio=${isStudioTier} motionAllowed=${motionLimitCheck.allowed} providers=[${providerList}] → maxQuality=${maxQuality} preferredQuality=${preferredQuality}`);
 
-  const qualityRank: Record<string, number> = { slideshow: 0, cinematic: 1, motion: 2 };
+  const qualityRank: Record<string, number> = { slideshow: 0, cinematic: 1, motion: 2, manus_premium: 3 };
   let videoQuality: string;
   if (preferredQuality === 'auto' || !qualityRank.hasOwnProperty(preferredQuality)) {
     videoQuality = maxQuality;
@@ -137,7 +140,12 @@ export async function POST(req: Request, { params }: { params: { id: string } })
     // Honor preference but cap at plan maximum
     videoQuality = qualityRank[preferredQuality] <= qualityRank[maxQuality] ? preferredQuality : maxQuality;
   }
+  // Manus Premium requires studio tier — if selected but not allowed, fall back to motion or cinematic
+  if (videoQuality === 'manus_premium' && !isStudioTier && !isVIP) {
+    videoQuality = hasMotionAccess && hasMotionProvider && motionLimitCheck.allowed ? 'motion' : 'cinematic';
+  }
   const useLuma = videoQuality === 'motion';
+  const useFluxPro = !!process.env.REPLICATE_API_TOKEN; // Flux Pro for image gen when available
 
   const project = await prisma.project.findFirst({
     where: { id: params.id, userId },
@@ -439,6 +447,49 @@ Respond ONLY with valid JSON array:
 
         await sendEvent(controller, { step: 'analyze', message: `Created ${createdScenes.length} scenes`, progress: 15 });
 
+        // ========== MANUS PREMIUM: Dispatch to external Manus AI and return ==========
+        if (videoQuality === 'manus_premium') {
+          const manusWebhookUrl = process.env.MANUS_WEBHOOK_URL;
+          if (manusWebhookUrl) {
+            sendEvent(controller, { step: 'images', message: 'Dispatching to Manus AI for premium asset generation...', progress: 20 });
+            try {
+              const callbackUrl = `${process.env.NEXTAUTH_URL}/api/projects/${params.id}/manus-callback`;
+              const manusPayload = {
+                projectId: params.id,
+                callbackUrl,
+                scenes: createdScenes.map((s, idx) => ({
+                  sceneId: s.id,
+                  orderIndex: idx,
+                  description: s.description,
+                  narration: s.narrationText,
+                })),
+                styleEngine: aestheticEngine?.id || 'cinematic-realism',
+                stylePrompt: aestheticStylePrompt,
+                negativePrompt: aestheticNegativePrompt,
+              };
+              await fetch(manusWebhookUrl, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(manusPayload),
+              });
+              await withPrismaRetry(() => prisma.project.update({
+                where: { id: params.id },
+                data: { status: 'awaiting_manus' },
+              }));
+              sendEvent(controller, { step: 'complete', message: 'Dispatched to Manus AI — your premium video will be delivered when ready.', progress: 100 });
+              controller.close();
+              return; // Pipeline pauses — Manus callback will trigger FFmpeg assembly
+            } catch (manusErr) {
+              console.error('[ManusPremium] Dispatch failed, falling back to standard pipeline:', manusErr);
+              sendEvent(controller, { step: 'images', message: 'Manus AI unavailable — generating with standard pipeline...', progress: 16 });
+              // Fall through to standard pipeline below
+            }
+          } else {
+            console.log('[ManusPremium] MANUS_WEBHOOK_URL not configured, falling back to standard pipeline');
+            sendEvent(controller, { step: 'images', message: 'Manus Premium not yet configured — generating with enhanced pipeline...', progress: 16 });
+          }
+        }
+
         // ========== STEP 2: GENERATE IMAGES WITH STYLE ANCHOR ==========
         // Strategy: Generate Scene 1 first, analyze its visual style via vision API,
         // then inject that "style DNA" into all subsequent scene prompts for consistency.
@@ -470,6 +521,19 @@ Respond ONLY with valid JSON array:
           if (updatedCharacterPromptSection) imagePrompt += updatedCharacterPromptSection;
 
           try {
+            // ── Flux 1.1 Pro path (when REPLICATE_API_TOKEN is configured) ──
+            if (useFluxPro) {
+              console.log(`[FluxPro] Generating scene ${i} image via Flux 1.1 Pro`);
+              const fluxUrl = await withRetry(
+                () => generateFluxProImage(imagePrompt, params.id, scene.id),
+                { maxRetries: 1, baseDelay: 2000, onRetry: (a, e) => console.log(`[Retry] Flux scene ${i} attempt ${a + 1}: ${e.message}`) },
+              );
+              await withPrismaRetry(() => prisma.scene.update({ where: { id: scene.id }, data: { imageUrl: fluxUrl } }));
+              logUsage({ userId: safeUserId, projectId: params.id, operationType: 'image_generation', model: 'flux-1.1-pro', imageCount: 1, metadata: { sceneIndex: i, quality: 'hd', size: '16:9' } }).catch(() => {});
+              return fluxUrl;
+            }
+
+            // ── Default Abacus AI (gpt-5.1) path ──
             const imgRes = await withRetry(() => fetch(LLM_API_URL, {
               method: 'POST',
               headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },

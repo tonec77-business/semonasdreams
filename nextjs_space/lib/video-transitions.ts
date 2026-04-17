@@ -216,6 +216,14 @@ export const VIDEO_QUALITY_TIERS = [
     minPlan: 'visionary',
     badge: 'PREMIUM',
   },
+  {
+    id: 'manus_premium',
+    label: 'Manus Premium',
+    icon: '🏆',
+    description: 'Highest-quality cinematic images & video via Manus AI',
+    minPlan: 'studio',
+    badge: 'ULTRA',
+  },
 ] as const;
 
 export type VideoQualityTier = typeof VIDEO_QUALITY_TIERS[number]['id'];
