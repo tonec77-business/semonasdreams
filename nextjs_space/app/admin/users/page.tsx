@@ -599,6 +599,13 @@ export default function AdminUsersPage() {
             💡
             Ideas
           </a>
+          <a
+            href="/admin/financials"
+            className="px-5 py-2.5 rounded-lg flex items-center gap-2 font-medium transition-all bg-white/5 text-emerald-400 border border-white/10 hover:border-emerald-500/30 hover:bg-emerald-500/10"
+          >
+            📊
+            P&L
+          </a>
         </div>
 
         {/* ═══════════ USERS TAB ═══════════ */}
