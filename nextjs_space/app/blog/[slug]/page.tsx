@@ -61,6 +61,9 @@ export default function BlogArticlePage({ params }: Props) {
     '@type': 'BlogPosting',
     headline: post.title,
     description: post.description,
+    image: post.coverImage.startsWith('http')
+      ? post.coverImage
+      : `https://i.ytimg.com/vi/7Uuoeci7hBU/hqdefault.jpg`,
     author: {
       '@type': 'Organization',
       name: "Semona's Dreams",
@@ -78,6 +81,12 @@ export default function BlogArticlePage({ params }: Props) {
     dateModified: post.updatedAt,
     mainEntityOfPage: `https://semonasdreams.com/blog/${post.slug}`,
     keywords: post.tags.join(', '),
+    inLanguage: 'en-US',
+    isPartOf: {
+      '@type': 'Blog',
+      name: "Semona's Dreams Blog",
+      url: 'https://semonasdreams.com/blog',
+    },
   };
 
   return (
