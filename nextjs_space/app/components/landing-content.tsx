@@ -32,7 +32,7 @@ function LandingHeader() {
     { href: '/compare', label: 'Compare' },
     { href: '/blog', label: 'Blog' },
     { href: '/for-authors', label: 'For Authors', gold: true },
-    { href: '/early-access', label: 'Early Access', gold: true },
+    { href: '/founding-member', label: 'Founding Member', gold: true },
   ];
   const navLinks = allNavLinks.filter((l) => !('hidden' in l && l.hidden));
 

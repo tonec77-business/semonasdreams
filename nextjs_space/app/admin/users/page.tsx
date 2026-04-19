@@ -46,7 +46,16 @@ interface Invite {
   redeemedAt: string | null;
 }
 
-type Tab = 'users' | 'invites' | 'files' | 'issues' | 'errors' | 'settings';
+type Tab = 'users' | 'invites' | 'files' | 'issues' | 'errors' | 'waitlist' | 'settings';
+
+interface WaitlistEntry {
+  id: string;
+  email: string;
+  name: string | null;
+  interest: string;
+  source: string;
+  createdAt: string;
+}
 
 interface IssueReport {
   id: string;
@@ -167,6 +176,8 @@ export default function AdminUsersPage() {
   // Site settings state
   const [siteSettings, setSiteSettings] = useState<Record<string, string>>({});
   const [settingsLoading, setSettingsLoading] = useState(false);
+  const [waitlistEntries, setWaitlistEntries] = useState<WaitlistEntry[]>([]);
+  const [waitlistCount, setWaitlistCount] = useState(0);
   const [errorDays, setErrorDays] = useState(7);
   const [expandedError, setExpandedError] = useState<string | null>(null);
   const [refunding, setRefunding] = useState<string | null>(null);
@@ -327,6 +338,19 @@ export default function AdminUsersPage() {
   useEffect(() => {
     if (tab === 'settings' && session) fetchSiteSettings();
   }, [tab, fetchSiteSettings, session]);
+
+  const fetchWaitlist = useCallback(async () => {
+    try {
+      const res = await fetch('/api/waitlist?detail=true');
+      const data = await res.json();
+      setWaitlistEntries(data.entries || []);
+      setWaitlistCount(data.count || 0);
+    } catch { /* ignore */ }
+  }, []);
+
+  useEffect(() => {
+    if (tab === 'waitlist' && session) fetchWaitlist();
+  }, [tab, fetchWaitlist, session]);
 
   const toggleSiteSetting = async (key: string) => {
     const current = siteSettings[key] === 'true';
@@ -557,6 +581,7 @@ export default function AdminUsersPage() {
               { key: 'files', label: 'Site Files', icon: FileText, activeClass: 'from-amber-500 to-amber-600 text-black', hoverClass: 'hover:border-amber-500/30 hover:text-amber-300' },
               { key: 'issues', label: 'Issues', icon: AlertTriangle, badge: issues.filter(i => i.status === 'open').length, badgeClass: 'bg-red-500 text-white', activeClass: 'from-amber-500 to-amber-600 text-black', hoverClass: 'hover:border-amber-500/30 hover:text-amber-300' },
               { key: 'errors', label: 'Errors', icon: BarChart3, badge: errorData && parseInt(errorData.stats.failureRate) > 10 ? '!' : 0, badgeClass: 'bg-red-500 text-white', activeClass: 'from-red-500 to-red-600 text-white', hoverClass: 'hover:border-red-500/30 hover:text-red-300' },
+              { key: 'waitlist', label: 'Waitlist', count: waitlistCount, icon: Mail, activeClass: 'from-amber-500 to-amber-600 text-black', hoverClass: 'hover:border-amber-500/30 hover:text-amber-300' },
               { key: 'settings', label: 'Settings', icon: Settings, activeClass: 'from-amber-500 to-amber-600 text-black', hoverClass: 'hover:border-amber-500/30 hover:text-amber-300' },
             ].map((t) => {
               const Icon = t.icon;
@@ -1803,6 +1828,72 @@ export default function AdminUsersPage() {
                   })}
               </div>
             )}
+          </div>
+        )}
+        {/* ═══════════ WAITLIST TAB ═══════════ */}
+        {tab === 'waitlist' && (
+          <div className="space-y-6">
+            {/* Summary cards */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-4">
+              <div className="bg-white/[0.03] border border-white/10 rounded-xl p-4 text-center">
+                <div className="text-2xl font-bold text-white">{waitlistCount}</div>
+                <div className="text-xs text-platinum-500 mt-1">Total Signups</div>
+              </div>
+              {(() => {
+                const sources: Record<string, number> = {};
+                waitlistEntries.forEach(e => { sources[e.source] = (sources[e.source] || 0) + 1; });
+                return Object.entries(sources).map(([src, cnt]) => (
+                  <div key={src} className="bg-white/[0.03] border border-white/10 rounded-xl p-4 text-center">
+                    <div className="text-2xl font-bold text-[#D4AF37]">{cnt}</div>
+                    <div className="text-xs text-platinum-500 mt-1 capitalize">{src.replace(/-/g, ' ')}</div>
+                  </div>
+                ));
+              })()}
+            </div>
+
+            {/* Table */}
+            <div className="bg-white/[0.03] border border-white/10 rounded-xl overflow-hidden">
+              <div className="p-4 border-b border-white/10 flex items-center justify-between">
+                <h3 className="text-white font-semibold">All Waitlist Entries</h3>
+                <button onClick={fetchWaitlist} className="text-xs text-platinum-500 hover:text-white transition-colors flex items-center gap-1">
+                  <RefreshCw className="w-3 h-3" /> Refresh
+                </button>
+              </div>
+              {waitlistEntries.length === 0 ? (
+                <div className="p-8 text-center text-platinum-500">No waitlist signups yet.</div>
+              ) : (
+                <div className="overflow-x-auto">
+                  <table className="w-full text-sm">
+                    <thead>
+                      <tr className="border-b border-white/10 text-platinum-500">
+                        <th className="text-left p-3 font-medium">Email</th>
+                        <th className="text-left p-3 font-medium">Name</th>
+                        <th className="text-left p-3 font-medium">Interest</th>
+                        <th className="text-left p-3 font-medium">Source</th>
+                        <th className="text-left p-3 font-medium">Date</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {waitlistEntries.map((entry) => (
+                        <tr key={entry.id} className="border-b border-white/5 hover:bg-white/[0.02]">
+                          <td className="p-3 text-white">{entry.email}</td>
+                          <td className="p-3 text-platinum-400">{entry.name || '—'}</td>
+                          <td className="p-3">
+                            <span className="text-xs bg-amber-500/10 text-amber-300 px-2 py-0.5 rounded-full capitalize">{entry.interest}</span>
+                          </td>
+                          <td className="p-3">
+                            <span className={`text-xs px-2 py-0.5 rounded-full capitalize ${entry.source === 'founding-member' ? 'bg-[#D4AF37]/10 text-[#D4AF37]' : 'bg-white/5 text-platinum-400'}`}>
+                              {entry.source.replace(/-/g, ' ')}
+                            </span>
+                          </td>
+                          <td className="p-3 text-platinum-500 text-xs">{new Date(entry.createdAt).toLocaleDateString()}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              )}
+            </div>
           </div>
         )}
         {/* ═══════════ SETTINGS TAB ═══════════ */}

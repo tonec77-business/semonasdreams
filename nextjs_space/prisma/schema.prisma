@@ -790,9 +790,11 @@ model Waitlist {
   email     String   @unique
   name      String?
   interest  String   @default("author")
+  source    String   @default("early-access")
   createdAt DateTime @default(now())
 
   @@index([createdAt])
+  @@index([source])
 }
 
 model FullMovie {

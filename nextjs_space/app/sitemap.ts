@@ -73,6 +73,11 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
       url: `${siteUrl}/early-access`,
       lastModified: new Date(),
       changeFrequency: 'monthly',
+    },
+    {
+      url: `${siteUrl}/founding-member`,
+      lastModified: new Date(),
+      changeFrequency: 'weekly',
       priority: 0.8,
     },
     {
