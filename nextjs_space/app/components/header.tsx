@@ -4,6 +4,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { LogOut, BookOpen, LayoutDashboard, User, Sparkles, Users, MessageCircle, Gift, Film, Layers, GitBranch, Menu, X, DollarSign, Library, Trophy, ChevronDown, Wand2, Shield, Heart, Clapperboard, HelpCircle, ArrowLeftRight, Camera, PenLine } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
+import { useSiteSettings } from '@/hooks/use-site-settings';
 
 const primaryLinks = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, color: 'text-platinum-400' },
@@ -30,8 +31,6 @@ const moreLinks = [
   { href: '/compare', label: 'Compare', icon: ArrowLeftRight, color: 'text-platinum-400' },
 ];
 
-const allNavLinks = [...primaryLinks, ...moreLinks];
-
 export function Header() {
   const { data: session } = useSession() || {};
   const [menuOpen, setMenuOpen] = useState(false);
@@ -39,6 +38,10 @@ export function Header() {
   const [moreOpen, setMoreOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
+  const { pricing_page_enabled } = useSiteSettings();
+
+  const filteredMoreLinks = moreLinks.filter((l) => l.href !== '/pricing' || pricing_page_enabled);
+  const allNavLinks = [...primaryLinks, ...filteredMoreLinks];
 
   useEffect(() => {
     function handle(e: MouseEvent) {
@@ -114,7 +117,7 @@ export function Header() {
             </button>
             {moreOpen && (
               <div className="absolute left-0 top-10 w-52 bg-[#111111] rounded-xl shadow-2xl border border-white/10 py-2 animate-fade-in z-[60]">
-                {moreLinks.map((link) => (
+                {filteredMoreLinks.map((link) => (
                   <Link
                     key={link.href}
                     href={link.href}

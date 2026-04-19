@@ -11,7 +11,7 @@ import {
   Send, Filter, Eye, CreditCard, Star, Sparkles, Zap,
   UserPlus, Clock, AlertTriangle, RefreshCw, FileText,
   Download, ExternalLink, BarChart3, Map, BookOpen, Palette, Film, Layers,
-  Smartphone, MessageSquare, Copy, Phone, Lightbulb, TrendingUp, ListTodo,
+  Smartphone, MessageSquare, Copy, Phone, Lightbulb, TrendingUp, ListTodo, Settings, DollarSign,
 } from 'lucide-react';
 
 // ── Types ────────────────────────────────────────────────
@@ -46,7 +46,7 @@ interface Invite {
   redeemedAt: string | null;
 }
 
-type Tab = 'users' | 'invites' | 'files' | 'issues' | 'errors';
+type Tab = 'users' | 'invites' | 'files' | 'issues' | 'errors' | 'settings';
 
 interface IssueReport {
   id: string;
@@ -163,6 +163,10 @@ export default function AdminUsersPage() {
   }
   const [errorData, setErrorData] = useState<ErrorDashData | null>(null);
   const [errorsLoading, setErrorsLoading] = useState(false);
+
+  // Site settings state
+  const [siteSettings, setSiteSettings] = useState<Record<string, string>>({});
+  const [settingsLoading, setSettingsLoading] = useState(false);
   const [errorDays, setErrorDays] = useState(7);
   const [expandedError, setExpandedError] = useState<string | null>(null);
   const [refunding, setRefunding] = useState<string | null>(null);
@@ -309,6 +313,36 @@ export default function AdminUsersPage() {
   useEffect(() => {
     if (tab === 'errors' && session) fetchErrors();
   }, [tab, fetchErrors, session]);
+
+  // Fetch site settings
+  const fetchSiteSettings = useCallback(async () => {
+    setSettingsLoading(true);
+    try {
+      const res = await fetch('/api/admin/site-settings');
+      if (res.ok) setSiteSettings(await res.json());
+    } catch (e) { console.error('Failed to fetch site settings', e); }
+    finally { setSettingsLoading(false); }
+  }, []);
+
+  useEffect(() => {
+    if (tab === 'settings' && session) fetchSiteSettings();
+  }, [tab, fetchSiteSettings, session]);
+
+  const toggleSiteSetting = async (key: string) => {
+    const current = siteSettings[key] === 'true';
+    const newValue = (!current).toString();
+    setSiteSettings((prev) => ({ ...prev, [key]: newValue }));
+    try {
+      await fetch('/api/admin/site-settings', {
+        method: 'PATCH',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ key, value: newValue }),
+      });
+    } catch (e) {
+      // Revert on error
+      setSiteSettings((prev) => ({ ...prev, [key]: current.toString() }));
+    }
+  };
 
   const handleRefund = async (id: string, type: 'project' | 'chapter') => {
     if (!confirm(`Refund 50 credits and DELETE the video for this ${type}? This cannot be undone.`)) return;
@@ -523,6 +557,7 @@ export default function AdminUsersPage() {
               { key: 'files', label: 'Site Files', icon: FileText, activeClass: 'from-amber-500 to-amber-600 text-black', hoverClass: 'hover:border-amber-500/30 hover:text-amber-300' },
               { key: 'issues', label: 'Issues', icon: AlertTriangle, badge: issues.filter(i => i.status === 'open').length, badgeClass: 'bg-red-500 text-white', activeClass: 'from-amber-500 to-amber-600 text-black', hoverClass: 'hover:border-amber-500/30 hover:text-amber-300' },
               { key: 'errors', label: 'Errors', icon: BarChart3, badge: errorData && parseInt(errorData.stats.failureRate) > 10 ? '!' : 0, badgeClass: 'bg-red-500 text-white', activeClass: 'from-red-500 to-red-600 text-white', hoverClass: 'hover:border-red-500/30 hover:text-red-300' },
+              { key: 'settings', label: 'Settings', icon: Settings, activeClass: 'from-amber-500 to-amber-600 text-black', hoverClass: 'hover:border-amber-500/30 hover:text-amber-300' },
             ].map((t) => {
               const Icon = t.icon;
               const active = tab === t.key;
@@ -1768,6 +1803,48 @@ export default function AdminUsersPage() {
                   })}
               </div>
             )}
+          </div>
+        )}
+        {/* ═══════════ SETTINGS TAB ═══════════ */}
+        {tab === 'settings' && (
+          <div className="space-y-6">
+            <div className="bg-white/[0.03] border border-white/10 rounded-xl p-6">
+              <h3 className="text-lg font-semibold text-white mb-1">Page Visibility</h3>
+              <p className="text-sm text-platinum-500 mb-6">Control which pages are visible to visitors and users.</p>
+
+              <div className="space-y-4">
+                {/* Pricing Page Toggle */}
+                <div className="flex items-center justify-between p-4 rounded-lg border border-white/10 bg-white/[0.02]">
+                  <div className="flex items-center gap-3">
+                    <div className="w-9 h-9 rounded-lg bg-amber-500/10 flex items-center justify-center">
+                      <DollarSign className="w-4 h-4 text-amber-400" />
+                    </div>
+                    <div>
+                      <p className="text-sm font-medium text-white">Pricing Page</p>
+                      <p className="text-xs text-platinum-500">Show /pricing in navigation and allow access</p>
+                    </div>
+                  </div>
+                  <button
+                    onClick={() => toggleSiteSetting('pricing_page_enabled')}
+                    className={`relative w-12 h-6 rounded-full transition-colors ${
+                      siteSettings.pricing_page_enabled === 'true' ? 'bg-green-500' : 'bg-white/20'
+                    }`}
+                  >
+                    <span
+                      className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                        siteSettings.pricing_page_enabled === 'true' ? 'translate-x-6' : 'translate-x-0'
+                      }`}
+                    />
+                  </button>
+                </div>
+              </div>
+
+              {settingsLoading && (
+                <div className="flex items-center gap-2 mt-4 text-platinum-500 text-sm">
+                  <RefreshCw className="w-4 h-4 animate-spin" /> Loading settings...
+                </div>
+              )}
+            </div>
           </div>
         )}
       </main>

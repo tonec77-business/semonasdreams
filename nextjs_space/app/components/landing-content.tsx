@@ -9,9 +9,11 @@ import Image from 'next/image';
 import { CloudBackground } from './cloud-background';
 import { SplashIntro } from './splash-intro';
 import { HummingbirdBackground } from './hummingbird-bg';
+import { useSiteSettings } from '@/hooks/use-site-settings';
 
 function LandingHeader() {
   const [mobileOpen, setMobileOpen] = useState(false);
+  const { pricing_page_enabled } = useSiteSettings();
 
   useEffect(() => {
     if (mobileOpen) {
@@ -22,16 +24,17 @@ function LandingHeader() {
     return () => { document.body.style.overflow = ''; };
   }, [mobileOpen]);
 
-  const navLinks = [
+  const allNavLinks = [
     { href: '#how-it-works', label: 'How It Works' },
     { href: '#features', label: 'Features' },
     { href: '/showcase', label: 'Showcase' },
-    { href: '/pricing', label: 'Pricing' },
+    { href: '/pricing', label: 'Pricing', hidden: !pricing_page_enabled },
     { href: '/compare', label: 'Compare' },
     { href: '/blog', label: 'Blog' },
     { href: '/for-authors', label: 'For Authors', gold: true },
     { href: '/early-access', label: 'Early Access', gold: true },
   ];
+  const navLinks = allNavLinks.filter((l) => !('hidden' in l && l.hidden));
 
   return (
     <>

@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useCallback } from 'react';
 import { HelpCircle, X, BookOpen, Film, Sparkles, Upload, Mic, Users, GitBranch, Layers, Crown, ChevronRight, Palette, Bell, AlertTriangle, Send, CheckCircle, Loader2, Camera, Clock, MessageSquare, History, Bug, Lightbulb, FileText, User as UserIcon, Paperclip, ExternalLink } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import Image from 'next/image';
+import { useSiteSettings } from '@/hooks/use-site-settings';
 
 interface GuideStep {
   icon: React.ElementType;
@@ -78,6 +79,7 @@ export function HelpGuide() {
   const [isOpen, setIsOpen] = useState(false);
   const [activeCategory, setActiveCategory] = useState('getting-started');
   const [expandedStep, setExpandedStep] = useState<number | null>(null);
+  const { pricing_page_enabled } = useSiteSettings();
 
   // Report form state
   const [showReportForm, setShowReportForm] = useState(false);
@@ -374,7 +376,7 @@ export function HelpGuide() {
                     { label: 'Create', href: '/create' },
                     { label: 'Director Studio', href: '/director' },
                     { label: 'What If', href: '/what-if' },
-                    { label: 'Pricing', href: '/pricing' },
+                    ...(pricing_page_enabled ? [{ label: 'Pricing', href: '/pricing' }] : []),
                   ].map(link => (
                     <a
                       key={link.href}

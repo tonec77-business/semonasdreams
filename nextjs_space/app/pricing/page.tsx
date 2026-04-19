@@ -1,5 +1,9 @@
 import type { Metadata } from 'next';
+import { redirect } from 'next/navigation';
+import { prisma } from '@/lib/prisma';
 import { PricingContent } from './pricing-content';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: "Pricing - Semona's Dreams",
@@ -17,6 +21,20 @@ export const metadata: Metadata = {
   },
 };
 
-export default function PricingPage() {
+export default async function PricingPage() {
+  let pricingEnabled = false;
+  try {
+    const setting = await prisma.siteSetting.findUnique({
+      where: { key: 'pricing_page_enabled' },
+    });
+    pricingEnabled = setting?.value === 'true';
+  } catch (e) {
+    // If DB fails, keep hidden
+  }
+
+  if (!pricingEnabled) {
+    redirect('/');
+  }
+
   return <PricingContent />;
 }

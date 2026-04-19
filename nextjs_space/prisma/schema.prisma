@@ -919,6 +919,13 @@ model AdminTodo {
   @@index([priority])
 }
 
+// ── Site Settings (admin-controlled feature flags) ──────
+model SiteSetting {
+  key       String   @id
+  value     String
+  updatedAt DateTime @updatedAt
+}
+
 // ── Snap-a-Page (ephemeral scene visualization) ─────────
 model SnapProject {
   id              String    @id @default(cuid())

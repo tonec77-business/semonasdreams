@@ -275,6 +275,14 @@ async function main() {
   }
   console.log('Seeded default admin TODOs');
 
+  // Default Site Settings
+  await prisma.siteSetting.upsert({
+    where: { key: 'pricing_page_enabled' },
+    update: {},
+    create: { key: 'pricing_page_enabled', value: 'false' },
+  });
+  console.log('Seeded site settings');
+
   console.log('Seeded users successfully');
 }
 
