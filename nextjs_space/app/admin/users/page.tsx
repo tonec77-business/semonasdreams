@@ -1375,6 +1375,51 @@ export default function AdminUsersPage() {
               </div>
             </div>
 
+            {/* Category: Content Creation */}
+            <div className="mb-8">
+              <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
+                <Film className="w-5 h-5 text-purple-400" />
+                Content Creation
+              </h3>
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {/* YouTube Tutorial Video Kit */}
+                <div className="bg-white/5 border border-white/10 rounded-xl p-5 hover:border-purple-500/30 transition-all group">
+                  <div className="flex items-start gap-4">
+                    <div className="w-12 h-12 rounded-lg bg-purple-500/20 flex items-center justify-center flex-shrink-0">
+                      <Film className="w-6 h-6 text-purple-400" />
+                    </div>
+                    <div className="flex-1 min-w-0">
+                      <h4 className="text-white font-semibold text-sm">YouTube Tutorial Video Kit</h4>
+                      <p className="text-white/50 text-xs mt-1">Complete production kit for launching the Semona's Dreams YouTube tutorial — 9-section script, HeyGen-ready voiceover versions, YouTube upload pack (title, description, tags, hashtags), thumbnail guide, shot list checklist, pinned comment template, and beginner-friendly production plan.</p>
+                      <div className="flex items-center gap-2 mt-1">
+                        <span className="text-[10px] px-2 py-0.5 rounded-full bg-purple-500/20 text-purple-300 font-medium">PDF · 226 KB</span>
+                        <span className="text-[10px] text-white/30">Latest</span>
+                      </div>
+                    </div>
+                  </div>
+                  <div className="flex gap-2 mt-4">
+                    <a
+                      href="/docs/Semonas_Dreams_Tutorial_Video_Kit.pdf"
+                      download="Semonas_Dreams_Tutorial_Video_Kit.pdf"
+                      className="flex-1 py-2 bg-purple-500/20 text-purple-300 text-xs font-semibold rounded-lg hover:bg-purple-500/30 transition-colors flex items-center justify-center gap-1.5"
+                    >
+                      <Download className="w-3.5 h-3.5" />
+                      Download
+                    </a>
+                    <a
+                      href="/docs/Semonas_Dreams_Tutorial_Video_Kit.pdf"
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="py-2 px-3 bg-white/5 text-white/60 text-xs font-semibold rounded-lg hover:bg-white/10 transition-colors flex items-center justify-center"
+                      title="Open in new tab"
+                    >
+                      <ExternalLink className="w-3.5 h-3.5" />
+                    </a>
+                  </div>
+                </div>
+              </div>
+            </div>
+
             {/* Category: Branding */}
             <div className="mb-8">
               <h3 className="text-lg font-semibold text-white mb-4 flex items-center gap-2">
@@ -1416,7 +1461,7 @@ export default function AdminUsersPage() {
             <div className="bg-white/5 border border-white/10 rounded-xl p-4 flex items-center gap-3">
               <FileText className="w-5 h-5 text-amber-400 flex-shrink-0" />
               <p className="text-white/50 text-xs">
-                <span className="text-white/80 font-medium">6 documents</span> — Market analysis, legal documents, IP filings, and brand assets. All PDFs are downloadable.
+                <span className="text-white/80 font-medium">7 documents</span> — Market analysis, legal documents, IP filings, brand assets, and content creation kits. All PDFs are downloadable.
               </p>
             </div>
           </div>
