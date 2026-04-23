@@ -32,8 +32,11 @@ export async function PATCH(request: Request, { params }: { params: { id: string
     const userId = (session.user as { id?: string })?.id;
     const project = await prisma.project.findFirst({ where: { id: params?.id, userId } });
     if (!project) return NextResponse.json({ error: 'Not found' }, { status: 404 });
-    if (project.status !== 'draft' && project.status !== 'failed') {
-      return NextResponse.json({ error: 'Cannot modify a project that is generating or completed' }, { status: 400 });
+    // Allow edits on draft, failed, and completed projects (completed = re-generation customization).
+    // Only block while the pipeline is actively running.
+    const inProgressStatuses = new Set(['analyzing', 'generating', 'generating_images', 'generating_audio', 'generating_video', 'assembling']);
+    if (inProgressStatuses.has(project.status)) {
+      return NextResponse.json({ error: 'Cannot modify a project while it is generating. Please wait for it to finish.' }, { status: 400 });
     }
     const body = await request.json();
     const allowedFields: Record<string, boolean> = { voiceStyle: true, voiceMode: true, sceneCount: true, pacing: true, aestheticEngine: true, videoQuality: true };
@@ -42,7 +45,8 @@ export async function PATCH(request: Request, { params }: { params: { id: string
       if (allowedFields[key]) updateData[key] = body[key];
     }
     if (updateData.sceneCount) {
-      updateData.sceneCount = Math.max(3, Math.min(10, Number(updateData.sceneCount) || 6));
+      // Honor the full UI range (3–20 scenes). Actual tier gating is enforced in the UI + generation logic.
+      updateData.sceneCount = Math.max(3, Math.min(20, Number(updateData.sceneCount) || 6));
     }
     const updated = await prisma.project.update({ where: { id: params.id }, data: updateData });
     return NextResponse.json({ project: updated });

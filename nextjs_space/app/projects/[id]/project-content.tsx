@@ -10,6 +10,7 @@ import { CloudBackground } from '../../components/cloud-background';
 import { HummingbirdBackground } from '../../components/hummingbird-bg';
 import { AESTHETIC_ENGINES } from '@/lib/aesthetic-engines';
 import { VIDEO_QUALITY_TIERS } from '@/lib/video-transitions';
+import { VOICE_LIBRARY, getAvailableLanguages, getVoicesForLanguage } from '@/lib/voices';
 import ProjectAddOns from './project-addons';
 import { VideoCelebration } from '../../components/video-celebration';
 import { useVideoNotification } from '@/hooks/use-video-notification';
@@ -109,6 +110,8 @@ export function ProjectContent() {
   const [userPlan, setUserPlan] = useState('dreamer');
   const [hasFullAccess, setHasFullAccess] = useState(false);
   const [showUpgradeModal, setShowUpgradeModal] = useState(false);
+  const [upgradeReason, setUpgradeReason] = useState<string | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
   // Time Capsule
   const [showCapsuleForm, setShowCapsuleForm] = useState(false);
   const [capsuleDate, setCapsuleDate] = useState('');
@@ -122,6 +125,9 @@ export function ProjectContent() {
   const [customSceneCount, setCustomSceneCount] = useState(6);
   const [customAesthetic, setCustomAesthetic] = useState<string | null>(null);
   const [customQuality, setCustomQuality] = useState('cinematic');
+  // Language + specific voice (null = use default for voiceStyle)
+  const [customLanguage, setCustomLanguage] = useState<string>('en-US');
+  const [customVoiceName, setCustomVoiceName] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [hasChanges, setHasChanges] = useState(false);
   // Scene editing
@@ -179,7 +185,11 @@ export function ProjectContent() {
           setCustomSceneCount(p.sceneCount || 6);
           setCustomAesthetic(p.aestheticEngine || p.book?.aestheticEngine || null);
           setCustomQuality(p.videoQuality || 'auto');
+          // Voice config (language + specific voice)
+          setCustomLanguage(p.voiceConfig?.language || 'en-US');
+          setCustomVoiceName(p.voiceConfig?.voiceName || null);
           setHasChanges(false);
+          setSaveError(null);
         }
       }
     } catch (err) { console.error(err); }
@@ -372,13 +382,17 @@ export function ProjectContent() {
       customPacing !== (project.pacing || 'balanced') ||
       customSceneCount !== (project.sceneCount || 6) ||
       (customAesthetic || null) !== (project.aestheticEngine || project.book?.aestheticEngine || null) ||
-      customQuality !== (project.videoQuality || 'auto');
+      customQuality !== (project.videoQuality || 'auto') ||
+      customLanguage !== (project.voiceConfig?.language || 'en-US') ||
+      (customVoiceName || null) !== (project.voiceConfig?.voiceName || null);
     setHasChanges(changed);
-  }, [customVoice, customVoiceMode, customPacing, customSceneCount, customAesthetic, customQuality, project]);
+  }, [customVoice, customVoiceMode, customPacing, customSceneCount, customAesthetic, customQuality, customLanguage, customVoiceName, project]);
 
   const handleSaveCustomization = async () => {
     setSaving(true);
+    setSaveError(null);
     try {
+      // 1) Save core project customization
       const res = await fetch(`/api/projects/${projectId}`, {
         method: 'PATCH',
         headers: { 'Content-Type': 'application/json' },
@@ -391,11 +405,40 @@ export function ProjectContent() {
           videoQuality: customQuality,
         }),
       });
-      if (res.ok) {
-        await fetchProject();
+      if (!res.ok) {
+        let msg = 'Failed to save settings';
+        try { const j = await res.json(); msg = j?.error || msg; } catch {}
+        setSaveError(msg);
+        setSaving(false);
+        return false;
       }
-    } catch (err) { console.error(err); }
-    setSaving(false);
+      // 2) Save voice config separately (language + specific voice) — only if the user picked a specific voice
+      if (customVoiceName) {
+        const vRes = await fetch(`/api/projects/${projectId}/voice`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ voiceName: customVoiceName, language: customLanguage }),
+        });
+        if (!vRes.ok) {
+          let msg = 'Failed to save voice configuration';
+          try { const j = await vRes.json(); msg = j?.error || msg; } catch {}
+          setSaveError(msg);
+          setSaving(false);
+          return false;
+        }
+      } else if (project?.voiceConfig) {
+        // User cleared the specific voice — remove the stored voice config so voice-style default applies
+        await fetch(`/api/projects/${projectId}/voice`, { method: 'DELETE' }).catch(() => {});
+      }
+      await fetchProject();
+      setSaving(false);
+      return true;
+    } catch (err) {
+      console.error(err);
+      setSaveError('Network error while saving settings');
+      setSaving(false);
+      return false;
+    }
   };
 
   const handleGenerate = async () => {
@@ -416,7 +459,25 @@ export function ProjectContent() {
         signal: abortControllerRef.current.signal,
       });
 
-      if (!res.ok) throw new Error('Generation failed');
+      if (!res.ok) {
+        // Parse the JSON body to surface the real backend reason (e.g. "Upgrade to Storyteller...")
+        let serverMsg = 'Generation failed';
+        let limitReached = false;
+        try {
+          const data = await res.json();
+          serverMsg = data?.error || data?.message || serverMsg;
+          limitReached = !!data?.limitReached;
+        } catch { /* non-JSON body */ }
+        setGenerating(false);
+        setCurrentStep('error');
+        setProgressMessage(serverMsg);
+        if (limitReached || res.status === 403) {
+          // Show the upgrade modal with the specific server reason
+          setUpgradeReason(serverMsg);
+          setShowUpgradeModal(true);
+        }
+        return;
+      }
       const reader = res?.body?.getReader();
       if (!reader) throw new Error('No reader');
 
@@ -964,6 +1025,45 @@ export function ProjectContent() {
                               </div>
                             </div>
 
+                            {/* Language & Specific Voice */}
+                            <div>
+                              <label className="flex items-center gap-2 text-sm font-medium text-platinum-300 mb-3">
+                                <Mic className="w-4 h-4 text-gold-400" /> Narration Language &amp; Voice
+                              </label>
+                              <div className="grid sm:grid-cols-2 gap-3">
+                                <div>
+                                  <p className="text-xs text-platinum-500 mb-1.5">Language</p>
+                                  <select
+                                    value={customLanguage}
+                                    onChange={(e) => { setCustomLanguage(e.target.value); setCustomVoiceName(null); }}
+                                    className="w-full bg-white/[0.02] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:border-gold-400/50 focus:outline-none"
+                                  >
+                                    {getAvailableLanguages().map(l => (
+                                      <option key={l.code} value={l.code} className="bg-[#111]">{l.name}</option>
+                                    ))}
+                                  </select>
+                                </div>
+                                <div>
+                                  <p className="text-xs text-platinum-500 mb-1.5">Specific Voice</p>
+                                  <select
+                                    value={customVoiceName || ''}
+                                    onChange={(e) => setCustomVoiceName(e.target.value || null)}
+                                    className="w-full bg-white/[0.02] border border-white/10 rounded-xl px-3 py-2.5 text-sm text-white focus:border-gold-400/50 focus:outline-none"
+                                  >
+                                    <option value="" className="bg-[#111]">Auto — use Voice Style default</option>
+                                    {getVoicesForLanguage(customLanguage).map(v => (
+                                      <option key={v.voiceId} value={v.voiceId} className="bg-[#111]">
+                                        {v.name} — {v.gender === 'male' ? 'Male' : 'Female'}
+                                      </option>
+                                    ))}
+                                  </select>
+                                </div>
+                              </div>
+                              <p className="text-xs text-platinum-500 mt-2">
+                                Pick a language and specific voice. Leave on <span className="text-gold-400/80">Auto</span> to use the Voice Style default.
+                              </p>
+                            </div>
+
                             {/* Voice Mode */}
                             <div>
                               <label className="flex items-center gap-2 text-sm font-medium text-platinum-300 mb-3">
@@ -1164,6 +1264,10 @@ export function ProjectContent() {
                                 {customVoiceMode === 'character_voices' && (
                                   <span className="px-2 py-1 rounded-lg bg-purple-400/10 text-purple-400 text-xs font-medium">🎭 Character Voices</span>
                                 )}
+                                <span className="px-2 py-1 rounded-lg bg-gold-400/10 text-gold-400 text-xs font-medium">
+                                  {getAvailableLanguages().find(l => l.code === customLanguage)?.name || customLanguage}
+                                  {customVoiceName ? ` • ${VOICE_LIBRARY.find(v => v.voiceId === customVoiceName)?.name || 'Custom'}` : ' • Auto voice'}
+                                </span>
                                 <span className="px-2 py-1 rounded-lg bg-gold-400/10 text-gold-400 text-xs font-medium">{activeAesthetic?.displayName || 'Cinematic Default'}</span>
                                 <span className="px-2 py-1 rounded-lg bg-purple-400/10 text-purple-400 text-xs font-medium">{VIDEO_QUALITY_TIERS.find(t => t.id === customQuality)?.label || 'Cinematic'} quality</span>
                               </div>
@@ -1172,6 +1276,11 @@ export function ProjectContent() {
                                   className="mt-3 text-xs text-gold-400 hover:text-gold-300 underline transition-colors">
                                   {saving ? 'Saving...' : 'Save settings'}
                                 </button>
+                              )}
+                              {saveError && (
+                                <p className="mt-2 text-xs text-red-400 flex items-start gap-1.5">
+                                  <span>⚠</span><span>{saveError}</span>
+                                </p>
                               )}
                             </div>
                           </div>
@@ -1868,7 +1977,7 @@ export function ProjectContent() {
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             className="fixed inset-0 z-[60] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={() => setShowUpgradeModal(false)}
+            onClick={() => { setShowUpgradeModal(false); setUpgradeReason(null); }}
           >
             <motion.div
               initial={{ scale: 0.95, opacity: 0 }}
@@ -1880,9 +1989,13 @@ export function ProjectContent() {
               <div className="w-16 h-16 rounded-2xl bg-gold-500/20 flex items-center justify-center mx-auto mb-6">
                 <Crown className="w-8 h-8 text-gold-400" />
               </div>
-              <h3 className="text-2xl font-bold text-white mb-3">Upgrade to Download</h3>
+              <h3 className="text-2xl font-bold text-white mb-3">
+                {upgradeReason ? 'Upgrade Required' : 'Upgrade to Download'}
+              </h3>
               <p className="text-platinum-400 mb-6">
-                Downloading videos is available for <span className="text-gold-400 font-semibold">Visionary</span> and <span className="text-gold-400 font-semibold">Studio</span> subscribers.
+                {upgradeReason || (
+                  <>Downloading videos is available for <span className="text-gold-400 font-semibold">Visionary</span> and <span className="text-gold-400 font-semibold">Studio</span> subscribers.</>
+                )}
               </p>
               <p className="text-sm text-platinum-500 mb-6">
                 Your current plan: <span className="text-white font-medium capitalize">{userPlan}</span>
@@ -1891,12 +2004,12 @@ export function ProjectContent() {
                 <Link
                   href="/pricing"
                   className="px-6 py-3 rounded-xl bg-gold-500 text-black font-semibold hover:bg-gold-400 transition-all"
-                  onClick={() => setShowUpgradeModal(false)}
+                  onClick={() => { setShowUpgradeModal(false); setUpgradeReason(null); }}
                 >
                   View Plans
                 </Link>
                 <button
-                  onClick={() => setShowUpgradeModal(false)}
+                  onClick={() => { setShowUpgradeModal(false); setUpgradeReason(null); }}
                   className="px-6 py-3 rounded-xl bg-white/5 text-platinum-300 hover:bg-white/10 transition-all"
                 >
                   Maybe Later
