@@ -151,6 +151,11 @@ export default function PrivacyPolicy() {
               <li className="flex items-start gap-2"><span className="text-gold-400 mt-1">•</span> <span><span className="text-white font-medium">Opt-Out:</span> Opt out of non-essential communications at any time</span></li>
             </ul>
             <p>To exercise any of these rights, contact us at <a href="mailto:privacy@semonasdreams.com" className="text-gold-400 hover:text-gold-300 transition-colors">privacy@semonasdreams.com</a>. We will respond to your request within 30 days.</p>
+            <div className="mt-4 bg-gold-400/5 border border-gold-400/20 rounded-xl p-4">
+              <p className="text-white font-medium mb-1">Account & Data Deletion</p>
+              <p className="text-sm mb-2">You can permanently delete your account and all associated data directly at <Link href="/account/delete" className="text-gold-400 hover:text-gold-300 transition-colors">semonasdreams.com/account/delete</Link>. Deletion is typically processed immediately; residual backup data is cycled out within 30 days.</p>
+              <p className="text-sm">You can also email <a href="mailto:support@semonasdreams.com" className="text-gold-400 hover:text-gold-300 transition-colors">support@semonasdreams.com</a> from your registered address to request deletion if you can&apos;t access your account.</p>
+            </div>
           </section>
 
           {/* 10 */}
