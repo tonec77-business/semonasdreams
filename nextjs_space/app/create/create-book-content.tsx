@@ -174,10 +174,20 @@ export function CreateBookContent() {
       if (err instanceof Error && err.name === 'AbortError') {
         setProgressMessage('Generation cancelled');
       } else {
-        const msg = err instanceof Error ? err.message : 'An error occurred';
-        setProgressMessage(msg);
-        setErrorMessage(msg);
-        console.error('Book generation error:', msg);
+        const rawMsg = err instanceof Error ? err.message : 'An error occurred';
+        // Surface a friendlier message for common network/connection hiccups.
+        const lower = rawMsg.toLowerCase();
+        const isNetwork =
+          lower.includes('network') ||
+          lower.includes('failed to fetch') ||
+          lower.includes('load failed') ||
+          lower.includes('connection');
+        const friendly = isNetwork
+          ? 'Connection was interrupted before your book finished. This usually clears up on retry — please tap "Create My Book" again. If it keeps happening on mobile, try on Wi-Fi or a desktop browser.'
+          : rawMsg;
+        setProgressMessage(friendly);
+        setErrorMessage(friendly);
+        console.error('Book generation error:', rawMsg);
       }
     }
 

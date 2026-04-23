@@ -23,6 +23,43 @@ function sendEvent(controller: ReadableStreamDefaultController, data: Record<str
   } catch { /* controller closed */ }
 }
 
+// Runs an async task while emitting periodic heartbeat events so the SSE
+// stream doesn't look idle to reverse proxies / Cloudflare (which otherwise
+// cut connections after ~30-60s of silence, surfacing as "network error" to
+// the browser).
+async function withHeartbeat<T>(
+  controller: ReadableStreamDefaultController,
+  task: () => Promise<T>,
+  heartbeatPayload: (elapsedSec: number) => Record<string, unknown>,
+): Promise<T> {
+  const start = Date.now();
+  let finished = false;
+  const timer = setInterval(() => {
+    if (finished) return;
+    const elapsed = Math.floor((Date.now() - start) / 1000);
+    sendEvent(controller, heartbeatPayload(elapsed));
+  }, 12000); // every 12s — safely under most 30s proxy idle timeouts
+  try {
+    return await task();
+  } finally {
+    finished = true;
+    clearInterval(timer);
+  }
+}
+
+// Fetches with an explicit timeout so a stuck upstream never hangs the whole
+// generation job forever.
+async function fetchWithTimeout(url: string, init: RequestInit & { timeoutMs?: number }): Promise<Response> {
+  const { timeoutMs = 90000, ...rest } = init;
+  const abort = new AbortController();
+  const t = setTimeout(() => abort.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...rest, signal: abort.signal });
+  } finally {
+    clearTimeout(t);
+  }
+}
+
 export async function POST(req: Request) {
   const session = await getServerSession(authOptions);
   if (!session?.user) {
@@ -91,7 +128,7 @@ export async function POST(req: Request) {
 
         await sendEvent(controller, { step: 'outline', message: 'Creating story outline...', progress: 5 });
 
-        // Step 1: Generate story outline
+        // Step 1: Generate story outline (heartbeat kept alive during LLM call)
         const outlinePrompt = `You are a professional author creating a ${genre} book titled "${title}".
 
 User's story idea: ${prompt}
@@ -112,23 +149,28 @@ Respond ONLY with valid JSON:
   ]
 }`;
 
-        const outlineRes = await fetch(LLM_API_URL, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
-          body: JSON.stringify({ model: 'gpt-4.1', messages: [{ role: 'user', content: outlinePrompt }], max_tokens: 4000 }),
-        });
+        const outlineRes = await withHeartbeat(
+          controller,
+          () => fetchWithTimeout(LLM_API_URL, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
+            body: JSON.stringify({ model: 'gpt-4.1-mini', messages: [{ role: 'user', content: outlinePrompt }], max_tokens: 4000 }),
+            timeoutMs: 90000,
+          }),
+          (s) => ({ step: 'outline', message: `Creating story outline... (${s}s)`, progress: 5 }),
+        );
 
-        if (!outlineRes.ok) throw new Error('Failed to generate outline');
+        if (!outlineRes.ok) throw new Error(`Outline generation failed (HTTP ${outlineRes.status}). Please try again.`);
         const outlineData = await outlineRes.json();
         const outlineContent = outlineData?.choices?.[0]?.message?.content ?? '{}';
         const outlineMatch = outlineContent.match(/\{[\s\S]*\}/);
         const outline = JSON.parse(outlineMatch?.[0] ?? '{}');
 
-        if (!outline.chapters?.length) throw new Error('Failed to create story outline');
+        if (!outline.chapters?.length) throw new Error('Could not create a story outline. Try rephrasing your idea.');
 
         await sendEvent(controller, { step: 'outline', message: `Created outline with ${outline.chapters.length} chapters`, progress: 15 });
 
-        // Step 2: Generate each chapter
+        // Step 2: Generate each chapter with per-chapter retries
         const chapters: ChapterData[] = [];
         let fullText = '';
 
@@ -161,20 +203,57 @@ Write the complete chapter (800-1500 words). Make it engaging, well-paced, and t
 
 Start directly with the chapter content, no headers or metadata.`;
 
-          const chapterRes = await fetch(LLM_API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
-            body: JSON.stringify({ model: 'gpt-4.1', messages: [{ role: 'user', content: chapterPrompt }], max_tokens: 4000 }),
-          });
+          // Retry up to 3 times for this specific chapter
+          let chapterText = '';
+          let lastError: string | null = null;
+          for (let attempt = 1; attempt <= 3; attempt++) {
+            try {
+              const chapterRes = await withHeartbeat(
+                controller,
+                () => fetchWithTimeout(LLM_API_URL, {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
+                  body: JSON.stringify({ model: 'gpt-4.1-mini', messages: [{ role: 'user', content: chapterPrompt }], max_tokens: 4000 }),
+                  timeoutMs: 90000,
+                }),
+                (s) => ({
+                  step: 'writing',
+                  message: `Writing Chapter ${i + 1}${attempt > 1 ? ` (attempt ${attempt})` : ''}... (${s}s)`,
+                  progress: progressPct,
+                  current: i + 1,
+                  total: outline.chapters.length,
+                }),
+              );
 
-          if (!chapterRes.ok) {
-            await sendEvent(controller, { step: 'writing', message: `Retrying Chapter ${i + 1}...`, progress: progressPct });
-            await new Promise(r => setTimeout(r, 2000));
-            continue;
+              if (!chapterRes.ok) {
+                lastError = `HTTP ${chapterRes.status}`;
+                throw new Error(lastError);
+              }
+
+              const chapterData = await chapterRes.json();
+              const candidate = chapterData?.choices?.[0]?.message?.content ?? '';
+              if (!candidate.trim()) {
+                lastError = 'Empty response from model';
+                throw new Error(lastError);
+              }
+              chapterText = candidate;
+              break;
+            } catch (err) {
+              lastError = err instanceof Error ? err.message : 'unknown';
+              if (attempt < 3) {
+                await sendEvent(controller, {
+                  step: 'writing',
+                  message: `Chapter ${i + 1} hiccup (${lastError}); retrying...`,
+                  progress: progressPct,
+                });
+                await new Promise(r => setTimeout(r, 1500 * attempt));
+              }
+            }
           }
 
-          const chapterData = await chapterRes.json();
-          const chapterText = chapterData?.choices?.[0]?.message?.content ?? '';
+          if (!chapterText) {
+            throw new Error(`Chapter ${i + 1} failed after 3 attempts (${lastError ?? 'unknown'}). Please try again.`);
+          }
 
           // Generate illustration prompt for kids books and comic books
           let illustrationPrompt = '';
@@ -201,27 +280,32 @@ Start directly with the chapter content, no headers or metadata.`;
 
           fullText += `\n\n${chapter.title.toUpperCase()}\n\n${chapterText.trim()}`;
 
-          await new Promise(r => setTimeout(r, 500));
+          await new Promise(r => setTimeout(r, 300));
         }
 
         await sendEvent(controller, { step: 'finalizing', message: 'Creating your book...', progress: 90 });
 
-        // Step 3: Generate cover image
+        // Step 3: Generate cover image (non-fatal if it fails)
         let coverImageUrl = '';
         try {
-          const coverStyle = genre.startsWith('kids') ? (illustrationStyle || 'whimsical children\'s book') : genre === 'comic' ? `${illustrationStyle || 'superhero'} comic book cover, dramatic composition, bold typography` : 'professional book cover';
+          const coverStyle = genre.startsWith('kids') ? (illustrationStyle || "whimsical children's book") : genre === 'comic' ? `${illustrationStyle || 'superhero'} comic book cover, dramatic composition, bold typography` : 'professional book cover';
           const coverPrompt = `${coverStyle} cover art for "${title}": ${outline.synopsis?.slice(0, 150)}. High quality, appealing, commercial book cover design.`;
 
-          const coverRes = await fetch(LLM_API_URL, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
-            body: JSON.stringify({
-              model: 'gpt-5.1',
-              modalities: ['image'],
-              messages: [{ role: 'user', content: coverPrompt }],
-              image_config: { size: '1024x1536', quality: 'hd' },
+          const coverRes = await withHeartbeat(
+            controller,
+            () => fetchWithTimeout(LLM_API_URL, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
+              body: JSON.stringify({
+                model: 'gpt-5.1',
+                modalities: ['image'],
+                messages: [{ role: 'user', content: coverPrompt }],
+                image_config: { size: '1024x1536', quality: 'hd' },
+              }),
+              timeoutMs: 120000,
             }),
-          });
+            (s) => ({ step: 'finalizing', message: `Painting book cover... (${s}s)`, progress: 92 }),
+          );
 
           if (coverRes.ok) {
             const coverData = await coverRes.json();
@@ -229,6 +313,7 @@ Start directly with the chapter content, no headers or metadata.`;
           }
         } catch (err) {
           console.error('Cover generation failed:', err);
+          // Non-fatal: book saves without cover
         }
 
         // Step 4: Save book to database
@@ -265,6 +350,7 @@ Start directly with the chapter content, no headers or metadata.`;
         });
       } catch (err: unknown) {
         const errorMsg = err instanceof Error ? err.message : 'An error occurred';
+        console.error('[create-ai] fatal:', errorMsg);
         await sendEvent(controller, { step: 'error', message: errorMsg, status: 'error' });
       } finally {
         try { controller.close(); } catch { /* already closed */ }
@@ -273,6 +359,11 @@ Start directly with the chapter content, no headers or metadata.`;
   });
 
   return new Response(stream, {
-    headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', Connection: 'keep-alive' },
+    headers: {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-cache, no-transform',
+      Connection: 'keep-alive',
+      'X-Accel-Buffering': 'no',
+    },
   });
 }
