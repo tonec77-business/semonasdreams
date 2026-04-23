@@ -395,24 +395,87 @@ STORY STRUCTURE — follow a cinematic arc:
 ${continuityInstructions}${characterAppearanceGuide}${dialogueInstructions}
 
 Chapter Text:
-${project.chapterText}
+${(() => {
+  const MAX_CHAPTER_CHARS = 15000;
+  const txt = project.chapterText || '';
+  if (txt.length <= MAX_CHAPTER_CHARS) return txt;
+  // Take beginning + end to preserve arc
+  const headChars = Math.floor(MAX_CHAPTER_CHARS * 0.7);
+  const tailChars = MAX_CHAPTER_CHARS - headChars;
+  return `${txt.substring(0, headChars)}\n\n[... middle of chapter condensed for length ...]\n\n${txt.substring(txt.length - tailChars)}`;
+})()}
 
-Respond ONLY with valid JSON array:
+Respond ONLY with valid JSON array (no markdown, no prose, no code fences):
 [{"title": "...", "shotType": "...", "description": "...", "transitionHint": "...", "narration": "..."}]`;
 
+        // Helper: robust JSON extraction from potentially-messy LLM output
+        const extractScenesJson = (raw: string): any[] => {
+          if (!raw) throw new Error('Empty LLM response content');
+          // 1) Strip markdown code fences
+          let cleaned = raw
+            .replace(/```json\s*/gi, '')
+            .replace(/```\s*/g, '')
+            .trim();
+          // 2) Try direct parse (ideal: pure JSON response)
+          try {
+            const direct = JSON.parse(cleaned);
+            if (Array.isArray(direct)) return direct;
+            if (direct && Array.isArray(direct.scenes)) return direct.scenes;
+          } catch {}
+          // 3) Regex match for a bracketed array — use greedy to capture full array
+          const arrMatch = cleaned.match(/\[\s*\{[\s\S]*\}\s*\]/);
+          if (arrMatch) {
+            try {
+              return JSON.parse(arrMatch[0]);
+            } catch (e) {
+              console.error(`[SceneAnalysis] JSON.parse of bracket match failed. Preview: ${arrMatch[0].substring(0, 400)}...${arrMatch[0].substring(arrMatch[0].length - 200)}`);
+            }
+          }
+          // 4) Fallback: extract each {...} object and wrap into array
+          const objMatches = cleaned.match(/\{\s*"title"[\s\S]*?\}(?=\s*[,\]]|\s*$)/g);
+          if (objMatches && objMatches.length > 0) {
+            const reconstructed = `[${objMatches.join(',')}]`;
+            try {
+              return JSON.parse(reconstructed);
+            } catch (e) {
+              console.error('[SceneAnalysis] Reconstructed JSON parse also failed');
+            }
+          }
+          throw new Error('Could not extract valid scenes JSON from LLM response');
+        };
+
         // Scene analysis with auto-retry on transient failures
+        const analysisMaxTokens = useCharacterVoices
+          ? (targetScenes >= 15 ? 12000 : targetScenes >= 10 ? 9000 : 6500)
+          : (targetScenes >= 15 ? 8000 : targetScenes >= 10 ? 6000 : 4000);
+        console.log(`[SceneAnalysis] Starting: targetScenes=${targetScenes}, useCharacterVoices=${useCharacterVoices}, maxTokens=${analysisMaxTokens}, promptLen=${analyzePrompt.length}`);
         const scenesArray = await withRetry(async () => {
           const analyzeRes = await fetch(LLM_API_URL, {
             method: 'POST',
             headers: { 'Content-Type': 'application/json', Authorization: `Bearer ${process.env.ABACUSAI_API_KEY}` },
-            body: JSON.stringify({ model: 'gpt-4.1-mini', messages: [{ role: 'user', content: analyzePrompt }], max_tokens: targetScenes >= 15 ? 8000 : targetScenes >= 10 ? 6000 : 4000 }),
+            body: JSON.stringify({ model: 'gpt-4.1-mini', messages: [{ role: 'user', content: analyzePrompt }], max_tokens: analysisMaxTokens }),
           });
-          if (!analyzeRes.ok) throw new Error('Failed to analyze scenes');
+          if (!analyzeRes.ok) {
+            const errBody = await analyzeRes.text().catch(() => '<unreadable>');
+            console.error(`[SceneAnalysis] LLM API error ${analyzeRes.status}: ${errBody.substring(0, 500)}`);
+            throw new Error(`LLM API returned ${analyzeRes.status}: ${errBody.substring(0, 200)}`);
+          }
           const analyzeData = await analyzeRes.json();
-          const rawContent = analyzeData?.choices?.[0]?.message?.content ?? '[]';
-          const jsonMatch = rawContent.match(/\[\s*\{[\s\S]*\}\s*\]/);
-          const parsed = JSON.parse(jsonMatch?.[0] ?? '[]');
-          if (!parsed.length) throw new Error('No scenes generated');
+          const rawContent: string = analyzeData?.choices?.[0]?.message?.content ?? '';
+          const finishReason: string = analyzeData?.choices?.[0]?.finish_reason ?? 'unknown';
+          if (!rawContent) {
+            console.error('[SceneAnalysis] Empty content in LLM response:', JSON.stringify(analyzeData).substring(0, 500));
+            throw new Error('Empty LLM response content');
+          }
+          if (finishReason === 'length') {
+            console.warn(`[SceneAnalysis] Response truncated (finish_reason=length, tokens=${analysisMaxTokens}). Raw length: ${rawContent.length}`);
+          }
+          const parsed = extractScenesJson(rawContent);
+          if (!Array.isArray(parsed) || parsed.length === 0) {
+            console.error(`[SceneAnalysis] Parsed but no scenes. Raw preview: ${rawContent.substring(0, 500)}`);
+            throw new Error('No scenes generated (empty array)');
+          }
+          console.log(`[SceneAnalysis] ✓ Got ${parsed.length} scenes`);
           return parsed;
         }, {
           maxRetries: 2,
