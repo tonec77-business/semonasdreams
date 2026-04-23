@@ -11,7 +11,7 @@ import { checkVideoGenerationLimit, checkMotionVideoLimit, CREDIT_COSTS } from '
 import { generateMotionVideoWithFallback, getAvailableProviders, PROVIDER_CLIP_DURATIONS } from '@/lib/video-provider';
 import { withRetry } from '@/lib/retry';
 import { buildXfadeChain, buildCinematicPostFilter, runFfmpegRequest, FFMPEG_BATCH_SIZE, CINEMATIC_TRANSITIONS } from '@/lib/video-transitions';
-import { assignCharacterVoices, parseDialogueScript, type VoiceCast } from '@/lib/character-voices';
+import { assignCharacterVoices, parseDialogueScript, getEmotionSettings, type VoiceCast } from '@/lib/character-voices';
 import { isFluxProAvailable, generateFluxProImage } from '@/lib/flux-pro';
 
 export const dynamic = 'force-dynamic';
@@ -225,8 +225,10 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 - Each narration should pick up where the previous left off, like chapters in an audiobook flowing together.`
           : '';
 
-        // Character voices mode: build structured dialogue prompt
-        const useCharacterVoices = project.voiceMode === 'character_voices';
+        // Character voices / screenplay mode is now the DEFAULT for all users.
+        // Users can opt into single-voice narration by explicitly selecting voiceMode = 'narration'.
+        // This delivers a true cinematic movie-script experience with distinct character voices.
+        const useCharacterVoices = project.voiceMode !== 'narration';
         let bookCharacters = project.book?.characters || [];
         let voiceCast: VoiceCast | null = null;
 
@@ -322,18 +324,27 @@ export async function POST(req: Request, { params }: { params: { id: string } })
 
         const characterNamesList = bookCharacters.map(c => c.name).join(', ');
         const dialogueInstructions = useCharacterVoices && bookCharacters.length > 0
-          ? `\n\nIMPORTANT — CHARACTER DIALOGUE FORMAT:
-Write the narration as a SCREENPLAY with a mix of narrator description and character dialogue.
-Format each line with the speaker name in ALL CAPS followed by a colon:
-  NARRATOR: Description of action or scene setting.
-  ${bookCharacters[0]?.name?.toUpperCase() || 'CHARACTER'}: "Their spoken dialogue here."
+          ? `\n\nCRITICAL — WRITE AS A MOVIE SCREENPLAY (NOT A NARRATED STORY):
+The narration field MUST be a cinematic screenplay with characters speaking their own lines in FIRST PERSON.
 
-Available characters: ${characterNamesList}
-- Use NARRATOR for scene descriptions, transitions, and internal thoughts.
-- Give major characters at least 1-2 spoken lines per scene where they appear.
-- Character dialogue should feel natural and reveal personality.
-- Alternate between narrator and characters for a cinematic flow.
-- Keep character names EXACTLY as listed (ALL CAPS in the speaker label).`
+FORMAT EVERY LINE exactly like this (speaker in ALL CAPS, optional emotion in parens, then colon + text):
+  NARRATOR: Short action/scene description.
+  ${bookCharacters[0]?.name?.toUpperCase() || 'CHARACTER'} (whispering): "I can't believe you're here."
+  ${bookCharacters[1]?.name?.toUpperCase() || 'OTHER'} (angry): "Get out of my way!"
+  NARRATOR: The door slams shut.
+
+Available characters (use these EXACT names, ALL CAPS): ${characterNamesList}
+
+STRICT RULES — this is a cinematic movie, not an audiobook:
+1. CHARACTERS MUST SPEAK FIRST PERSON DIALOGUE. Never narrate their speech (❌ "She said she was tired"). Always: ✅ ${bookCharacters[0]?.name?.toUpperCase() || 'MARY'}: "I'm tired."
+2. Each scene where a character appears must have at least 2-3 spoken dialogue lines from that character.
+3. Keep NARRATOR lines SHORT (1 sentence max) — only for scene-setting, transitions, or physical action. Do NOT use the narrator for thoughts or descriptions that a character could say.
+4. Aim for ~70% character dialogue / ~30% narrator action lines per scene.
+5. Add emotional cues in parentheses BEFORE the colon to guide voice performance: (whispering), (angry), (excited), (sad), (scared), (commanding), (sarcastic), (tired), (shouting), (urgent), (surprised). These will drive the TTS voice emotion.
+6. Dialogue should feel like real speech — contractions, interruptions, short punchy lines, natural rhythm. Match each character's distinct personality and voice.
+7. NEVER use phrases like "character says" or "they say" — always let the ALL-CAPS speaker label do the work.
+8. Put quoted dialogue inside "double quotes" after the speaker label.
+9. Output should read like a scene from a film script, not like prose narration.`
           : '';
 
         // Build character appearance guide for the scene analysis prompt
@@ -358,7 +369,9 @@ CINEMATIC SHOT TYPES — assign ONE to each scene based on its dramatic purpose:
 - "static" — Locked-off camera, no movement. Use for: quiet reflection, stillness, focused dialogue.
 - "rack_focus" — Shift focus between foreground and background. Use for: mystery, discovery, shifting attention.`;
 
-        const analyzePrompt = `You are a cinematic director adapting a book chapter into a ${targetScenes}-scene short film.
+        const analyzePrompt = `You are a cinematic SCREENWRITER adapting a book chapter into a ${targetScenes}-scene short film.
+
+${useCharacterVoices ? 'CRITICAL: This is a MOVIE SCRIPT, not an audiobook. The "narration" field for each scene must be a SCREENPLAY with characters speaking their own lines in first person — NOT prose narration. Characters get distinct voices and emotional performances.' : ''}
 
 VISUAL STYLE: ${aestheticStylePrompt || 'Cinematic, dramatic lighting, rich colors, film-like composition, high production value.'}
 ${aestheticNegativePrompt ? `AVOID: ${aestheticNegativePrompt}` : ''}
@@ -372,7 +385,7 @@ For each of the exactly ${targetScenes} scenes, provide:
 2. "shotType" — One of the shot types above, chosen to match the dramatic beat
 3. "description" — Visual description for image generation (50-80 words). Include: camera angle matching the shotType, lighting mood, specific visual elements, character positions. ${freshCharacters.length > 0 ? 'When characters appear, include their exact physical description from the reference below.' : 'Describe character appearances in specific, repeatable detail.'}
 4. "transitionHint" — ONE sentence (15-25 words) describing how this scene ENDS visually: the final framing, where characters are positioned, lighting state, and any motion direction. This creates seamless visual flow into the next scene.
-5. "narration" — Narration/dialogue text to be spoken${dialogueInstructions ? ' (in screenplay format — see below)' : ''}
+5. "narration" — ${useCharacterVoices ? 'SCREENPLAY-formatted script with SPEAKER labels + character dialogue (see CHARACTER DIALOGUE FORMAT rules below). This should feel like a scene from a movie, not narrated prose.' : 'Narration text to be spoken by a single narrator voice.'}
 
 STORY STRUCTURE — follow a cinematic arc:
 - Scenes 1-2: Establishing shots + hook (use wide_establishing or crane)
@@ -684,11 +697,18 @@ Respond ONLY with valid JSON array:
                 if (match) voice = cast.characterVoices[match].voiceId;
               }
             }
+            // Apply emotion cue to TTS rate/pitch for cinematic performance
+            const emotionSettings = getEmotionSettings(line.emotion);
             try {
-              const buf = await edgeTtsToBuffer(line.text, voice, EDGE_TTS_OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3);
+              const buf = await edgeTtsToBuffer(
+                line.text,
+                voice,
+                EDGE_TTS_OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3,
+                { rate: emotionSettings.rate, pitch: emotionSettings.pitch, volume: emotionSettings.volume }
+              );
               if (buf.length > 0) lineBuffers.push(buf);
             } catch (err) {
-              console.error(`[MultiVoice] TTS failed for "${line.speaker}": ${err}`);
+              console.error(`[MultiVoice] TTS failed for "${line.speaker}" (emotion: ${line.emotion || 'none'}): ${err}`);
             }
           }
 

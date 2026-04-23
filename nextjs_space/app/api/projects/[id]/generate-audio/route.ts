@@ -6,6 +6,8 @@ import { prisma } from '@/lib/prisma';
 import { generatePresignedUploadUrl, getFileUrl } from '@/lib/s3';
 import { edgeTtsToBuffer, EDGE_TTS_OUTPUT_FORMAT } from '@/lib/edge-tts';
 import { checkPaidAccess } from '@/lib/usage-limits';
+import { assignCharacterVoices } from '@/lib/character-voices';
+import { generateDialogueLineBuffers, mergeLinesViaFfmpeg, isScreenplayFormat, screenplayToPlainText } from '@/lib/multi-voice-audio';
 
 async function parallelLimit<T>(tasks: (() => Promise<T>)[], limit: number): Promise<T[]> {
   const results: T[] = new Array(tasks.length);
@@ -35,7 +37,10 @@ export async function POST(request: Request, { params }: { params: { id: string 
 
     const project = await prisma.project.findFirst({
       where: { id: params?.id, userId },
-      include: { scenes: { orderBy: { orderIndex: 'asc' } } },
+      include: {
+        scenes: { orderBy: { orderIndex: 'asc' } },
+        book: { include: { characters: true } },
+      },
     });
     if (!project) return NextResponse.json({ error: 'Not found' }, { status: 404 });
 
@@ -50,6 +55,15 @@ export async function POST(request: Request, { params }: { params: { id: string 
       narrator: 'en-US-GuyNeural',
     };
     const edgeVoice = voiceMap[voiceStyle] ?? 'en-US-GuyNeural';
+    // Build voice cast for multi-voice screenplay mode
+    const useCharacterVoices = project.voiceMode !== 'narration';
+    const bookCharacters = project.book?.characters ?? [];
+    const voiceCast = useCharacterVoices && bookCharacters.length > 0
+      ? assignCharacterVoices(bookCharacters, voiceStyle)
+      : null;
+    if (voiceCast) {
+      console.log(`[GenerateAudio] Multi-voice cast: narrator=${voiceCast.narratorVoice}, characters=${Object.keys(voiceCast.characterVoices).length}`);
+    }
     const encoder = new TextEncoder();
 
     const stream = new ReadableStream({
@@ -60,34 +74,63 @@ export async function POST(request: Request, { params }: { params: { id: string 
         try {
           let completed = 0;
 
+          // Helper: upload one MP3 buffer to S3 and return its public URL
+          const uploadAudioBuffer = async (buf: Buffer, fileName: string): Promise<string> => {
+            const { uploadUrl, cloud_storage_path } = await generatePresignedUploadUrl(
+              fileName, 'audio/mpeg', true
+            );
+            const uploadHeaders: Record<string, string> = { 'Content-Type': 'audio/mpeg' };
+            const presignedUrl = new URL(uploadUrl);
+            const signedHeaders = presignedUrl.searchParams.get('X-Amz-SignedHeaders') || '';
+            if (signedHeaders.includes('content-disposition')) {
+              uploadHeaders['Content-Disposition'] = 'attachment';
+            }
+            await fetch(uploadUrl, { method: 'PUT', headers: uploadHeaders, body: buf });
+            return await getFileUrl(cloud_storage_path, true);
+          };
+
           const tasks = scenes.filter(s => !!s).map((scene, i) => async () => {
             try {
-              const text = scene?.narrationText ?? scene?.description ?? 'A scene from the story.';
-              const buffer = await edgeTtsToBuffer(
-                text,
-                edgeVoice,
-                EDGE_TTS_OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3
-              );
+              const rawText = scene?.narrationText ?? scene?.description ?? 'A scene from the story.';
+              const isScreenplay = isScreenplayFormat(rawText);
+              let audioUrl: string | null = null;
 
-              if (buffer.length > 0) {
-                const { uploadUrl, cloud_storage_path } = await generatePresignedUploadUrl(
-                  `audio_${params.id}_${i}.mp3`, 'audio/mpeg', true
-                );
-                const uploadHeaders: Record<string, string> = { 'Content-Type': 'audio/mpeg' };
-                const presignedUrl = new URL(uploadUrl);
-                const signedHeaders = presignedUrl.searchParams.get('X-Amz-SignedHeaders') || '';
-                if (signedHeaders.includes('content-disposition')) {
-                  uploadHeaders['Content-Disposition'] = 'attachment';
+              // Multi-voice path: screenplay text + character voice cast
+              if (isScreenplay && voiceCast) {
+                const lineBuffers = await generateDialogueLineBuffers(rawText, voiceCast);
+                if (lineBuffers.length > 0) {
+                  // Upload each line buffer, then merge via FFmpeg
+                  const lineUrls: string[] = [];
+                  for (let li = 0; li < lineBuffers.length; li++) {
+                    const url = await uploadAudioBuffer(lineBuffers[li], `audio_${params.id}_${i}_line${li}.mp3`);
+                    lineUrls.push(url);
+                  }
+                  const merged = await mergeLinesViaFfmpeg(lineUrls);
+                  audioUrl = merged || lineUrls[0];
                 }
-                await fetch(uploadUrl, { method: 'PUT', headers: uploadHeaders, body: buffer });
-                const audioUrl = await getFileUrl(cloud_storage_path, true);
+              }
+
+              // Fallback: single-voice narration (strip screenplay formatting so SPEAKER labels aren't spoken)
+              if (!audioUrl) {
+                const spokenText = isScreenplay ? screenplayToPlainText(rawText) : rawText;
+                const buffer = await edgeTtsToBuffer(
+                  spokenText,
+                  edgeVoice,
+                  EDGE_TTS_OUTPUT_FORMAT.AUDIO_24KHZ_48KBITRATE_MONO_MP3
+                );
+                if (buffer.length > 0) {
+                  audioUrl = await uploadAudioBuffer(buffer, `audio_${params.id}_${i}.mp3`);
+                }
+              }
+
+              if (audioUrl) {
                 await prisma.scene.update({ where: { id: scene.id }, data: { audioUrl } });
               }
             } catch (audioErr) {
               console.error(`Audio gen error for scene ${i}:`, audioErr);
             }
             completed++;
-            safeSend({ status: 'processing', current: completed, total: scenes.length, message: `Generated narration ${completed}/${scenes.length}` });
+            safeSend({ status: 'processing', current: completed, total: scenes.length, message: `Generated audio ${completed}/${scenes.length}` });
           });
 
           await parallelLimit(tasks, 3);

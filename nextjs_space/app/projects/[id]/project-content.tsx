@@ -120,7 +120,7 @@ export function ProjectContent() {
   // Customization
   const [showCustomize, setShowCustomize] = useState(true);
   const [customVoice, setCustomVoice] = useState('dramatic');
-  const [customVoiceMode, setCustomVoiceMode] = useState('narration');
+  const [customVoiceMode, setCustomVoiceMode] = useState('character_voices');
   const [customPacing, setCustomPacing] = useState('balanced');
   const [customSceneCount, setCustomSceneCount] = useState(6);
   const [customAesthetic, setCustomAesthetic] = useState<string | null>(null);
@@ -180,7 +180,7 @@ export function ProjectContent() {
         setProject(p);
         if (p) {
           setCustomVoice(p.voiceStyle || 'dramatic');
-          setCustomVoiceMode(p.voiceMode || 'narration');
+          setCustomVoiceMode(p.voiceMode || 'character_voices');
           setCustomPacing(p.pacing || 'balanced');
           setCustomSceneCount(p.sceneCount || 6);
           setCustomAesthetic(p.aestheticEngine || p.book?.aestheticEngine || null);
@@ -378,7 +378,7 @@ export function ProjectContent() {
   useEffect(() => {
     if (!project) return;
     const changed = customVoice !== (project.voiceStyle || 'dramatic') ||
-      customVoiceMode !== (project.voiceMode || 'narration') ||
+      customVoiceMode !== (project.voiceMode || 'character_voices') ||
       customPacing !== (project.pacing || 'balanced') ||
       customSceneCount !== (project.sceneCount || 6) ||
       (customAesthetic || null) !== (project.aestheticEngine || project.book?.aestheticEngine || null) ||
@@ -1071,39 +1071,28 @@ export function ProjectContent() {
                               </label>
                               <div className="grid grid-cols-2 gap-3">
                                 {[
-                                  { value: 'narration', icon: '🎙️', label: 'Narration', desc: 'Single narrator voice tells the story' },
-                                  { value: 'character_voices', icon: '🎭', label: 'Character Voices', desc: 'Distinct voices for each character + narrator', studioOnly: true },
-                                ].map(opt => {
-                                  const planOrder = ['dreamer', 'storyteller', 'visionary', 'studio'];
-                                  const isStudio = hasFullAccess || planOrder.indexOf(userPlan.toLowerCase()) >= planOrder.indexOf('studio');
-                                  const isLocked = opt.studioOnly && !isStudio;
-                                  return (
-                                    <button
-                                      key={opt.value}
-                                      onClick={() => !isLocked && setCustomVoiceMode(opt.value)}
-                                      className={`p-3 rounded-xl border transition-all text-left relative ${
-                                        isLocked
-                                          ? 'border-white/5 bg-white/[0.01] opacity-50 cursor-not-allowed'
-                                          : customVoiceMode === opt.value
-                                            ? 'border-gold-400/50 bg-gold-400/10'
-                                            : 'border-white/10 bg-white/[0.02] hover:border-white/20'
-                                      }`}
-                                    >
-                                      <div className="flex items-center gap-2">
-                                        <span className="text-lg">{opt.icon}</span>
-                                        {isLocked && <Lock className="w-3 h-3 text-platinum-600" />}
-                                        {opt.studioOnly && (
-                                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-purple-500/20 text-purple-400 font-medium">Studio</span>
-                                        )}
-                                      </div>
-                                      <p className="text-sm font-medium text-white mt-1">{opt.label}</p>
-                                      <p className="text-xs text-platinum-500 mt-0.5">{opt.desc}</p>
-                                      {isLocked && (
-                                        <p className="text-[10px] text-gold-400/60 mt-1">Upgrade to Studio to unlock</p>
+                                  { value: 'character_voices', icon: '🎬', label: 'Movie Script', desc: 'Characters speak their own dialogue with distinct voices', recommended: true },
+                                  { value: 'narration', icon: '🎙️', label: 'Audiobook', desc: 'Single narrator voice reads the whole story' },
+                                ].map(opt => (
+                                  <button
+                                    key={opt.value}
+                                    onClick={() => setCustomVoiceMode(opt.value)}
+                                    className={`p-3 rounded-xl border transition-all text-left relative ${
+                                      customVoiceMode === opt.value
+                                        ? 'border-gold-400/50 bg-gold-400/10'
+                                        : 'border-white/10 bg-white/[0.02] hover:border-white/20'
+                                    }`}
+                                  >
+                                    <div className="flex items-center gap-2">
+                                      <span className="text-lg">{opt.icon}</span>
+                                      {opt.recommended && (
+                                        <span className="text-[10px] px-1.5 py-0.5 rounded bg-gold-400/20 text-gold-400 font-medium">Recommended</span>
                                       )}
-                                    </button>
-                                  );
-                                })}
+                                    </div>
+                                    <p className="text-sm font-medium text-white mt-1">{opt.label}</p>
+                                    <p className="text-xs text-platinum-500 mt-0.5">{opt.desc}</p>
+                                  </button>
+                                ))}
                               </div>
                             </div>
 
@@ -1262,7 +1251,7 @@ export function ProjectContent() {
                                 <span className="px-2 py-1 rounded-lg bg-gold-400/10 text-gold-400 text-xs font-medium">{PACING_OPTIONS.find(p => p.value === customPacing)?.label}</span>
                                 <span className="px-2 py-1 rounded-lg bg-gold-400/10 text-gold-400 text-xs font-medium">{VOICE_OPTIONS.find(v => v.value === customVoice)?.label} voice</span>
                                 {customVoiceMode === 'character_voices' && (
-                                  <span className="px-2 py-1 rounded-lg bg-purple-400/10 text-purple-400 text-xs font-medium">🎭 Character Voices</span>
+                                  <span className="px-2 py-1 rounded-lg bg-purple-400/10 text-purple-400 text-xs font-medium">🎬 Movie Script</span>
                                 )}
                                 <span className="px-2 py-1 rounded-lg bg-gold-400/10 text-gold-400 text-xs font-medium">
                                   {getAvailableLanguages().find(l => l.code === customLanguage)?.name || customLanguage}
@@ -1475,7 +1464,7 @@ export function ProjectContent() {
                     <div className="flex flex-wrap justify-center gap-2 mb-6">
                       <span className="px-3 py-1 rounded-full bg-white/5 text-xs text-platinum-400">{VOICE_OPTIONS.find(v => v.value === customVoice)?.icon} {VOICE_OPTIONS.find(v => v.value === customVoice)?.label}</span>
                       {customVoiceMode === 'character_voices' && (
-                        <span className="px-3 py-1 rounded-full bg-purple-500/10 text-xs text-purple-400">🎭 Character Voices</span>
+                        <span className="px-3 py-1 rounded-full bg-purple-500/10 text-xs text-purple-400">🎬 Movie Script</span>
                       )}
                       <span className="px-3 py-1 rounded-full bg-white/5 text-xs text-platinum-400">{PACING_OPTIONS.find(p => p.value === customPacing)?.icon} {PACING_OPTIONS.find(p => p.value === customPacing)?.label}</span>
                       <span className="px-3 py-1 rounded-full bg-white/5 text-xs text-platinum-400">🎞️ {customSceneCount} scenes</span>
