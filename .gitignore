@@ -18,3 +18,7 @@ out
 .deploy
 .logs
 *.tsbuildinfo
+
+# Environment variables
+**/.env
+.env
