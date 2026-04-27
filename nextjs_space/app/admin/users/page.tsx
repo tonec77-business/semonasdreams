@@ -1945,33 +1945,151 @@ export default function AdminUsersPage() {
         {tab === 'settings' && (
           <div className="space-y-6">
             <div className="bg-white/[0.03] border border-white/10 rounded-xl p-6">
-              <h3 className="text-lg font-semibold text-white mb-1">Page Visibility</h3>
-              <p className="text-sm text-platinum-500 mb-6">Control which pages are visible to visitors and users.</p>
+              <h3 className="text-lg font-semibold text-white mb-1">Feature Visibility</h3>
+              <p className="text-sm text-platinum-500 mb-6">Toggle which features appear in navigation. Hidden features remain accessible via direct URL.</p>
 
-              <div className="space-y-4">
-                {/* Pricing Page Toggle */}
-                <div className="flex items-center justify-between p-4 rounded-lg border border-white/10 bg-white/[0.02]">
-                  <div className="flex items-center gap-3">
-                    <div className="w-9 h-9 rounded-lg bg-amber-500/10 flex items-center justify-center">
-                      <DollarSign className="w-4 h-4 text-amber-400" />
-                    </div>
-                    <div>
-                      <p className="text-sm font-medium text-white">Pricing Page</p>
-                      <p className="text-xs text-platinum-500">Show /pricing in navigation and allow access</p>
-                    </div>
+              <div className="space-y-6">
+                {/* Group: Pages */}
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-widest text-platinum-600 mb-3">Pages</p>
+                  <div className="space-y-2">
+                    {[
+                      { key: 'pricing_page_enabled', label: 'Pricing Page', desc: 'Show /pricing in navigation', defaultOff: true },
+                    ].map((item) => (
+                      <div key={item.key} className="flex items-center justify-between p-3 rounded-lg border border-white/10 bg-white/[0.02]">
+                        <div>
+                          <p className="text-sm font-medium text-white">{item.label}</p>
+                          <p className="text-xs text-platinum-500">{item.desc}</p>
+                        </div>
+                        <button
+                          onClick={() => toggleSiteSetting(item.key)}
+                          className={`relative w-12 h-6 rounded-full transition-colors flex-shrink-0 ${
+                            siteSettings[item.key] === 'true' ? 'bg-green-500' : 'bg-white/20'
+                          }`}
+                        >
+                          <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                            siteSettings[item.key] === 'true' ? 'translate-x-6' : 'translate-x-0'
+                          }`} />
+                        </button>
+                      </div>
+                    ))}
                   </div>
-                  <button
-                    onClick={() => toggleSiteSetting('pricing_page_enabled')}
-                    className={`relative w-12 h-6 rounded-full transition-colors ${
-                      siteSettings.pricing_page_enabled === 'true' ? 'bg-green-500' : 'bg-white/20'
-                    }`}
-                  >
-                    <span
-                      className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
-                        siteSettings.pricing_page_enabled === 'true' ? 'translate-x-6' : 'translate-x-0'
-                      }`}
-                    />
-                  </button>
+                </div>
+
+                {/* Group: Create Features */}
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-widest text-platinum-600 mb-3">Create Features</p>
+                  <div className="space-y-2">
+                    {[
+                      { key: 'feature_snap', label: 'Snap-a-Page', desc: 'Photograph a page → cinematic scene' },
+                      { key: 'feature_full_movie', label: 'Full Movies', desc: 'Full-length book adaptations' },
+                      { key: 'feature_animated', label: 'Animated Stories', desc: 'AI-generated animated shorts' },
+                    ].map((item) => (
+                      <div key={item.key} className="flex items-center justify-between p-3 rounded-lg border border-white/10 bg-white/[0.02]">
+                        <div>
+                          <p className="text-sm font-medium text-white">{item.label}</p>
+                          <p className="text-xs text-platinum-500">{item.desc}</p>
+                        </div>
+                        <button
+                          onClick={() => toggleSiteSetting(item.key)}
+                          className={`relative w-12 h-6 rounded-full transition-colors flex-shrink-0 ${
+                            siteSettings[item.key] === 'true' || (!siteSettings[item.key] && siteSettings[item.key] !== 'false') ? 'bg-green-500' : 'bg-white/20'
+                          }`}
+                        >
+                          <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                            siteSettings[item.key] === 'true' || (!siteSettings[item.key] && siteSettings[item.key] !== 'false') ? 'translate-x-6' : 'translate-x-0'
+                          }`} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Group: Discover */}
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-widest text-platinum-600 mb-3">Discover</p>
+                  <div className="space-y-2">
+                    {[
+                      { key: 'feature_showcase', label: 'Showcase', desc: 'Community showcase gallery' },
+                      { key: 'feature_what_if', label: 'What If', desc: 'Alternate storylines explorer' },
+                      { key: 'feature_challenges', label: 'Challenges', desc: 'Weekly creative challenges' },
+                    ].map((item) => (
+                      <div key={item.key} className="flex items-center justify-between p-3 rounded-lg border border-white/10 bg-white/[0.02]">
+                        <div>
+                          <p className="text-sm font-medium text-white">{item.label}</p>
+                          <p className="text-xs text-platinum-500">{item.desc}</p>
+                        </div>
+                        <button
+                          onClick={() => toggleSiteSetting(item.key)}
+                          className={`relative w-12 h-6 rounded-full transition-colors flex-shrink-0 ${
+                            siteSettings[item.key] === 'true' || (!siteSettings[item.key] && siteSettings[item.key] !== 'false') ? 'bg-green-500' : 'bg-white/20'
+                          }`}
+                        >
+                          <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                            siteSettings[item.key] === 'true' || (!siteSettings[item.key] && siteSettings[item.key] !== 'false') ? 'translate-x-6' : 'translate-x-0'
+                          }`} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Group: Community */}
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-widest text-platinum-600 mb-3">Community</p>
+                  <div className="space-y-2">
+                    {[
+                      { key: 'feature_book_club', label: 'Book Club', desc: 'Reading groups and discussions' },
+                      { key: 'feature_collab', label: 'Collab Studio', desc: 'Real-time collaboration workspace' },
+                      { key: 'feature_friends', label: 'Friends', desc: 'Social connections and messaging' },
+                    ].map((item) => (
+                      <div key={item.key} className="flex items-center justify-between p-3 rounded-lg border border-white/10 bg-white/[0.02]">
+                        <div>
+                          <p className="text-sm font-medium text-white">{item.label}</p>
+                          <p className="text-xs text-platinum-500">{item.desc}</p>
+                        </div>
+                        <button
+                          onClick={() => toggleSiteSetting(item.key)}
+                          className={`relative w-12 h-6 rounded-full transition-colors flex-shrink-0 ${
+                            siteSettings[item.key] === 'true' || (!siteSettings[item.key] && siteSettings[item.key] !== 'false') ? 'bg-green-500' : 'bg-white/20'
+                          }`}
+                        >
+                          <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                            siteSettings[item.key] === 'true' || (!siteSettings[item.key] && siteSettings[item.key] !== 'false') ? 'translate-x-6' : 'translate-x-0'
+                          }`} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Group: Info */}
+                <div>
+                  <p className="text-xs font-bold uppercase tracking-widest text-platinum-600 mb-3">Info Pages</p>
+                  <div className="space-y-2">
+                    {[
+                      { key: 'feature_blog', label: 'Blog', desc: 'Blog posts and articles' },
+                      { key: 'feature_faq', label: 'FAQ', desc: 'Frequently asked questions' },
+                      { key: 'feature_compare', label: 'Compare', desc: 'Feature comparison page' },
+                    ].map((item) => (
+                      <div key={item.key} className="flex items-center justify-between p-3 rounded-lg border border-white/10 bg-white/[0.02]">
+                        <div>
+                          <p className="text-sm font-medium text-white">{item.label}</p>
+                          <p className="text-xs text-platinum-500">{item.desc}</p>
+                        </div>
+                        <button
+                          onClick={() => toggleSiteSetting(item.key)}
+                          className={`relative w-12 h-6 rounded-full transition-colors flex-shrink-0 ${
+                            siteSettings[item.key] === 'true' || (!siteSettings[item.key] && siteSettings[item.key] !== 'false') ? 'bg-green-500' : 'bg-white/20'
+                          }`}
+                        >
+                          <span className={`absolute top-0.5 left-0.5 w-5 h-5 rounded-full bg-white shadow transition-transform ${
+                            siteSettings[item.key] === 'true' || (!siteSettings[item.key] && siteSettings[item.key] !== 'false') ? 'translate-x-6' : 'translate-x-0'
+                          }`} />
+                        </button>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               </div>
 

@@ -3,24 +3,11 @@ import { useSession } from 'next-auth/react';
 import { useRouter } from 'next/navigation';
 import { useEffect, useState, useCallback } from 'react';
 import { Header } from '../components/header';
-import { Film, BookOpen, Plus, Clock, CheckCircle, XCircle, Loader2, Play, Download, Trash2, Crown, Star, Camera, Clapperboard, Wand2, Users, GitBranch, Layers, Trophy, MessageCircle, DollarSign, Heart, HelpCircle, ArrowLeftRight } from 'lucide-react';
+import { Film, BookOpen, Plus, Clock, CheckCircle, XCircle, Loader2, Play, Download, Trash2, Crown, Star } from 'lucide-react';
 import { motion } from 'framer-motion';
 import Link from 'next/link';
 import { CloudBackground } from '../components/cloud-background';
 import { HummingbirdBackground } from '../components/hummingbird-bg';
-
-const featureButtons = [
-  { href: '/snap', label: 'Snap-a-Page', icon: Camera, color: 'from-amber-500/20 to-yellow-600/10', iconColor: 'text-[#D4AF37]', borderColor: 'hover:border-[#D4AF37]/30', desc: 'Photograph a book page and watch it come to life as a cinematic scene' },
-  { href: '/full-movie', label: 'Full Movies', icon: Film, color: 'from-amber-500/20 to-orange-600/10', iconColor: 'text-amber-400', borderColor: 'hover:border-amber-400/30', desc: 'Create a full-length cinematic adaptation of your entire book' },
-  { href: '/animated', label: 'Animated Stories', icon: Wand2, color: 'from-pink-500/20 to-purple-600/10', iconColor: 'text-pink-400', borderColor: 'hover:border-pink-400/30', desc: 'Generate original animated short stories with AI characters' },
-  { href: '/what-if', label: 'What If', icon: GitBranch, color: 'from-purple-500/20 to-indigo-600/10', iconColor: 'text-purple-400', borderColor: 'hover:border-purple-400/30', desc: 'Explore alternate storylines — what if the hero made a different choice?' },
-  { href: '/showcase', label: 'Showcase', icon: Clapperboard, color: 'from-amber-500/20 to-yellow-600/10', iconColor: 'text-[#D4AF37]', borderColor: 'hover:border-[#D4AF37]/30', desc: 'Browse featured cinematic adaptations created by the community' },
-  { href: '/book-club', label: 'Book Club', icon: Users, color: 'from-slate-400/20 to-gray-600/10', iconColor: 'text-platinum-400', borderColor: 'hover:border-platinum-400/30', desc: 'Join reading groups and discuss books with fellow dreamers' },
-  { href: '/workspace', label: 'Collab Studio', icon: Layers, color: 'from-slate-400/20 to-gray-600/10', iconColor: 'text-platinum-400', borderColor: 'hover:border-platinum-400/30', desc: 'Collaborate with others on cinematic projects in real-time' },
-  { href: '/challenges', label: 'Challenges', icon: Trophy, color: 'from-yellow-500/20 to-amber-600/10', iconColor: 'text-yellow-400', borderColor: 'hover:border-yellow-400/30', desc: 'Compete in weekly creative challenges and win recognition' },
-  { href: '/friends', label: 'Friends', icon: MessageCircle, color: 'from-slate-400/20 to-gray-600/10', iconColor: 'text-platinum-400', borderColor: 'hover:border-platinum-400/30', desc: 'Connect with friends, share projects, and send messages' },
-  { href: '/donate', label: 'Donate', icon: Heart, color: 'from-rose-500/20 to-pink-600/10', iconColor: 'text-[#D4AF37]', borderColor: 'hover:border-[#D4AF37]/30', desc: 'Support Semona\'s Dreams and help keep the platform growing' },
-];
 
 interface ProjectItem {
   id: string;
@@ -149,58 +136,6 @@ export function DashboardContent() {
               </div>
             </motion.div>
           ))}
-        </div>
-
-        {/* Quick Access Tabs */}
-        <div className="mb-6 sm:mb-8 flex flex-wrap gap-2">
-          {[
-            { href: '/animated', label: 'Animated Stories', icon: Wand2, color: 'from-pink-500 to-purple-500' },
-            { href: '/full-movie', label: 'Full Movies', icon: Film, color: 'from-amber-500 to-orange-500' },
-            { href: '/books', label: 'My Books', icon: BookOpen, color: 'from-gold-400 to-gold-500' },
-            { href: '/what-if', label: 'What If', icon: GitBranch, color: 'from-purple-500 to-indigo-500' },
-            { href: '/challenges', label: 'Challenges', icon: Trophy, color: 'from-yellow-500 to-amber-500' },
-          ].map((tab) => (
-            <Link
-              key={tab.href}
-              href={tab.href}
-              className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-gradient-to-r bg-white/[0.04] border border-white/10 text-sm font-medium text-platinum-300 hover:border-gold-400/30 hover:text-white hover:bg-white/[0.07] transition-all group"
-            >
-              <tab.icon className="w-4 h-4 text-gold-400 group-hover:scale-110 transition-transform" />
-              <span>{tab.label}</span>
-            </Link>
-          ))}
-        </div>
-
-        {/* Feature Buttons */}
-        <div className="mb-8 sm:mb-10">
-          <h2 className="text-lg sm:text-xl font-semibold mb-4 text-white">Explore Features</h2>
-          <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-3">
-            {featureButtons.map((f, i) => (
-              <motion.div
-                key={f.href}
-                initial={{ opacity: 0, y: 10 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ delay: 0.05 * i }}
-              >
-                <Link
-                  href={f.href}
-                  className={`group relative block bg-gradient-to-br ${f.color} border border-white/5 ${f.borderColor} rounded-xl p-4 transition-all duration-300 hover:scale-[1.03] hover:shadow-lg hover:shadow-black/30 h-full`}
-                >
-                  <div className="flex flex-col items-center text-center gap-2">
-                    <div className={`w-10 h-10 rounded-lg bg-black/20 flex items-center justify-center ${f.iconColor} group-hover:scale-110 transition-transform duration-300`}>
-                      <f.icon className="w-5 h-5" />
-                    </div>
-                    <span className="text-white font-semibold text-sm leading-tight">{f.label}</span>
-                  </div>
-                  {/* Hover tooltip */}
-                  <div className="absolute left-1/2 -translate-x-1/2 bottom-full mb-2 w-56 px-3 py-2 bg-[#1a1a1a] border border-white/10 rounded-lg shadow-xl opacity-0 group-hover:opacity-100 pointer-events-none transition-opacity duration-200 z-50">
-                    <p className="text-xs text-platinum-300 text-center leading-relaxed">{f.desc}</p>
-                    <div className="absolute left-1/2 -translate-x-1/2 top-full w-0 h-0 border-l-[6px] border-r-[6px] border-t-[6px] border-transparent border-t-[#1a1a1a]" />
-                  </div>
-                </Link>
-              </motion.div>
-            ))}
-          </div>
         </div>
 
         {/* Projects */}

@@ -2,33 +2,53 @@
 import { signOut, useSession } from 'next-auth/react';
 import Link from 'next/link';
 import Image from 'next/image';
-import { LogOut, BookOpen, LayoutDashboard, User, Sparkles, Users, MessageCircle, Gift, Film, Layers, GitBranch, Menu, X, DollarSign, Library, Trophy, ChevronDown, Wand2, Shield, Heart, Clapperboard, HelpCircle, ArrowLeftRight, Camera, PenLine } from 'lucide-react';
+import { LogOut, BookOpen, LayoutDashboard, User, Sparkles, Users, MessageCircle, Gift, Film, Layers, GitBranch, Menu, X, DollarSign, Library, Trophy, ChevronDown, Wand2, Shield, Heart, Clapperboard, HelpCircle, ArrowLeftRight, Camera, PenLine, Compass } from 'lucide-react';
 import { useState, useRef, useEffect } from 'react';
 import { useSiteSettings } from '@/hooks/use-site-settings';
 
 const primaryLinks = [
   { href: '/dashboard', label: 'Dashboard', icon: LayoutDashboard, color: 'text-platinum-400' },
+  { href: '/create', label: 'Create', icon: Sparkles, color: 'text-gold-400' },
   { href: '/books', label: 'My Books', icon: BookOpen, color: 'text-platinum-400' },
   { href: '/site-library', label: 'Library', icon: Library, color: 'text-purple-400' },
-  { href: '/create', label: 'Create', icon: Sparkles, color: 'text-gold-400' },
-  { href: '/director', label: 'Director', icon: Film, color: 'text-platinum-400' },
 ];
 
-const moreLinks = [
-  { href: '/snap', label: 'Snap-a-Page', icon: Camera, color: 'text-[#D4AF37]' },
-  { href: '/full-movie', label: 'Full Movies', icon: Film, color: 'text-amber-400' },
-  { href: '/showcase', label: 'Showcase', icon: Clapperboard, color: 'text-[#D4AF37]' },
-  { href: '/animated', label: 'Animated', icon: Wand2, color: 'text-pink-400' },
-  { href: '/book-club', label: 'Book Club', icon: Users, color: 'text-platinum-400' },
-  { href: '/what-if', label: 'What If', icon: GitBranch, color: 'text-purple-400' },
-  { href: '/workspace', label: 'Collab', icon: Layers, color: 'text-platinum-400' },
-  { href: '/challenges', label: 'Challenges', icon: Trophy, color: 'text-gold-400' },
-  { href: '/friends', label: 'Friends', icon: MessageCircle, color: 'text-platinum-400' },
-  { href: '/pricing', label: 'Pricing', icon: DollarSign, color: 'text-platinum-400' },
-  { href: '/donate', label: 'Donate', icon: Heart, color: 'text-[#D4AF37]' },
-  { href: '/blog', label: 'Blog', icon: PenLine, color: 'text-platinum-400' },
-  { href: '/faq', label: 'FAQ', icon: HelpCircle, color: 'text-platinum-400' },
-  { href: '/compare', label: 'Compare', icon: ArrowLeftRight, color: 'text-platinum-400' },
+/* Explore dropdown — grouped by category */
+const exploreGroups = [
+  {
+    label: 'Create',
+    items: [
+      { href: '/director', label: 'Director Studio', icon: Film, color: 'text-platinum-400', settingKey: null },
+      { href: '/snap', label: 'Snap-a-Page', icon: Camera, color: 'text-[#D4AF37]', settingKey: 'feature_snap' },
+      { href: '/full-movie', label: 'Full Movies', icon: Film, color: 'text-amber-400', settingKey: 'feature_full_movie' },
+      { href: '/animated', label: 'Animated Stories', icon: Wand2, color: 'text-pink-400', settingKey: 'feature_animated' },
+    ],
+  },
+  {
+    label: 'Discover',
+    items: [
+      { href: '/showcase', label: 'Showcase', icon: Clapperboard, color: 'text-[#D4AF37]', settingKey: 'feature_showcase' },
+      { href: '/what-if', label: 'What If', icon: GitBranch, color: 'text-purple-400', settingKey: 'feature_what_if' },
+      { href: '/challenges', label: 'Challenges', icon: Trophy, color: 'text-gold-400', settingKey: 'feature_challenges' },
+    ],
+  },
+  {
+    label: 'Community',
+    items: [
+      { href: '/book-club', label: 'Book Club', icon: Users, color: 'text-platinum-400', settingKey: 'feature_book_club' },
+      { href: '/workspace', label: 'Collab Studio', icon: Layers, color: 'text-platinum-400', settingKey: 'feature_collab' },
+      { href: '/friends', label: 'Friends', icon: MessageCircle, color: 'text-platinum-400', settingKey: 'feature_friends' },
+    ],
+  },
+  {
+    label: 'Info',
+    items: [
+      { href: '/blog', label: 'Blog', icon: PenLine, color: 'text-platinum-400', settingKey: 'feature_blog' },
+      { href: '/faq', label: 'FAQ', icon: HelpCircle, color: 'text-platinum-400', settingKey: 'feature_faq' },
+      { href: '/compare', label: 'Compare', icon: ArrowLeftRight, color: 'text-platinum-400', settingKey: 'feature_compare' },
+      { href: '/pricing', label: 'Pricing', icon: DollarSign, color: 'text-platinum-400', settingKey: 'pricing_page_enabled' },
+    ],
+  },
 ];
 
 export function Header() {
@@ -38,10 +58,19 @@ export function Header() {
   const [moreOpen, setMoreOpen] = useState(false);
   const menuRef = useRef<HTMLDivElement>(null);
   const moreRef = useRef<HTMLDivElement>(null);
-  const { pricing_page_enabled } = useSiteSettings();
+  const siteSettings = useSiteSettings();
 
-  const filteredMoreLinks = moreLinks.filter((l) => l.href !== '/pricing' || pricing_page_enabled);
-  const allNavLinks = [...primaryLinks, ...filteredMoreLinks];
+  /* Filter explore items based on feature flags from site settings */
+  const filteredExploreGroups = exploreGroups.map((group) => ({
+    ...group,
+    items: group.items.filter((item) => {
+      if (!item.settingKey) return true; // no flag = always visible
+      return siteSettings[item.settingKey] !== false; // default visible unless explicitly disabled
+    }),
+  })).filter((group) => group.items.length > 0);
+
+  /* Flat list for mobile nav */
+  const allExploreItems = filteredExploreGroups.flatMap((g) => g.items);
 
   useEffect(() => {
     function handle(e: MouseEvent) {
@@ -107,25 +136,31 @@ export function Header() {
               <link.icon className="w-3.5 h-3.5 transition-all duration-300" /> {link.label}
             </Link>
           ))}
-          {/* More dropdown */}
+          {/* Explore dropdown — grouped */}
           <div className="relative" ref={moreRef}>
             <button
               onClick={() => setMoreOpen(!moreOpen)}
-              className="flex items-center gap-1 px-2.5 py-2 rounded-lg text-xs font-formal font-medium text-platinum-400 header-link-shimmer header-gold-hover whitespace-nowrap"
+              className="flex items-center gap-1.5 px-2.5 py-2 rounded-lg text-xs font-formal font-medium text-platinum-400 header-link-shimmer header-gold-hover whitespace-nowrap"
             >
-              More <ChevronDown className={`w-3 h-3 transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
+              <Compass className="w-3.5 h-3.5" /> Explore <ChevronDown className={`w-3 h-3 transition-transform ${moreOpen ? 'rotate-180' : ''}`} />
             </button>
             {moreOpen && (
-              <div className="absolute left-0 top-10 w-52 bg-[#111111] rounded-xl shadow-2xl border border-white/10 py-2 animate-fade-in z-[60]">
-                {filteredMoreLinks.map((link) => (
-                  <Link
-                    key={link.href}
-                    href={link.href}
-                    onClick={() => setMoreOpen(false)}
-                    className={`flex items-center gap-3 px-4 py-2.5 text-sm font-formal font-medium ${link.color} hover:bg-white/5 hover:text-gold-400 transition-all`}
-                  >
-                    <link.icon className="w-4 h-4" /> {link.label}
-                  </Link>
+              <div className="absolute right-0 md:left-0 top-10 w-64 bg-[#111111] rounded-xl shadow-2xl border border-white/10 py-2 animate-fade-in z-[60] max-h-[75vh] overflow-y-auto">
+                {filteredExploreGroups.map((group, gi) => (
+                  <div key={group.label}>
+                    {gi > 0 && <div className="border-t border-white/5 my-1" />}
+                    <p className="px-4 pt-2 pb-1 text-[10px] font-bold uppercase tracking-widest text-platinum-600">{group.label}</p>
+                    {group.items.map((link) => (
+                      <Link
+                        key={link.href}
+                        href={link.href}
+                        onClick={() => setMoreOpen(false)}
+                        className={`flex items-center gap-3 px-4 py-2.5 text-sm font-formal font-medium ${link.color} hover:bg-white/5 hover:text-gold-400 transition-all`}
+                      >
+                        <link.icon className="w-4 h-4" /> {link.label}
+                      </Link>
+                    ))}
+                  </div>
                 ))}
               </div>
             )}
@@ -223,7 +258,8 @@ export function Header() {
             </Link>
           </div>
 
-          {allNavLinks.map((link) => (
+          {/* Primary links */}
+          {primaryLinks.map((link) => (
             <Link
               key={link.href}
               href={link.href}
@@ -234,6 +270,28 @@ export function Header() {
               <span>{link.label}</span>
             </Link>
           ))}
+
+          {/* Explore section */}
+          <div className="mt-2 pt-2 border-t border-white/10">
+            <p className="px-5 pt-3 pb-1 text-[11px] font-bold uppercase tracking-widest text-platinum-600">Explore</p>
+          </div>
+          {filteredExploreGroups.map((group) => (
+            <div key={group.label}>
+              <p className="px-5 pt-3 pb-1 text-[10px] font-semibold uppercase tracking-wider text-gold-400/50">{group.label}</p>
+              {group.items.map((link) => (
+                <Link
+                  key={link.href}
+                  href={link.href}
+                  onClick={() => setMobileNavOpen(false)}
+                  className="flex items-center gap-4 px-5 py-3.5 text-[16px] font-formal font-medium text-platinum-300 hover:bg-white/5 hover:text-gold-400 transition-all active:bg-white/10"
+                >
+                  <link.icon className="w-5 h-5 text-gold-400/50 flex-shrink-0" />
+                  <span>{link.label}</span>
+                </Link>
+              ))}
+            </div>
+          ))}
+
           <div className="mt-4 pt-4 border-t border-white/10 px-5">
             <Link
               href="/profile#referrals"
