@@ -22,3 +22,8 @@ out
 # Environment variables
 **/.env
 .env
+
+# Large backup files (download separately)
+backup_database.sql
+backup_database.dump
+semonas-dreams-full-backup.zip
